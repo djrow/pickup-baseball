@@ -278,14 +278,6 @@
   opacity: 0;
 }
 
-@keyframes pulseHintLeft {
-  0%, 100% { transform: translateX(0); opacity: 0.8; }
-  50% { transform: translateX(-4px); opacity: 1; }
-}
-@keyframes pulseHintRight {
-  0%, 100% { transform: translateX(0); opacity: 0.8; }
-  50% { transform: translateX(4px); opacity: 1; }
-}
 .btn-delete-photo,
 .btn-delete-video {
   position: absolute;

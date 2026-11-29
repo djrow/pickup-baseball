@@ -307,13 +307,6 @@
   box-sizing: border-box;
 }
 
-.event-detail-main .event-meta-grid {
-  grid-template-columns: repeat(auto-fit, minmax(175px, 1fr));
-  gap: 8px 12px;
-  padding: 10px 12px;
-  margin-bottom: 8px;
-}
-
 .event-detail-main .meta-item {
   gap: 8px;
 }
@@ -327,59 +320,6 @@
 .event-detail-main .meta-icon svg {
   width: 15px;
   height: 15px;
-}
-
-.event-detail-main .meta-label {
-  font-size: 0.65rem;
-}
-
-.event-detail-main .meta-value {
-  font-size: 0.86rem;
-  line-height: 1.25;
-}
-
-.weather-kpi-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(132px, 1fr));
-  gap: 6px;
-  margin-top: 6px;
-}
-
-.weather-kpi-tile {
-  background: var(--bg-subtle);
-  border: 1px solid var(--border);
-  border-radius: var(--radius-sm);
-  padding: 6px 9px;
-}
-
-.weather-kpi-label {
-  font-size: 0.65rem;
-  color: var(--text-muted);
-  font-weight: 700;
-  text-transform: uppercase;
-  letter-spacing: 0.03em;
-}
-
-.weather-kpi-val {
-  font-size: 0.96rem;
-  font-weight: 800;
-  color: var(--secondary);
-  margin-top: 1px;
-}
-
-.weather-kpi-sub {
-  font-size: 0.68rem;
-  color: var(--text-muted);
-  margin-top: 1px;
-  line-height: 1.25;
-}
-
-.weather-kpi-rec {
-  font-size: 0.76rem;
-  font-weight: 700;
-  color: var(--secondary);
-  margin-top: 2px;
-  line-height: 1.25;
 }
 
 /* RSVP & Tasks compact density */

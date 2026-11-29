@@ -346,37 +346,6 @@ header.site-header {
   border-color: var(--giants-orange);
 }
 
-.nav-link-art {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 5px;
-  height: 34px;
-  padding: 0 12px;
-  border-radius: var(--radius-full);
-  font-size: 0.88rem;
-  font-weight: 700;
-  text-decoration: none !important;
-  color: var(--text-main) !important;
-  background: var(--bg-subtle);
-  border: 1.5px solid var(--border);
-  box-sizing: border-box;
-  flex-shrink: 0;
-  transition: background-color 0.15s, border-color 0.15s, color 0.15s, transform 0.05s;
-}
-
-.nav-link-art:hover {
-  color: var(--primary) !important;
-  border-color: var(--primary);
-  background: var(--primary-light);
-}
-
-.nav-link-art.active {
-  background: var(--primary-light);
-  border-color: var(--primary);
-  color: var(--primary) !important;
-}
-
 .nav-link-gallery {
   display: inline-flex;
   align-items: center;
@@ -389,17 +358,6 @@ header.site-header {
 .nav-link-gallery.active {
   background: var(--as-green-subtle);
   color: var(--as-green-hover);
-}
-
-[data-theme="dark"] .nav-link-art {
-  color: var(--text-main) !important;
-}
-
-[data-theme="dark"] .nav-link-art:hover,
-[data-theme="dark"] .nav-link-art.active {
-  color: var(--primary) !important;
-  background: var(--primary-light);
-  border-color: var(--primary);
 }
 
 /* Buttons */
@@ -657,54 +615,6 @@ header.site-header {
   color: #dce7e4;
   font-size: 1.02rem;
   line-height: 1.55;
-}
-
-.privacy-accordion {
-  max-width: 640px;
-  margin: 14px auto 0 auto;
-  background: rgba(255, 255, 255, 0.94);
-  color: #1f2937;
-  border-radius: 10px;
-  padding: 10px 16px;
-  text-align: start;
-  font-size: 0.85rem;
-  line-height: 1.5;
-  border: 1px solid rgba(255, 255, 255, 0.25);
-  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.14);
-}
-
-.privacy-accordion summary {
-  cursor: pointer;
-  font-weight: 700;
-  color: var(--giants-orange);
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-  list-style: none;
-  user-select: none;
-}
-
-.privacy-accordion summary::-webkit-details-marker {
-  display: none;
-}
-
-.privacy-accordion summary::after {
-  content: var(--privacy-more, "Read details ▾");
-  font-size: 0.76rem;
-  font-weight: 700;
-  color: var(--giants-orange);
-  white-space: nowrap;
-}
-
-.privacy-accordion[open] summary::after {
-  content: var(--privacy-hide, "Hide ▴");
-}
-
-.privacy-accordion-body {
-  margin-top: 10px;
-  padding-top: 10px;
-  border-top: 1px solid var(--border);
 }
 
 /* Cards & Layout */
@@ -1749,10 +1659,6 @@ footer.site-footer strong {
   box-shadow: var(--shadow-sm), inset 0 1px 0 rgba(255, 255, 255, 0.06);
 }
 
-[data-theme="dark"] .privacy-accordion summary {
-  color: var(--as-green);
-}
-
 [data-theme="dark"] .badge-orange,
 [data-theme="dark"] .alert-info {
   color: var(--giants-orange);
@@ -1782,13 +1688,6 @@ footer.site-footer strong {
 }
 
 /* Privacy Promise Accordion */
-#privacy-policy.privacy-accordion {
-  background: rgba(255, 255, 255, 0.94);
-  border: 1.5px solid var(--border);
-  color: var(--text-main);
-  transition: all 0.2s ease;
-}
-
 #privacy-policy summary {
   color: var(--giants-orange);
   font-weight: 700;
@@ -1811,13 +1710,6 @@ footer.site-footer strong {
   background: var(--giants-orange) !important;
   color: var(--bg-page) !important;
   box-shadow: 0 4px 16px var(--giants-orange-glow);
-}
-
-[data-theme="dark"] #privacy-policy.privacy-accordion {
-  background: var(--bg-card) !important;
-  color: var(--text-main) !important;
-  border-color: var(--border) !important;
-  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.4);
 }
 
 [data-theme="dark"] #privacy-policy summary {
@@ -1888,8 +1780,7 @@ footer.site-footer strong {
   .nav-links {
     gap: 8px;
   }
-  .nav-link-donate,
-  .nav-link-art {
+  .nav-link-donate {
     height: 30px;
     padding: 0 10px;
     font-size: 0.8rem;
@@ -1936,8 +1827,7 @@ footer.site-footer strong {
   .nav-links {
     gap: 5px;
   }
-  .nav-link-donate,
-  .nav-link-art {
+  .nav-link-donate {
     height: 30px;
     padding: 0 8px;
     font-size: 0.76rem;
@@ -1972,7 +1862,6 @@ footer.site-footer strong {
     gap: 4px;
   }
   .nav-link-donate,
-  .nav-link-art,
   .btn-login,
   .nav-menu-btn {
     padding: 0 6px;

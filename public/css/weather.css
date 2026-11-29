@@ -2,35 +2,6 @@
    Weather & Smart Rainout Assistant Styles
    ========================================================================== */
 
-.weather-kpi-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(132px, 1fr));
-  gap: 6px;
-  margin-top: 6px;
-}
-
-.weather-kpi-tile {
-  background: var(--bg-subtle);
-  border: 1px solid var(--border);
-  border-radius: var(--radius-sm);
-  padding: 6px 9px;
-}
-
-.weather-kpi-label {
-  font-size: 0.65rem;
-  color: var(--text-muted);
-  font-weight: 700;
-  text-transform: uppercase;
-  letter-spacing: 0.03em;
-}
-
-.weather-kpi-val {
-  font-size: 0.96rem;
-  font-weight: 800;
-  color: var(--secondary);
-  margin-top: 1px;
-}
-
 .smart-rainout-card {
   --w-accent: #003831;
   --w-bg: #e6f0ed;
@@ -72,41 +43,8 @@
   --w-bg: rgba(239, 68, 68, 0.18);
   --w-border: rgba(248, 113, 113, 0.42);
 }
-.weather-noon-chip {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  background: var(--w-bg);
-  border: 1px solid var(--w-border);
-  padding: 5px 10px;
-  border-radius: var(--radius-sm);
-  flex-shrink: 0;
-}
-.weather-noon-temp {
-  font-size: 1.15rem;
-  font-weight: 800;
-  color: var(--w-accent);
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-}
 .weather-moisture-val {
   color: var(--w-accent);
-}
-
-.weather-kpi-sub {
-  font-size: 0.68rem;
-  color: var(--text-muted);
-  margin-top: 1px;
-  line-height: 1.25;
-}
-
-.weather-kpi-rec {
-  font-size: 0.76rem;
-  font-weight: 700;
-  color: var(--secondary);
-  margin-top: 2px;
-  line-height: 1.25;
 }
 
 .sunday-weather-badge {
@@ -128,14 +66,6 @@
   background: var(--bg-card);
   color: var(--secondary);
   line-height: 1.2;
-}
-
-.weather-card-pill.weather-rain-pill {
-  background: var(--bg-subtle);
-  color: var(--secondary);
-  border-color: var(--border);
-  font-weight: 600;
-  font-size: 0.68rem;
 }
 
 .drawer-weather-meta {
@@ -418,11 +348,6 @@
   font-weight: 600;
 }
 
-.hourly-legend-sub {
-  font-weight: 500;
-  color: var(--text-muted);
-}
-
 .hourly-legend-swatch {
   display: inline-block;
   width: 10px;
@@ -444,13 +369,6 @@
   height: 12px;
   background: rgba(0, 56, 49, 0.14);
   border: 1px solid var(--secondary);
-}
-
-.hourly-legend-swatch.threshold-line {
-  width: 14px;
-  height: 0;
-  border-top: 2px dashed #dc2626;
-  border-radius: 0;
 }
 
 .hourly-drainage-scroll {
