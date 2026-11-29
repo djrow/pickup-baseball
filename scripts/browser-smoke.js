@@ -498,7 +498,7 @@ async function runPublicShellAndDiagnosticsSmoke(browser, session, server, track
     window.__confirmPromise = window.PBFDialog.confirm("Confirm test action?");
     window.PBFDialog.toast("Test toast message", { type: "success" });
   `);
-  await session.waitFor('document.querySelector(".pbf-dialog-backdrop") && document.querySelector(".pbf-toast")');
+  await session.waitFor('document.querySelector(".pbf-dialog-backdrop .pbf-dialog-btn-primary") && document.querySelector(".pbf-toast")');
   await clickEl(session, '.pbf-dialog-btn-primary');
   const confirmResult = await session.evaluate('window.__confirmPromise');
   assert(confirmResult === true, 'PBFDialog.confirm resolves true on confirm click');

@@ -101,9 +101,11 @@
     var canViewRoster = Boolean(eventData.canViewRoster || eventData.myRsvp || canMod);
 
     if (!canViewRoster) {
-      var bpCount = eventData.bp_signups_count != null
-        ? eventData.bp_signups_count
-        : ((eventData.bp_signups && eventData.bp_signups.length) || 0);
+      var bpCount = eventData.bpCount != null
+        ? eventData.bpCount
+        : (eventData.bp_signups_count != null
+          ? eventData.bp_signups_count
+          : ((eventData.bp_signups && eventData.bp_signups.length) || 0));
       var summaryCountText = confirmedParticipants + ' ' + (confirmedParticipants === 1 ? 'player' : 'players') +
         (confirmedSpectators > 0 ? (' + ' + confirmedSpectators + ' ' + (confirmedSpectators === 1 ? 'guest' : 'guests')) : '') +
         (isBattingPracticeEnabled() ? (' · ' + bpCount + '/15 BP filled') : '');

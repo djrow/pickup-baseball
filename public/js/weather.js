@@ -1617,7 +1617,7 @@
 
     var windSub = (sun.windSpeedMph != null)
       ? ((sun.windDir ? sun.windDir + ' ' : '') + sun.windSpeedMph + ' mph')
-      : (escW(fieldName));
+      : fieldName;
     var feelsSub = (sun.feelsLike != null && sun.feelsLike !== r.temperature)
       ? ('Feels ' + sun.feelsLike + '° · ' + windSub)
       : windSub;

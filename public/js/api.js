@@ -103,8 +103,14 @@
         console.warn('[PWA] Service worker lookup error:', err);
       });
 
+      var hadController = Boolean(navigator.serviceWorker.controller);
       var refreshing = false;
       navigator.serviceWorker.addEventListener('controllerchange', function () {
+        if (!hadController) {
+          // Ignore first-time SW clients.claim() on an uncontrolled page so users aren't jolted by a surprise reload
+          hadController = true;
+          return;
+        }
         if (!refreshing) {
           refreshing = true;
           window.location.reload();
