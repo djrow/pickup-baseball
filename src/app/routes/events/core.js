@@ -831,7 +831,7 @@ eventsCoreRouter.get('/:id', async (c) => {
         SELECT id, title, event_date, status, allowed_emails
         FROM events
         WHERE status IN ('active', 'rainout')
-        ORDER BY event_date ASC, id ASC
+        ORDER BY event_date DESC, id DESC
         LIMIT 500
       `)
     );
@@ -1104,8 +1104,11 @@ eventsCoreRouter.get('/:id', async (c) => {
         status: row.status
       };
       if (isBefore) {
-        prevEventNav = navEntry;
-      } else if (!nextEventNav) {
+        if (!prevEventNav) {
+          prevEventNav = navEntry;
+          break;
+        }
+      } else {
         nextEventNav = navEntry;
       }
     }

@@ -90,11 +90,28 @@ module.exports = function registerInviteLinksTests(ctx) {
         assert.ok(pubAnon.data.navigation && typeof pubAnon.data.navigation === 'object', 'GET /api/events/:id must return navigation object');
         assert.notEqual(pubAnon.data.navigation.previous && pubAnon.data.navigation.previous.id, eventId, 'Anonymous navigation.previous must never leak restricted event');
         assert.notEqual(pubAnon.data.navigation.next && pubAnon.data.navigation.next.id, eventId, 'Anonymous navigation.next must never leak restricted event');
+        if (pubAnon.data.navigation.previous) {
+          assert.ok(pubAnon.data.navigation.previous.event_date <= pubAnon.data.event.event_date, 'navigation.previous must be on or before the current event');
+        }
+        if (pubAnon.data.navigation.next) {
+          assert.ok(pubAnon.data.navigation.next.event_date >= pubAnon.data.event.event_date, 'navigation.next must be on or after the current event');
+        }
 
         const pubUninvited = await apiReq('GET', `/api/events/${pubId}`, seedPlayerCookie);
         assert.equal(pubUninvited.status, 200);
         assert.notEqual(pubUninvited.data.navigation.previous && pubUninvited.data.navigation.previous.id, eventId, 'Uninvited member navigation.previous must never leak restricted event');
         assert.notEqual(pubUninvited.data.navigation.next && pubUninvited.data.navigation.next.id, eventId, 'Uninvited member navigation.next must never leak restricted event');
+      }
+
+      // Organizer navigation entries must never include allowed_emails
+      const orgDetail = await apiReq('GET', `/api/events/${eventId}`, seedOrgCookie);
+      assert.equal(orgDetail.status, 200);
+      assert.ok(orgDetail.data.navigation && typeof orgDetail.data.navigation === 'object', 'Organizer GET /api/events/:id must return navigation object');
+      if (orgDetail.data.navigation.previous) {
+        assert.ok(!('allowed_emails' in orgDetail.data.navigation.previous), 'navigation.previous must not include allowed_emails');
+      }
+      if (orgDetail.data.navigation.next) {
+        assert.ok(!('allowed_emails' in orgDetail.data.navigation.next), 'navigation.next must not include allowed_emails');
       }
     });
 

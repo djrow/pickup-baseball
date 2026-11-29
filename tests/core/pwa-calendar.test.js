@@ -885,4 +885,60 @@ module.exports = async function registerPwaCalendarTests(ctx, t9) {
       }
     }
   });
+
+  await t9.test('T9.30: Service Worker controllerchange ignores first-time claim and reloads on real SW update', async () => {
+    const apiCode = fs.readFileSync(path.join(publicDir, 'js', 'api.js'), 'utf8');
+
+    function makeSandbox(controller) {
+      let reloadCount = 0;
+      let controllerChangeHandler = null;
+      const updateBtn = { dataset: {}, addEventListener: () => {} };
+      const sandbox = {
+        window: {
+          location: { protocol: 'http:', reload: () => { reloadCount++; } },
+          addEventListener: () => {}
+        },
+        document: {
+          readyState: 'loading',
+          getElementById: (id) => (id === 'footer-update-btn' ? updateBtn : null),
+          addEventListener: () => {}
+        },
+        navigator: {
+          serviceWorker: {
+            controller: controller,
+            addEventListener: (ev, fn) => { if (ev === 'controllerchange') controllerChangeHandler = fn; },
+            getRegistration: async () => null
+          }
+        },
+        localStorage: { getItem: () => null, setItem: () => {}, removeItem: () => {} },
+        setTimeout: () => 0,
+        console: { warn: () => {}, log: () => {}, error: () => {} }
+      };
+      sandbox.window.window = sandbox.window;
+      vm.runInNewContext(apiCode, sandbox);
+      return {
+        API: sandbox.window.API,
+        getReloadCount: () => reloadCount,
+        triggerControllerChange: () => controllerChangeHandler()
+      };
+    }
+
+    // Case 1: first-time SW claim on an uncontrolled page must not reload
+    {
+      const { API, getReloadCount, triggerControllerChange } = makeSandbox(null);
+      API.initAppUpdater();
+      triggerControllerChange();
+      assert.equal(getReloadCount(), 0, 'first-time SW claim must not trigger reload');
+      triggerControllerChange();
+      assert.equal(getReloadCount(), 1, 'subsequent controllerchange must reload');
+    }
+
+    // Case 2: real SW update on an already-controlled page must reload
+    {
+      const { API, getReloadCount, triggerControllerChange } = makeSandbox({});
+      API.initAppUpdater();
+      triggerControllerChange();
+      assert.equal(getReloadCount(), 1, 'real SW update must trigger reload');
+    }
+  });
 };

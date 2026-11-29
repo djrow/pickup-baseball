@@ -115,19 +115,19 @@ Summary: 173 mounted routes | 36 DB tables | 61 exported modules | 13 HTML pages
 
 ### `src/app/routes/events/core.js`
 - `GET /api/events` [public/token] `:59`
-- `POST /api/events` [requireOrganizer] `:1142`
-- `DELETE /api/events/:id` [requireAdmin] `:1340`
+- `POST /api/events` [requireOrganizer] `:1145`
+- `DELETE /api/events/:id` [requireAdmin] `:1343`
 - `GET /api/events/:id` [public/token] `:647`
-- `PUT /api/events/:id` [requireOrganizer] `:1230`
+- `PUT /api/events/:id` [requireOrganizer] `:1233`
 - `GET /api/events/:id/calendar.ics` [public/token] `:560`
-- `GET /api/events/:id/invite` [requireOrganizer] `:1517`
-- `POST /api/events/:id/invite/rotate` [requireOrganizer] `:1584`
-- `POST /api/events/:id/invite/toggle` [requireOrganizer] `:1546`
-- `POST /api/events/:id/notifications/resume` [requireOrganizer] `:1484`
-- `POST /api/events/:id/rainout` [requireOrganizer] `:1397`
-- `POST /api/events/:id/reopen` [requireOrganizer] `:1430`
-- `POST /api/events/:id/send-rainout-email` [requireOrganizer] `:1457`
-- `POST /api/events/:id/send-reminders` [requireAdmin] `:1381`
+- `GET /api/events/:id/invite` [requireOrganizer] `:1520`
+- `POST /api/events/:id/invite/rotate` [requireOrganizer] `:1587`
+- `POST /api/events/:id/invite/toggle` [requireOrganizer] `:1549`
+- `POST /api/events/:id/notifications/resume` [requireOrganizer] `:1487`
+- `POST /api/events/:id/rainout` [requireOrganizer] `:1400`
+- `POST /api/events/:id/reopen` [requireOrganizer] `:1433`
+- `POST /api/events/:id/send-rainout-email` [requireOrganizer] `:1460`
+- `POST /api/events/:id/send-reminders` [requireAdmin] `:1384`
 - `GET /api/events/admin/backup-db` [requireAdmin] `:327`
 - `POST /api/events/admin/backup-db` [requireAdmin] `:381`
 - `GET /api/events/attendee-candidates` [requireOrganizer] `:481`
