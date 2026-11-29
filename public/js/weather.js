@@ -1010,6 +1010,28 @@
       }
     }
 
+    // Extend 5-day plot series through 11:00 PM on game day so both 1-hour lines span all 5 calendar days edge-to-edge
+    var target11pmKey = targetDateKey ? (targetDateKey + 'T23:00') : null;
+    var idx11pm = target11pmKey ? times.indexOf(target11pmKey) : -1;
+    var endIdx5d = (idx11pm !== -1) ? (idx11pm + 1) : Math.min(times.length, endIdx + 5);
+    for (var postIdx = endIdx; postIdx < endIdx5d; postIdx++) {
+      var rPost = (hourlyData.precipitation && hourlyData.precipitation[postIdx]) || 0;
+      runningSurface = (runningSurface * hourlyDecay) + rPost;
+      runningDeepSoak = runningDeepSoak * deepSoakDecay;
+      var postSurfaceWater = runningSurface + runningDeepSoak;
+      hourly5DayBreakdown.push({
+        time: times[postIdx],
+        rain: rPost,
+        surfaceWater: postSurfaceWater,
+        surfaceWaterFormatted: postSurfaceWater.toFixed(2) + '"',
+        hoursBefore: 0,
+        retention: 1,
+        temp: hourlyData.temperature_2m ? Math.round(hourlyData.temperature_2m[postIdx]) : null,
+        code: hourlyData.weathercode ? hourlyData.weathercode[postIdx] : 0,
+        isGameTime: false
+      });
+    }
+
     // Determine how long ago rain stopped prior to 12:00 PM warmups across the 5-day lookback
     var hoursSinceRain = preGameCount > 0 ? preGameCount : HEURISTIC_CONFIG.LOOKBACK_HOURS;
     var rainDryingNote = 'No measurable rain in previous 5 days';
@@ -1302,6 +1324,162 @@
   }
 
   /**
+   * Render unified 5-day 1-hour resolution dual-line SVG plot (Hourly Rainfall line + Surface Water line)
+   * aligned directly above the 5 daily columns. Used by both Event Detail and Homepage Calendar Drawer.
+   */
+  function renderFiveDayLinePlotHtml(forecastResult, opts) {
+    if (!forecastResult || !forecastResult.available) return '';
+    var r = forecastResult;
+    var options = opts || {};
+    var escW = (window.API && window.API.escapeHtml) ? window.API.escapeHtml : function(s) {
+      return String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+    };
+    var dailyList = (r.dailyForecast && Array.isArray(r.dailyForecast)) ? r.dailyForecast : [];
+    var fiveDaySeries = (r.hourly5DayBreakdown && r.hourly5DayBreakdown.length > 0)
+      ? r.hourly5DayBreakdown
+      : (r.hourlyBreakdown || []);
+    if (dailyList.length === 0 || fiveDaySeries.length === 0) {
+      return renderDailyRainTrackHtml(dailyList);
+    }
+
+    var W = 640;
+    var H = options.compact ? 68 : 82;
+    var padL = 32;
+    var padR = 4;
+    var padT = 10;
+    var padB = 6;
+    var plotW = W - padL - padR;
+    var plotH = H - padT - padB;
+    var baseY = padT + plotH;
+    var numDays = dailyList.length;
+    var colW = plotW / numDays;
+
+    // Group hourly readings by date & exact hour (0..23) so all 120 hours align 1:1 above the 5 daily columns
+    var byDateMap = {};
+    var peakRate5d = 0.25;
+    var peakEsm5d = 0.35;
+    for (var si = 0; si < fiveDaySeries.length; si++) {
+      var sItem = fiveDaySeries[si];
+      var sDate = sItem.time ? sItem.time.split('T')[0] : '';
+      var sHr = sItem.time && sItem.time.indexOf('T') !== -1 ? parseInt(sItem.time.split('T')[1].split(':')[0], 10) : 0;
+      if (!byDateMap[sDate]) byDateMap[sDate] = {};
+      byDateMap[sDate][sHr] = sItem;
+      if ((Number(sItem.rain) || 0) > peakRate5d) peakRate5d = Number(sItem.rain) || 0;
+      if ((Number(sItem.surfaceWater) || 0) > peakEsm5d) peakEsm5d = Number(sItem.surfaceWater) || 0;
+    }
+    var maxScale = Math.max(peakRate5d, peakEsm5d, 0.30);
+    var midScale = maxScale / 2;
+
+    // True 1-hour resolution (24 hourly points per day = 120 points across 5 days)
+    var rainPts = [];
+    var curvePts = [];
+    var hitMarkers = [];
+    var gameBandHtml = '';
+    var totalHours = numDays * 24;
+    var stepX = plotW / totalHours;
+
+    for (var dIdx = 0; dIdx < numDays; dIdx++) {
+      var dayObj = dailyList[dIdx];
+      var dayMap = byDateMap[dayObj.date] || {};
+      if (dayObj.isGameDay) {
+        var gx = padL + dIdx * colW + (12 / 24) * colW;
+        var gw = (4 / 24) * colW;
+        gameBandHtml = '<rect x="' + gx.toFixed(1) + '" y="0" width="' + gw.toFixed(1) + '" height="' + H + '" class="pbf-rainplot-gameband"/>' +
+          '<text x="' + (gx + 1).toFixed(1) + '" y="9" class="pbf-rainplot-gamelbl">GAME</text>';
+      }
+      for (var hr = 0; hr < 24; hr++) {
+        var it = dayMap[hr];
+        var globalHr = dIdx * 24 + hr;
+        var px = padL + (globalHr + 0.5) * stepX;
+        var rainVal = it ? (Number(it.rain) || 0) : 0;
+        var esmVal = it && it.surfaceWater != null ? (Number(it.surfaceWater) || 0) : null;
+
+        var ry = baseY - Math.min(plotH, (rainVal / maxScale) * plotH);
+        rainPts.push(px.toFixed(1) + ',' + ry.toFixed(1));
+
+        if (esmVal != null) {
+          var sy = baseY - Math.min(plotH, (esmVal / maxScale) * plotH);
+          curvePts.push(px.toFixed(1) + ',' + sy.toFixed(1));
+        }
+
+        if (rainVal >= 0.01 || (esmVal != null && esmVal >= 0.05 && hr % 3 === 0)) {
+          var hLbl = (hr === 0 ? '12a' : (hr < 12 ? (hr + 'a') : (hr === 12 ? '12p' : ((hr - 12) + 'p'))));
+          var tip = (dayObj.dayName || '') + ' ' + hLbl + ' · Rain: ' + rainVal.toFixed(2) + '"/hr' +
+            (esmVal != null ? (' · Surface water: ' + esmVal.toFixed(2) + '"') : '');
+          var dotY = rainVal >= 0.01 ? ry : (baseY - Math.min(plotH, ((esmVal || 0) / maxScale) * plotH));
+          var dotCls = rainVal >= 0.35 ? 'pbf-rainplot-dot is-heavy' : (rainVal >= 0.01 ? 'pbf-rainplot-dot' : 'pbf-rainplot-dot is-surface');
+          hitMarkers.push('<circle class="' + dotCls + '" cx="' + px.toFixed(1) + '" cy="' + dotY.toFixed(1) + '" r="2.2"><title>' + escW(tip) + '</title></circle>');
+        }
+      }
+    }
+
+    var rainAreaHtml = '';
+    if (rainPts.length > 1) {
+      var firstX = rainPts[0].split(',')[0];
+      var lastX = rainPts[rainPts.length - 1].split(',')[0];
+      rainAreaHtml = '<polygon class="pbf-rainplot-rainarea" points="' + firstX + ',' + baseY.toFixed(1) + ' ' + rainPts.join(' ') + ' ' + lastX + ',' + baseY.toFixed(1) + '"/>';
+    }
+
+    var gridLines = [
+      { val: maxScale, lbl: maxScale.toFixed(2) + '"' },
+      { val: midScale, lbl: midScale.toFixed(2) + '"' },
+      { val: 0, lbl: '0"' }
+    ].map(function(g) {
+      var gy = padT + plotH * (1 - g.val / maxScale);
+      return '<line x1="' + padL + '" y1="' + gy.toFixed(1) + '" x2="' + (W - padR) + '" y2="' + gy.toFixed(1) + '" class="' + (g.val === 0 ? 'pbf-rainplot-base' : 'pbf-rainplot-grid') + '"/>' +
+        '<text x="2" y="' + (gy + 3).toFixed(1) + '" class="pbf-rainplot-axis">' + g.lbl + '</text>';
+    }).join('');
+
+    var vDivs = '';
+    for (var vd = 0; vd <= numDays; vd++) {
+      var vx = (padL + vd * colW).toFixed(1);
+      vDivs += '<line x1="' + vx + '" y1="0" x2="' + vx + '" y2="' + H + '" class="pbf-rainplot-daydiv"/>';
+    }
+
+    var alignedCols = dailyList.map(function(d) {
+      var colCls = 'pbf-5day-col' + (d.isGameDay ? ' is-game' : '') + (d.rain >= 1.0 ? ' is-heavy' : (d.rain >= 0.15 ? ' is-wet' : ''));
+      var tempTxt = d.tempMax != null ? (d.tempMax + '° ' + (d.condition || '')) : (d.condition || '');
+      return '<div class="' + colCls + '">' +
+        '<div class="pbf-5day-top">' +
+          '<span>' + escW(d.dayName || '') + (d.isGameDay ? ' ★' : '') + '</span>' +
+          '<span class="pbf-5day-in">' + escW(d.rainFormatted) + '</span>' +
+        '</div>' +
+        '<div class="pbf-5day-sub">' + escW(tempTxt) + '</div>' +
+      '</div>';
+    }).join('');
+
+    var legendHtml =
+      '<span class="pbf-rainplot-legend">' +
+        '<span><span class="pbf-leg-rain"></span>Hourly rain (in/hr)</span>' +
+        '<span><span class="pbf-leg-line"></span>Surface water (in)</span>' +
+        '<strong>5d: ' + escW(r.rainfall5DayFormatted) + '</strong>' +
+      '</span>';
+
+    var headerHtml = options.hideHeader
+      ? '<div class="pbf-tel-subhead pbf-tel-subhead-compact">' + legendHtml + '</div>'
+      : '<div class="pbf-tel-subhead">' +
+          '<span class="pbf-tel-label">Hourly Rainfall &amp; Surface Water · 5-Day Lookback (1h)</span>' +
+          legendHtml +
+        '</div>';
+
+    return '<div class="pbf-tel-section' + (options.compact ? ' is-compact' : '') + '">' +
+      headerHtml +
+      '<div class="pbf-rainplot-card">' +
+        '<svg class="pbf-rainplot-svg' + (options.compact ? ' is-compact' : '') + '" viewBox="0 0 ' + W + ' ' + H + '" preserveAspectRatio="none" role="img" aria-label="Hourly rainfall line and surface water line across the 5-day lookback ending on game day">' +
+          gameBandHtml + gridLines + vDivs + rainAreaHtml +
+          (rainPts.length > 1 ? '<polyline class="pbf-rainplot-rainline" points="' + rainPts.join(' ') + '"/>' : '') +
+          (curvePts.length > 1 ? '<polyline class="pbf-rainplot-curve" points="' + curvePts.join(' ') + '"/>' : '') +
+          hitMarkers.join('') +
+        '</svg>' +
+        '<div class="pbf-5day-aligned" style="grid-template-columns: 32px repeat(' + numDays + ', minmax(0, 1fr));">' +
+          '<div class="pbf-5day-gutter">5d</div>' +
+          alignedCols +
+        '</div>' +
+      '</div>' +
+    '</div>';
+  }
+
+  /**
    * Render the Smart Rainout Assistant Widget HTML
    */
   function renderAssistantWidget(containerId, forecastResult, options) {
@@ -1350,130 +1528,8 @@
       hours: []
     };
 
-    // Build unified 5-day Hourly Rainfall + Surface Water SVG plot directly above & across the 5 daily columns
-    var fiveDayPlotHtml = '';
-    var dailyList = (r.dailyForecast && Array.isArray(r.dailyForecast)) ? r.dailyForecast : [];
-    var fiveDaySeries = (r.hourly5DayBreakdown && r.hourly5DayBreakdown.length > 0)
-      ? r.hourly5DayBreakdown
-      : (r.hourlyBreakdown || []);
-    if (dailyList.length > 0 && fiveDaySeries.length > 0) {
-      var W = 640;
-      var H = 78;
-      var padL = 32;
-      var padR = 4;
-      var padT = 10;
-      var padB = 6;
-      var plotW = W - padL - padR;
-      var plotH = H - padT - padB;
-      var numDays = dailyList.length;
-      var colW = plotW / numDays;
-
-      // Group hourly readings by date so each day's 24h slice aligns 1:1 above its column
-      var byDateMap = {};
-      var peakRate5d = 0.25;
-      var peakEsm5d = 0.35;
-      for (var si = 0; si < fiveDaySeries.length; si++) {
-        var sItem = fiveDaySeries[si];
-        var sDate = sItem.time ? sItem.time.split('T')[0] : '';
-        var sHr = sItem.time && sItem.time.indexOf('T') !== -1 ? parseInt(sItem.time.split('T')[1].split(':')[0], 10) : 0;
-        if (!byDateMap[sDate]) byDateMap[sDate] = {};
-        byDateMap[sDate][sHr] = sItem;
-        if ((Number(sItem.rain) || 0) > peakRate5d) peakRate5d = Number(sItem.rain) || 0;
-        if ((Number(sItem.surfaceWater) || 0) > peakEsm5d) peakEsm5d = Number(sItem.surfaceWater) || 0;
-      }
-      var maxScale = Math.max(peakRate5d, peakEsm5d, 0.30);
-      var midScale = maxScale / 2;
-
-      // Build 12 bi-hourly bins per day for crisp readability + continuous surface water polyline
-      var svgBars = [];
-      var curvePts = [];
-      var gameBandHtml = '';
-      var totalBins = numDays * 12;
-      var binW = plotW / totalBins;
-
-      for (var dIdx = 0; dIdx < numDays; dIdx++) {
-        var dayObj = dailyList[dIdx];
-        var dayMap = byDateMap[dayObj.date] || {};
-        if (dayObj.isGameDay) {
-          var gx = padL + dIdx * colW + (12 / 24) * colW;
-          var gw = (4 / 24) * colW;
-          gameBandHtml = '<rect x="' + gx.toFixed(1) + '" y="0" width="' + gw.toFixed(1) + '" height="' + H + '" class="pbf-rainplot-gameband"/>' +
-            '<text x="' + (gx + 1).toFixed(1) + '" y="9" class="pbf-rainplot-gamelbl">GAME</text>';
-        }
-        for (var b = 0; b < 12; b++) {
-          var h0 = b * 2;
-          var h1 = h0 + 1;
-          var it0 = dayMap[h0];
-          var it1 = dayMap[h1];
-          var rBin = ((it0 ? (Number(it0.rain) || 0) : 0) + (it1 ? (Number(it1.rain) || 0) : 0));
-          var esmBin = it1 ? (Number(it1.surfaceWater) || 0) : (it0 ? (Number(it0.surfaceWater) || 0) : null);
-          var globalBin = dIdx * 12 + b;
-          var bx = padL + globalBin * binW + 1;
-          if (rBin >= 0.005) {
-            var bh = Math.max(3, Math.min(plotH, (rBin / maxScale) * plotH));
-            var by = padT + plotH - bh;
-            var heavyCls = rBin >= 0.35 ? ' is-heavy' : '';
-            var tip = (dayObj.dayName || '') + ' ' + h0 + ':00–' + (h1 + 1) + ':00 · Rain: ' + rBin.toFixed(2) + '"';
-            svgBars.push('<rect class="pbf-rainplot-bar' + heavyCls + '" x="' + bx.toFixed(1) + '" y="' + by.toFixed(1) + '" width="' + Math.max(3, binW - 2).toFixed(1) + '" height="' + bh.toFixed(1) + '" rx="1.5"><title>' + escW(tip) + '</title></rect>');
-          }
-          if (esmBin != null) {
-            var px = padL + (globalBin + 0.5) * binW;
-            var py = padT + plotH * (1 - Math.min(1, esmBin / maxScale));
-            curvePts.push(px.toFixed(1) + ',' + py.toFixed(1));
-          }
-        }
-      }
-
-      var gridLines = [
-        { val: maxScale, lbl: maxScale.toFixed(2) + '"' },
-        { val: midScale, lbl: midScale.toFixed(2) + '"' },
-        { val: 0, lbl: '0"' }
-      ].map(function(g) {
-        var gy = padT + plotH * (1 - g.val / maxScale);
-        return '<line x1="' + padL + '" y1="' + gy.toFixed(1) + '" x2="' + (W - padR) + '" y2="' + gy.toFixed(1) + '" class="' + (g.val === 0 ? 'pbf-rainplot-base' : 'pbf-rainplot-grid') + '"/>' +
-          '<text x="2" y="' + (gy + 3).toFixed(1) + '" class="pbf-rainplot-axis">' + g.lbl + '</text>';
-      }).join('');
-
-      var vDivs = '';
-      for (var vd = 0; vd <= numDays; vd++) {
-        var vx = (padL + vd * colW).toFixed(1);
-        vDivs += '<line x1="' + vx + '" y1="0" x2="' + vx + '" y2="' + H + '" class="pbf-rainplot-daydiv"/>';
-      }
-
-      var alignedCols = dailyList.map(function(d) {
-        var colCls = 'pbf-5day-col' + (d.isGameDay ? ' is-game' : '') + (d.rain >= 1.0 ? ' is-heavy' : (d.rain >= 0.15 ? ' is-wet' : ''));
-        var tempTxt = d.tempMax != null ? (d.tempMax + '° ' + (d.condition || '')) : (d.condition || '');
-        return '<div class="' + colCls + '">' +
-          '<div class="pbf-5day-top">' +
-            '<span>' + escW(d.dayName || '') + (d.isGameDay ? ' ★' : '') + '</span>' +
-            '<span class="pbf-5day-in">' + escW(d.rainFormatted) + '</span>' +
-          '</div>' +
-          '<div class="pbf-5day-sub">' + escW(tempTxt) + '</div>' +
-        '</div>';
-      }).join('');
-
-      fiveDayPlotHtml =
-        '<div class="pbf-tel-section">' +
-          '<div class="pbf-tel-subhead">' +
-            '<span class="pbf-tel-label">Hourly Rainfall &amp; Surface Water · 5-Day Lookback</span>' +
-            '<span class="pbf-rainplot-legend">' +
-              '<span><span class="pbf-leg-bar"></span>Hourly (in/hr)</span>' +
-              '<span><span class="pbf-leg-line"></span>Surface water</span>' +
-              '<strong>5d: ' + escW(r.rainfall5DayFormatted) + '</strong>' +
-            '</span>' +
-          '</div>' +
-          '<div class="pbf-rainplot-card">' +
-            '<svg class="pbf-rainplot-svg" viewBox="0 0 ' + W + ' ' + H + '" preserveAspectRatio="none" role="img" aria-label="Hourly rainfall bars and surface water curve across the 5-day lookback ending on game day">' +
-              gameBandHtml + gridLines + vDivs + svgBars.join('') +
-              (curvePts.length > 1 ? '<polyline class="pbf-rainplot-curve" points="' + curvePts.join(' ') + '"/>' : '') +
-            '</svg>' +
-            '<div class="pbf-5day-aligned" style="grid-template-columns: 32px repeat(' + numDays + ', minmax(0, 1fr));">' +
-              '<div class="pbf-5day-gutter">5d</div>' +
-              alignedCols +
-            '</div>' +
-          '</div>' +
-        '</div>';
-    }
+    // Build unified 5-day 1-hour dual-line SVG plot (Hourly Rainfall + Surface Water) directly above the 5 daily columns
+    var fiveDayPlotHtml = renderFiveDayLinePlotHtml(r, { compact: false });
 
     // Build compact Hourly Game Window (12p - 3p) Rain + Sunlight Brightness & Warmth strip
     var sunlightHoursHtml = '';
@@ -1706,6 +1762,7 @@
     calculateFieldDrainage: calculateFieldDrainage,
     buildDailyForecast: buildDailyForecast,
     renderDailyRainTrackHtml: renderDailyRainTrackHtml,
+    renderFiveDayLinePlotHtml: renderFiveDayLinePlotHtml,
     renderMiniDailyRainRowHtml: renderMiniDailyRainRowHtml,
     getForecastForGame: getForecastForGame,
     renderAssistantWidget: renderAssistantWidget,

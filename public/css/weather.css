@@ -741,14 +741,18 @@
   color: var(--text-main);
 }
 
-.pbf-leg-bar {
+.pbf-leg-rain {
   display: inline-block;
-  width: 8px;
-  height: 8px;
+  width: 11px;
+  height: 2.5px;
   border-radius: 2px;
   background: #2563eb;
   margin-right: 4px;
   vertical-align: middle;
+}
+
+[data-theme="dark"] .pbf-leg-rain {
+  background: #60a5fa;
 }
 
 .pbf-leg-line {
@@ -761,6 +765,15 @@
   vertical-align: middle;
 }
 
+.pbf-tel-section.is-compact {
+  margin-top: 4px;
+}
+
+.pbf-tel-subhead-compact {
+  justify-content: flex-end;
+  margin-bottom: 4px;
+}
+
 .pbf-rainplot-card {
   background: var(--bg-card);
   border: 1px solid var(--border);
@@ -771,8 +784,12 @@
 .pbf-rainplot-svg {
   display: block;
   width: 100%;
-  height: 76px;
+  height: 82px;
   background: var(--bg-card);
+}
+
+.pbf-rainplot-svg.is-compact {
+  height: 66px;
 }
 
 .pbf-rainplot-gameband {
@@ -808,13 +825,26 @@
   fill: var(--text-muted);
 }
 
-.pbf-rainplot-bar {
+.pbf-rainplot-rainarea {
   fill: #2563eb;
-  fill-opacity: 0.85;
+  fill-opacity: 0.14;
 }
 
-.pbf-rainplot-bar.is-heavy {
-  fill: var(--danger);
+.pbf-rainplot-rainline {
+  fill: none;
+  stroke: #2563eb;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+[data-theme="dark"] .pbf-rainplot-rainarea {
+  fill: #60a5fa;
+  fill-opacity: 0.18;
+}
+
+[data-theme="dark"] .pbf-rainplot-rainline {
+  stroke: #60a5fa;
 }
 
 .pbf-rainplot-curve {
@@ -823,6 +853,24 @@
   stroke-width: 2;
   stroke-linecap: round;
   stroke-linejoin: round;
+}
+
+.pbf-rainplot-dot {
+  fill: #2563eb;
+  fill-opacity: 0.85;
+}
+
+[data-theme="dark"] .pbf-rainplot-dot {
+  fill: #60a5fa;
+}
+
+.pbf-rainplot-dot.is-heavy {
+  fill: var(--danger);
+}
+
+.pbf-rainplot-dot.is-surface {
+  fill: var(--primary);
+  fill-opacity: 0.65;
 }
 
 .pbf-5day-aligned {

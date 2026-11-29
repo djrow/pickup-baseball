@@ -729,6 +729,9 @@
                   '📍 Today\'s Rain: <strong>' + API.escapeHtml(fc.todayForecast.rainFormatted) + '</strong> (' + API.escapeHtml(fc.todayForecast.dayName || 'Today') + ')' +
                 '</span>';
             }
+            var drawerPlotHtml = (typeof window.WeatherService.renderFiveDayLinePlotHtml === 'function')
+              ? window.WeatherService.renderFiveDayLinePlotHtml(fc, { compact: true, hideHeader: true })
+              : window.WeatherService.renderDailyRainTrackHtml(fc.dailyForecast);
             stripEl.innerHTML =
               '<div style="display: flex; align-items: center; justify-content: space-between; gap: 6px; flex-wrap: wrap; margin-bottom: 4px;">' +
                 '<span style="font-size: 0.78rem; font-weight: 700; color: var(--secondary); display: inline-flex; align-items: center; gap: 6px; flex-wrap: wrap;">' +
@@ -736,10 +739,10 @@
                   todaySnippet +
                 '</span>' +
                 '<span style="font-size: 0.71rem; color: var(--text-muted); font-weight: 600;">' +
-                  'Event day &amp; 4 previous days' +
+                  'Hourly rain &amp; surface water · Event day &amp; 4 prior days' +
                 '</span>' +
               '</div>' +
-              window.WeatherService.renderDailyRainTrackHtml(fc.dailyForecast);
+              drawerPlotHtml;
             stripEl.style.display = 'block';
           }
         } else {

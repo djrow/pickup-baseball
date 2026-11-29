@@ -281,7 +281,17 @@ module.exports = async function registerWeatherGalleryTests(ctx, t9) {
     assert.ok(widgetHtml.includes('💧 Rain') && widgetHtml.includes('🌊 Water'), 'Widget must label separate numeric rows for Rain and Water');
     assert.ok(widgetHtml.includes('Noon Warmup Water:'), 'Widget must call out Noon Warmup Water summary chip');
     assert.ok(widgetHtml.includes('pbf-rainplot-svg'), 'Widget must render unified 5-day hourly rainfall + surface water SVG plot');
+    assert.ok(widgetHtml.includes('pbf-rainplot-rainline'), 'Widget must plot 1-hour rainfall as a continuous SVG line');
+    assert.ok(widgetHtml.includes('pbf-rainplot-curve'), 'Widget must plot 1-hour surface water as a continuous SVG line');
+    assert.ok(!widgetHtml.includes('pbf-rainplot-bar'), '5-day plot must use 1-hour line plot instead of 2-hour bars');
     assert.ok(widgetHtml.includes('pbf-sun-hours-grid'), 'Widget must render 12 PM – 3 PM game window sunlight warmth strip');
+    // Verify 5-day plot (using 5-day rWedStorm) contains all 120 hourly points (24h * 5 days) on both rainfall and surface-water lines
+    ws.renderAssistantWidget('smart-rainout-widget', rWedStorm, { locationName: 'Bushrod Park Field 1' });
+    const fiveDayWidgetHtml = mockWidgetContainer.innerHTML;
+    const rainLineMatch = fiveDayWidgetHtml.match(/class="pbf-rainplot-rainline" points="([^"]+)"/);
+    const surfLineMatch = fiveDayWidgetHtml.match(/class="pbf-rainplot-curve" points="([^"]+)"/);
+    assert.ok(rainLineMatch && rainLineMatch[1].trim().split(/\s+/).length === 120, '5-day hourly rainfall line must plot all 120 individual hours (24h x 5 days)');
+    assert.ok(surfLineMatch && surfLineMatch[1].trim().split(/\s+/).length === 120, '5-day surface water line must plot all 120 individual hours (24h x 5 days)');
 
     // 4. Verify UI Card & Page Integrations
     const appJs = fs.readFileSync(path.join(publicDir, 'js', 'app.js'), 'utf8');
