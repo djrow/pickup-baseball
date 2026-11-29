@@ -406,9 +406,9 @@
   "how.s5_title": "5. تواصل في النادي (Clubhouse)",
   "how.s5_desc": "انضم إلى النادي للبقاء على تواصل بين المباريات—اختر أغنية دخول لتمرين الضرب، انضم إلى المكالمات الصوتية، شارك روابط الصور وملفات GIF والفيديو، فعّل إشعارات الدفع الاختيارية، وغادر في أي وقت مع اصطحاب محتواك معك.",
   "how.s5_cta": "افتح النادي ←",
-  "nav.schedule": "Schedule",
-  "nav.photos": "Photos",
-  "event.join_us_heading": "Join Us This Sunday",
-  "event.prev_game": "Prev",
-  "event.next_game": "Next"
+  "nav.schedule": "الجدول",
+  "nav.photos": "الصور",
+  "event.join_us_heading": "انضموا إلينا هذا الأحد",
+  "event.prev_game": "السابق",
+  "event.next_game": "التالي"
 }

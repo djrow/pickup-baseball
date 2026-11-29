@@ -406,9 +406,9 @@
   "how.s5_title": "5. Interaja no Clubhouse",
   "how.s5_desc": "Entre no Clubhouse para manter contato entre os jogos: defina sua música de entrada para o treino de rebatida, participe de chamadas de voz, compartilhe links de imagens, GIFs e vídeos, ative notificações push opcionais e saia quando quiser levando seu conteúdo.",
   "how.s5_cta": "Abrir o Clubhouse →",
-  "nav.schedule": "Schedule",
-  "nav.photos": "Photos",
-  "event.join_us_heading": "Join Us This Sunday",
-  "event.prev_game": "Prev",
-  "event.next_game": "Next"
+  "nav.schedule": "Agenda",
+  "nav.photos": "Fotos",
+  "event.join_us_heading": "Junte-se a nós neste domingo",
+  "event.prev_game": "Anterior",
+  "event.next_game": "Próximo"
 }

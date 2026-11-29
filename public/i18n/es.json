@@ -406,9 +406,9 @@
   "how.s5_title": "5. Pasa el Rato en el Clubhouse",
   "how.s5_desc": "Únete al Clubhouse para seguir conectado entre partidos: elige tu canción de entrada para la práctica de bateo, únete a llamadas de voz, comparte enlaces de imágenes, GIFs y videos, activa notificaciones push opcionales y sal cuando quieras llevándote tu contenido.",
   "how.s5_cta": "Abrir el Clubhouse →",
-  "nav.schedule": "Schedule",
-  "nav.photos": "Photos",
-  "event.join_us_heading": "Join Us This Sunday",
-  "event.prev_game": "Prev",
-  "event.next_game": "Next"
+  "nav.schedule": "Horario",
+  "nav.photos": "Fotos",
+  "event.join_us_heading": "Únete con nosotros este domingo",
+  "event.prev_game": "Anterior",
+  "event.next_game": "Siguiente"
 }

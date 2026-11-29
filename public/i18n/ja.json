@@ -406,9 +406,9 @@
   "how.s5_title": "5. クラブハウスで交流しよう",
   "how.s5_desc": "試合の合間もクラブハウスでつながりましょう—バッティング練習の登場曲を設定したり、音声通話に参加したり、画像・GIF・動画リンクを共有したり、オプトインのプッシュ通知を受け取ったりでき、退会時はいつでも自分のコンテンツを持ち帰れます。",
   "how.s5_cta": "クラブハウスを開く →",
-  "nav.schedule": "Schedule",
-  "nav.photos": "Photos",
-  "event.join_us_heading": "Join Us This Sunday",
-  "event.prev_game": "Prev",
-  "event.next_game": "Next"
+  "nav.schedule": "日程",
+  "nav.photos": "写真",
+  "event.join_us_heading": "日曜日に参加しよう",
+  "event.prev_game": "前へ",
+  "event.next_game": "次へ"
 }
