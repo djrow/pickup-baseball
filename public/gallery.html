@@ -54,366 +54,271 @@
   </header>
 
   <!-- Main Content -->
-  <main class="container" id="main-content" style="margin-top: 20px; min-height: 70vh;">
-    <h1 style="position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0;" data-i18n="nav.gallery">Gallery &amp; Art</h1>
+  <main class="container pbf-gallery-main" id="main-content" style="margin-top: 18px; margin-bottom: 36px; min-height: 70vh;">
 
-    <!-- Quick Navigation Pills Row -->
-    <div style="display: flex; gap: 8px; margin-bottom: 24px; flex-wrap: wrap;">
-      <a href="#photos-section" class="btn btn-outline btn-xs" style="font-weight: 700;">📷 <span data-i18n="gallery.photos_reel">Photos Reel</span></a>
-      <a href="#videos-section" class="btn btn-outline btn-xs" style="font-weight: 700;">🎬 <span data-i18n="gallery.videos_reel">Video Reel</span></a>
-      <a href="#submit-media-section" class="btn btn-outline btn-xs" style="font-weight: 700; color: var(--primary);" data-i18n="gallery.drop_links_btn">📥 Drop Photos / Links</a>
+    <!-- Clean Page Header -->
+    <div class="pbf-gallery-head">
+      <div>
+        <h1 class="pbf-gallery-title" data-i18n="nav.gallery">Photos &amp; Video</h1>
+        <p class="pbf-gallery-sub">Community game photos, inning highlights, and quick camera-roll uploads from Sundays at Bushrod.</p>
+      </div>
+      <div class="pbf-gallery-quicklinks">
+        <a href="#photos-section" class="btn btn-outline btn-sm">📷 <span data-i18n="gallery.photos_reel">Photos</span></a>
+        <a href="#videos-section" class="btn btn-outline btn-sm">🎬 <span data-i18n="gallery.videos_reel">Videos</span></a>
+        <a href="#submit-media-section" class="btn btn-primary btn-sm" data-i18n="gallery.drop_links_btn">+ Upload</a>
+      </div>
     </div>
 
     <!-- Admin Moderation Queue (Visible only to Organizers and Admins when submissions are pending) -->
-    <section id="media-moderation-queue" class="card" style="display: none; border-left: 5px solid #f59e0b; background: var(--bg-card); margin-bottom: 28px; padding: 16px 20px;">
-      <div style="display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 10px; margin-bottom: 12px;">
-        <div style="display: flex; align-items: center; gap: 10px;">
-          <span style="font-size: 1.4rem;">🛡️</span>
-          <div>
-            <h2 style="font-size: 1.15rem; color: var(--secondary); margin: 0;" data-i18n="gallery.mod_queue_title">Admin Moderation Queue</h2>
-            <p style="font-size: 0.85rem; color: var(--text-muted); margin: 0;">Review and approve community photos and videos before they appear in the live gallery.</p>
-          </div>
+    <section id="media-moderation-queue" class="pbf-card" style="display: none; border-inline-start: 4px solid #f59e0b; margin-bottom: 18px;">
+      <div class="pbf-section-head">
+        <div>
+          <h2 class="pbf-section-title" data-i18n="gallery.mod_queue_title">🛡️ Admin Moderation Queue</h2>
+          <p style="font-size: 0.8rem; color: var(--text-muted); margin: 2px 0 0;">Review and approve community photos and videos before they appear in the live gallery.</p>
         </div>
         <span class="badge badge-yellow" id="pending-count-badge" style="font-weight: 700;">0 Pending</span>
       </div>
       <div id="pending-media-list" class="pending-media-grid"></div>
     </section>
 
-    <!-- ===================================================================== -->
-    <!-- 1. PHOTO CAROUSEL SECTION                                             -->
-    <!-- ===================================================================== -->
-    <section id="photos-section" class="carousel-section" style="margin-bottom: 36px;">
-      
-      <!-- Section Title & Album Bookmarks Header -->
-      <div class="carousel-header-wrap" style="margin-bottom: 12px;">
-        <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; margin-bottom: 8px;">
-          <h2 style="font-size: 1.3rem; color: var(--secondary); margin: 0; display: flex; align-items: center; gap: 8px;">
-            <span>📷</span> <span data-i18n="gallery.photos_reel">Community Photos Reel</span>
-            <span class="badge badge-green" id="count-photos" style="font-size: 0.78rem;">0</span>
-          </h2>
-          <div style="font-size: 0.82rem; color: var(--text-muted);">
-            💡 Click any album bookmark below to jump the photo carousel directly to that album:
-          </div>
-        </div>
+    <!-- Dugout Split: Left Carousels (Photos + Videos) | Right Sticky Upload Card -->
+    <div class="pbf-split pbf-split-gallery">
 
-        <!-- Sticky Album Bookmarks Navigation List -->
-        <div id="album-bookmarks-bar" class="album-bookmarks-scroll" role="navigation" aria-label="Photo Albums Bookmarks">
-          <button type="button" class="album-bookmark-pill active" data-album="all">
-            <span data-i18n="gallery.all_albums">🌟 All Albums</span>
-          </button>
-          <!-- Populated dynamically via JS -->
-        </div>
-      </div>
+      <!-- LEFT MAIN COLUMN: Photo Carousel -> Video Carousel -->
+      <div class="pbf-split-main">
 
-      <!-- Time Direction Guidance Ribbon -->
-      <div class="carousel-time-ribbon" id="photos-time-ribbon">
-        <span class="ribbon-time-hint ribbon-hint-left" id="photos-ribbon-left">
-          <span class="ribbon-arrow">◀</span> <span class="ribbon-label" id="photos-ribbon-left-text">Earlier (Past Moments)</span>
-        </span>
-        <span class="ribbon-timeline-center">
-          <span class="timeline-dot"></span>
-          <span class="timeline-track-line"></span>
-          <span class="timeline-center-label">Chronological Timeline · Scroll or Drag</span>
-          <span class="timeline-track-line"></span>
-          <span class="timeline-dot"></span>
-        </span>
-        <span class="ribbon-time-hint ribbon-hint-right" id="photos-ribbon-right">
-          <span class="ribbon-label" id="photos-ribbon-right-text">Later (Recent Moments)</span> <span class="ribbon-arrow">▶</span>
-        </span>
-      </div>
-
-      <!-- Carousel Stage with Floating Paddles and Gradient Edge Hints -->
-      <div class="carousel-stage-wrap">
-        <!-- Floating Left Paddle -->
-        <button type="button" class="carousel-paddle paddle-left" id="photos-paddle-prev" aria-label="Scroll Carousel Left">
-          ❮
-        </button>
-
-        <!-- Left Gradient Edge Hint (Graphical Hint for items off-screen) -->
-        <div class="carousel-edge-hint edge-left" id="photos-edge-left" title="Scroll left for earlier photos">
-          <div class="edge-hint-content">
-            <span class="edge-hint-chevron">◀</span>
-            <span class="edge-hint-caption" id="photos-edge-left-label">Earlier</span>
-          </div>
-        </div>
-
-        <!-- The Horizontal Photo Carousel Track (Asserted by verify-all.js) -->
-        <div id="photos-albums-container" class="carousel-track photo-carousel-track" tabindex="0" role="region" aria-label="Photo Carousel">
-          <div style="color: var(--text-muted); padding: 40px; text-align: center; width: 100%;">
-            Loading photo carousel...
-          </div>
-        </div>
-
-        <!-- Right Gradient Edge Hint (Graphical Hint for items off-screen) -->
-        <div class="carousel-edge-hint edge-right" id="photos-edge-right" title="Scroll right for later photos">
-          <div class="edge-hint-content">
-            <span class="edge-hint-caption" id="photos-edge-right-label">Later</span>
-            <span class="edge-hint-chevron">▶</span>
-          </div>
-        </div>
-
-        <!-- Floating Right Paddle -->
-        <button type="button" class="carousel-paddle paddle-right" id="photos-paddle-next" aria-label="Scroll Carousel Right">
-          ❯
-        </button>
-      </div>
-
-    </section>
-
-    <!-- ===================================================================== -->
-    <!-- 2. VIDEO CAROUSEL SECTION                                             -->
-    <!-- ===================================================================== -->
-    <section id="videos-section" class="carousel-section" style="margin-bottom: 40px;">
-      
-      <!-- Section Title -->
-      <div class="carousel-header-wrap" style="margin-bottom: 12px;">
-        <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px;">
-          <h2 style="font-size: 1.3rem; color: var(--secondary); margin: 0; display: flex; align-items: center; gap: 8px;">
-            <span>🎬</span> <span data-i18n="gallery.videos_reel">Video Releases &amp; Highlights Reel</span>
-            <span class="badge badge-orange" id="count-videos" style="font-size: 0.78rem;">0</span>
-          </h2>
-          <span style="font-size: 0.82rem; color: var(--text-muted);" id="video-order-label">
-            Full-width chronological video carousel
-          </span>
-        </div>
-      </div>
-
-      <!-- Time Direction Guidance Ribbon -->
-      <div class="carousel-time-ribbon" id="videos-time-ribbon">
-        <span class="ribbon-time-hint ribbon-hint-left" id="videos-ribbon-left">
-          <span class="ribbon-arrow">◀</span> <span class="ribbon-label" id="videos-ribbon-left-text">Earlier (Past Releases)</span>
-        </span>
-        <span class="ribbon-timeline-center">
-          <span class="timeline-dot"></span>
-          <span class="timeline-track-line"></span>
-          <span class="timeline-center-label">Video Releases · Scroll or Click Play</span>
-          <span class="timeline-track-line"></span>
-          <span class="timeline-dot"></span>
-        </span>
-        <span class="ribbon-time-hint ribbon-hint-right" id="videos-ribbon-right">
-          <span class="ribbon-label" id="videos-ribbon-right-text">Later (Recent Releases)</span> <span class="ribbon-arrow">▶</span>
-        </span>
-      </div>
-
-      <!-- Carousel Stage with Floating Paddles and Gradient Edge Hints -->
-      <div class="carousel-stage-wrap">
-        <!-- Floating Left Paddle -->
-        <button type="button" class="carousel-paddle paddle-left" id="videos-paddle-prev" aria-label="Scroll Video Carousel Left">
-          ❮
-        </button>
-
-        <!-- Left Gradient Edge Hint -->
-        <div class="carousel-edge-hint edge-left" id="videos-edge-left" title="Scroll left for earlier videos">
-          <div class="edge-hint-content">
-            <span class="edge-hint-chevron">◀</span>
-            <span class="edge-hint-caption" id="videos-edge-left-label">Earlier</span>
-          </div>
-        </div>
-
-        <!-- The Horizontal Video Carousel Track (Asserted by verify-all.js) -->
-        <div id="videos-grid-container" class="carousel-track video-carousel-track" tabindex="0" role="region" aria-label="Video Carousel">
-          <div style="color: var(--text-muted); padding: 40px; text-align: center; width: 100%;">
-            Loading video releases carousel...
-          </div>
-        </div>
-
-        <!-- Right Gradient Edge Hint -->
-        <div class="carousel-edge-hint edge-right" id="videos-edge-right" title="Scroll right for later videos">
-          <div class="edge-hint-content">
-            <span class="edge-hint-caption" id="videos-edge-right-label">Later</span>
-            <span class="edge-hint-chevron">▶</span>
-          </div>
-        </div>
-
-        <!-- Floating Right Paddle -->
-        <button type="button" class="carousel-paddle paddle-right" id="videos-paddle-next" aria-label="Scroll Video Carousel Right">
-          ❯
-        </button>
-      </div>
-
-    </section>
-
-    <!-- Community Art Studio (Pixel Diamond & Dugout Chalkboard/Stickers) archived. See docs/COMMUNITY_ART_STUDIO_ARCHIVE.md to restore. -->
-
-    <!-- Hidden element to satisfy legacy count element references if any -->
-    <div style="display: none;"><span id="count-all">0</span><span id="photo-order-label"></span></div>
-
-    <!-- ===================================================================== -->
-    <!-- 4. ZERO-LOGIN COMMUNITY MEDIA SUBMISSION PORTAL                       -->
-    <!-- ===================================================================== -->
-    <section id="submit-media-section" class="card" style="margin-top: 32px; margin-bottom: 48px; border-top: 4px solid var(--primary); background: var(--bg-card);">
-      <div style="display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; margin-bottom: 18px; flex-wrap: wrap;">
-        <div>
-          <h2 id="media-drop-heading-title" style="font-size: 1.3rem; color: var(--secondary); margin: 0 0 4px 0; display: flex; align-items: center; gap: 8px;">
-            <span>📥</span> <span>Community Media Drop</span>
-          </h2>
-          <p id="media-drop-heading-desc" style="color: var(--text-muted); font-size: 0.9rem; margin: 0;">
-            Snap game photos on your phone or have highlights to share? Drop files or paste links below — posts go live immediately!
-          </p>
-        </div>
-        <span id="media-drop-status-badge" class="badge badge-green" style="font-size: 0.8rem; font-weight: 700;">⚡ Immediate Publish</span>
-      </div>
-
-      <!-- Sign-In Required Notice (shown when admin disables zero-login drops) -->
-      <div id="media-login-required-notice" class="upload-approval-notice" style="display: none; background: var(--bg-subtle); border-left: 4px solid var(--secondary); border-radius: var(--radius-sm); padding: 16px; margin-bottom: 18px; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;">
-        <div style="display: flex; align-items: center; gap: 12px;">
-          <span style="font-size: 1.45rem; line-height: 1;">🔒</span>
-          <div style="font-size: 0.92rem; color: var(--text-main); line-height: 1.4;">
-            <strong>Sign-In Required to Upload:</strong> An admin currently requires members to sign in before dropping photos or videos.
-          </div>
-        </div>
-        <a href="/login.html?redirect=/gallery.html#submit-media-section" class="btn btn-primary btn-sm">Sign In to Upload</a>
-      </div>
-
-      <!-- Community Publishing Notice -->
-      <div class="upload-approval-notice" style="background: var(--bg-subtle); border-left: 4px solid var(--primary); border-radius: var(--radius-sm); padding: 12px 16px; margin-bottom: 18px; display: flex; align-items: center; gap: 12px;">
-        <span style="font-size: 1.35rem; line-height: 1;">⚡</span>
-        <div style="font-size: 0.9rem; color: var(--text-main); line-height: 1.4;">
-          <strong>Live Timeline:</strong> Uploaded photos and links are published immediately to the gallery. Organizers can hide items from the public timeline anytime if needed.
-        </div>
-      </div>
-
-      <div id="media-submit-alert"></div>
-
-      <!-- Submission Mode Selector -->
-      <div class="submission-mode-tabs" style="display: flex; gap: 10px; margin-bottom: 20px;">
-        <button type="button" class="btn btn-sm btn-primary submission-tab-btn active" data-mode="upload" id="tab-mode-upload">
-          📁 Upload Files from Phone / Computer
-        </button>
-        <button type="button" class="btn btn-sm btn-outline submission-tab-btn" data-mode="link" id="tab-mode-link">
-          🔗 Submit Video Link (YouTube / Drive) or Photo Link
-        </button>
-      </div>
-
-      <form id="media-submit-form">
-        <!-- Upload Mode Container -->
-        <div id="mode-upload-container">
-          <div class="media-dropzone" id="media-dropzone">
-            <input type="file" id="media-file-input" multiple accept="image/jpeg,image/png,image/webp,image/gif,image/avif,video/mp4,video/webm" style="display: none;">
-            <div style="font-size: 2.2rem; margin-bottom: 8px;">📱</div>
-            <div style="font-weight: 700; color: var(--secondary); font-size: 1.05rem; margin-bottom: 4px;">
-              Tap to Choose Photos / Videos from Camera Roll
+        <!-- 1. PHOTO CAROUSEL -->
+        <section id="photos-section" class="pbf-card carousel-section">
+          <div class="pbf-carousel-head">
+            <div class="pbf-carousel-title-row">
+              <h2 class="pbf-section-title" style="display: inline-flex; align-items: center; gap: 6px;">
+                <span aria-hidden="true">📷</span>
+                <span data-i18n="gallery.photos_reel">Community Photos</span>
+                <span class="badge badge-green pbf-num" id="count-photos">0</span>
+              </h2>
             </div>
-            <p style="color: var(--text-muted); font-size: 0.85rem; margin: 0 0 12px 0;">
-              Or drag and drop files from your desktop (Max 50MB per file · Up to 30 uploads/hour · Original Quality)<br>
-              <span style="font-size: 0.8rem;">Supported: Photos (JPG, PNG, WebP, GIF, AVIF) &amp; Video clips (MP4, WebM up to 50MB).<br>
-              <strong>Have a large game video (over 50MB or 1GB+)?</strong> Use the <em>Submit Video Link</em> tab to paste a YouTube or Google Drive link with zero size limits!</span>
-            </p>
-            <button type="button" class="btn btn-outline btn-sm" id="btn-browse-files">
-              📂 Select Files
+            <div class="pbf-carousel-paddles">
+              <button type="button" class="pbf-paddle-btn" id="photos-paddle-prev" aria-label="Scroll Photo Carousel Left">‹</button>
+              <button type="button" class="pbf-paddle-btn" id="photos-paddle-next" aria-label="Scroll Photo Carousel Right">›</button>
+            </div>
+          </div>
+
+          <!-- Album Bookmarks Pills -->
+          <div id="album-bookmarks-bar" class="album-bookmarks-scroll" role="navigation" aria-label="Photo Albums Bookmarks">
+            <button type="button" class="album-bookmark-pill active" data-album="all">
+              <span data-i18n="gallery.all_albums">All Albums</span>
             </button>
-            <div style="font-size: 0.82rem; color: var(--secondary); font-weight: 600; margin-top: 10px;">
-              ⚡ Uploads publish immediately to the public gallery timeline.
-            </div>
-            <p id="media-consent-note" style="font-size: 0.8rem; color: var(--text-muted); margin: 8px 0 0 0;">
-              🔒 <strong>Your media stays yours.</strong> By uploading to the public gallery you only agree to have it displayed there. PBF will never use it for anything else without asking you first.
-            </p>
-            <div id="dropzone-file-name" style="margin-top: 10px; font-weight: 600; color: var(--primary); font-size: 0.9rem;"></div>
           </div>
-        </div>
 
-        <!-- Link Mode Container -->
-        <div id="mode-link-container" style="display: none;">
-          <div class="form-group">
-            <label for="media-url-input" style="font-weight: 600;">Media Link (YouTube, Google Drive, Direct MP4, or External Photo URL) *</label>
-            <input type="url" id="media-url-input" class="form-control" placeholder="https://www.youtube.com/watch?v=... or https://drive.google.com/file/d/... or image/video URL">
-            <div class="help-box" style="margin-top: 8px; padding: 10px 14px; background: var(--bg-subtle); border-radius: var(--radius-sm); border: 1px solid var(--border); font-size: 0.82rem; color: var(--text-muted);">
-              <strong>💡 How Links Work:</strong><br>
-              • <strong>Large Videos (1GB+):</strong> Full game recordings or video files of any size (even 1GB+) can be shared via <strong>YouTube</strong> or <strong>Google Drive</strong> share links! They stream directly in the video carousel with zero file size limits.<br>
-              • <strong>Direct Video Links (.mp4 / .webm):</strong> Hosted streaming links play directly in the video carousel.<br>
-              • <strong>Web &amp; Facebook-hosted photos:</strong> Automatically copied over and stored permanently in PBF's vault so they never expire or break!
-            </div>
+          <!-- Hidden timeline metadata spans kept for gallery.js compatibility -->
+          <div class="pbf-sr-only" id="photos-time-ribbon" aria-hidden="true">
+            <span id="photos-ribbon-left"><span id="photos-ribbon-left-text">Earlier</span></span>
+            <span id="photos-ribbon-right"><span id="photos-ribbon-right-text">Later</span></span>
           </div>
-        </div>
 
-        <!-- Metadata Form: Date, Album, Title, Contributor -->
-        <div class="grid-2col" style="margin-top: 20px;">
-          <!-- Approximate Date (User Specification) -->
-          <div class="form-group">
-            <label for="media-date-input" style="font-weight: 600;">Approximate Date Taken *</label>
-            <input type="date" id="media-date-input" class="form-control" required>
-            <div style="display: flex; gap: 6px; margin-top: 6px; flex-wrap: wrap;">
-              <button type="button" class="btn btn-outline btn-xs btn-quick-date" data-days="0">Today</button>
-              <button type="button" class="btn btn-outline btn-xs btn-quick-date" data-sunday="last">Last Sunday</button>
-              <button type="button" class="btn btn-outline btn-xs btn-quick-date" data-sunday="prev">2 Sundays Ago</button>
+          <div class="carousel-stage-wrap pbf-carousel-stage">
+            <div class="carousel-edge-hint edge-left" id="photos-edge-left" aria-hidden="true">
+              <span id="photos-edge-left-label"></span>
+            </div>
+
+            <!-- Horizontal Photo Carousel Track (Asserted by verify-all.js) -->
+            <div id="photos-albums-container" class="carousel-track photo-carousel-track" tabindex="0" role="region" aria-label="Photo Carousel">
+              <div style="color: var(--text-muted); padding: 36px; text-align: center; width: 100%; font-size: 0.88rem;">
+                Loading photo carousel...
+              </div>
+            </div>
+
+            <div class="carousel-edge-hint edge-right" id="photos-edge-right" aria-hidden="true">
+              <span id="photos-edge-right-label"></span>
             </div>
           </div>
+        </section>
 
-          <!-- Photo Album Selector & Bookmark Group -->
-          <div class="form-group">
-            <label for="media-album-select" style="font-weight: 600;">Photo Album (Category) *</label>
-            <select id="media-album-select" class="form-control">
-              <option value="General">General Community Moments</option>
-              <!-- Filled with existing albums -->
-              <option value="__NEW__">➕ Create New Album...</option>
-            </select>
-            <div id="new-album-wrap" style="display: none; margin-top: 8px;">
-              <input type="text" id="media-new-album-input" class="form-control" placeholder="Enter new album name (e.g. Bushrod Opening, Fall Championship)..." maxlength="60">
+        <!-- 2. VIDEO CAROUSEL -->
+        <section id="videos-section" class="pbf-card carousel-section">
+          <div class="pbf-carousel-head">
+            <div class="pbf-carousel-title-row">
+              <h2 class="pbf-section-title" style="display: inline-flex; align-items: center; gap: 6px;">
+                <span aria-hidden="true">🎬</span>
+                <span data-i18n="gallery.videos_reel">Video Highlights</span>
+                <span class="badge badge-orange pbf-num" id="count-videos">0</span>
+              </h2>
+              <span class="pbf-carousel-sub" id="video-order-label">Scroll or click play</span>
+            </div>
+            <div class="pbf-carousel-paddles">
+              <button type="button" class="pbf-paddle-btn" id="videos-paddle-prev" aria-label="Scroll Video Carousel Left">‹</button>
+              <button type="button" class="pbf-paddle-btn" id="videos-paddle-next" aria-label="Scroll Video Carousel Right">›</button>
             </div>
           </div>
-        </div>
 
-        <div class="grid-2col" style="margin-top: 14px;">
-          <div class="form-group">
-            <label for="media-title-input" style="font-weight: 600;">Title / Headline (Optional)</label>
-            <input type="text" id="media-title-input" class="form-control" placeholder="e.g. 9th Inning Walk-Off Double" maxlength="100">
+          <div class="pbf-sr-only" id="videos-time-ribbon" aria-hidden="true">
+            <span id="videos-ribbon-left"><span id="videos-ribbon-left-text">Earlier</span></span>
+            <span id="videos-ribbon-right"><span id="videos-ribbon-right-text">Later</span></span>
           </div>
-          <div class="form-group">
-            <label for="media-contributor-input" style="font-weight: 600;">Your Name / Photo Credit (Optional)</label>
-            <input type="text" id="media-contributor-input" class="form-control" placeholder="e.g. Dave R. or Coach Sarah" maxlength="60">
+
+          <div class="carousel-stage-wrap pbf-carousel-stage">
+            <div class="carousel-edge-hint edge-left" id="videos-edge-left" aria-hidden="true">
+              <span id="videos-edge-left-label"></span>
+            </div>
+
+            <!-- Horizontal Video Carousel Track (Asserted by verify-all.js) -->
+            <div id="videos-grid-container" class="carousel-track video-carousel-track" tabindex="0" role="region" aria-label="Video Carousel">
+              <div style="color: var(--text-muted); padding: 36px; text-align: center; width: 100%; font-size: 0.88rem;">
+                Loading video releases carousel...
+              </div>
+            </div>
+
+            <div class="carousel-edge-hint edge-right" id="videos-edge-right" aria-hidden="true">
+              <span id="videos-edge-right-label"></span>
+            </div>
           </div>
-        </div>
+        </section>
 
-        <div class="form-group" style="margin-top: 14px;">
-          <label for="media-caption-input" style="font-weight: 600;">Story / Caption (Optional)</label>
-          <textarea id="media-caption-input" class="form-control" rows="2" placeholder="Tell the story behind the photo, inning details, or volunteer shoutouts..."></textarea>
-        </div>
+        <!-- Hidden legacy count refs -->
+        <div style="display: none;"><span id="count-all">0</span><span id="photo-order-label"></span></div>
 
-        <!-- Live Submission Preview -->
-        <div id="media-preview-box" class="subpanel" style="display: none; margin-top: 18px; border-style: dashed;">
-          <div style="font-size: 0.85rem; font-weight: 700; color: var(--text-muted); margin-bottom: 8px;">👀 Submission Preview:</div>
-          <div id="media-preview-target"></div>
-        </div>
-
-        <!-- Manager Direct Publish Option -->
-        <div id="media-manager-options" style="display: none; margin-top: 14px; padding: 10px 14px; background: var(--bg-subtle); border-radius: var(--radius-sm); border: 1px dashed var(--border);">
-          <label style="display: flex; align-items: center; gap: 8px; font-size: 0.88rem; font-weight: 600; cursor: pointer; color: var(--secondary);">
-            <input type="checkbox" id="media-publish-immediately" name="publish_immediately" checked>
-            <span>⚡ Publish immediately to live carousels</span>
-          </label>
-          <p style="margin: 4px 0 0 24px; font-size: 0.78rem; color: var(--text-muted);">
-            Uncheck to save this item hidden from the public timeline until you publish it in Admin.
-          </p>
-        </div>
-
-        <!-- Submit Button & Notice -->
-        <div style="margin-top: 24px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px;">
-          <div style="font-size: 0.85rem; color: var(--text-muted); display: flex; align-items: center; gap: 6px;">
-            <span>⚡</span>
-            <span>Publishes immediately to the gallery timeline. Organizers can hide media anytime.</span>
-          </div>
-          <button type="submit" id="media-submit-btn" class="btn btn-primary" style="padding: 12px 24px; font-size: 1rem; font-weight: 700;">
-            🚀 Submit to Community Gallery
-          </button>
-        </div>
-      </form>
-
-      <!-- User's Submissions & Takedown Section -->
-      <div id="user-submissions-container" style="display: none; margin-top: 32px; border-top: 1px dashed var(--border); padding-top: 20px;">
-        <div class="flex-between" style="margin-bottom: 12px; flex-wrap: wrap; gap: 8px;">
-          <div>
-            <h3 style="font-size: 1.05rem; color: var(--secondary); margin: 0 0 2px 0;">
-              📁 Your Uploads &amp; Submissions
-            </h3>
-            <p style="color: var(--text-muted); font-size: 0.82rem; margin: 0;">
-              Photos, videos, or links submitted from this device or account. You can take down your submission at any time.
-            </p>
-          </div>
-          <span id="user-submissions-count" class="badge badge-gray" style="font-size: 0.75rem;">0 items</span>
-        </div>
-        <div id="user-submissions-list" style="display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 12px;"></div>
       </div>
-    </section>
+
+      <!-- RIGHT STICKY RAIL: Upload to Gallery Card -->
+      <aside class="pbf-split-rail" aria-label="Upload photos and videos">
+        <section id="submit-media-section" class="pbf-card pbf-upload-rail-card">
+          <div class="pbf-upload-head">
+            <div>
+              <h2 id="media-drop-heading-title" class="pbf-section-title" style="font-size: 1.05rem;">Upload to Gallery</h2>
+              <p id="media-drop-heading-desc" style="color: var(--text-muted); font-size: 0.76rem; margin: 2px 0 0; line-height: 1.4;">
+                Drop camera-roll photos or paste a YouTube / Drive link.
+              </p>
+            </div>
+            <span id="media-drop-status-badge" class="badge badge-green" style="font-size: 0.68rem;">⚡ Live Publish</span>
+          </div>
+
+          <!-- Sign-In Required Notice (shown when admin disables zero-login drops) -->
+          <div id="media-login-required-notice" class="upload-approval-notice" style="display: none; background: var(--bg-subtle); border: 1px solid var(--border); border-radius: var(--radius-sm); padding: 12px; margin-bottom: 12px; flex-direction: column; gap: 8px;">
+            <div style="font-size: 0.82rem; color: var(--text-main); line-height: 1.4;">
+              🔒 <strong>Sign-In Required:</strong> Please sign in before uploading photos or videos.
+            </div>
+            <a href="/login.html?redirect=/gallery.html#submit-media-section" class="btn btn-primary btn-sm" style="justify-content: center;">Sign In to Upload</a>
+          </div>
+
+          <div id="media-submit-alert"></div>
+
+          <!-- Segmented Submission Mode Selector -->
+          <div class="submission-mode-tabs pbf-upload-tabs">
+            <button type="button" class="btn btn-sm btn-primary submission-tab-btn active" data-mode="upload" id="tab-mode-upload">
+              📁 Upload Files
+            </button>
+            <button type="button" class="btn btn-sm btn-outline submission-tab-btn" data-mode="link" id="tab-mode-link">
+              🔗 YouTube / Drive Link
+            </button>
+          </div>
+
+          <form id="media-submit-form">
+            <!-- Upload Mode Container -->
+            <div id="mode-upload-container">
+              <div class="media-dropzone pbf-compact-dropzone" id="media-dropzone">
+                <input type="file" id="media-file-input" multiple accept="image/jpeg,image/png,image/webp,image/gif,image/avif,video/mp4,video/webm" style="display: none;">
+                <div style="font-size: 1.55rem; margin-bottom: 4px;" aria-hidden="true">📱</div>
+                <div style="font-weight: 700; color: var(--text-main); font-size: 0.88rem; margin-bottom: 3px;">
+                  Choose Photos or Video Clips
+                </div>
+                <p style="color: var(--text-muted); font-size: 0.74rem; margin: 0 0 10px; line-height: 1.4;">
+                  JPG, PNG, WebP, GIF, MP4/WebM · Max 50MB/file (use Link tab for 1GB+ videos)
+                </p>
+                <button type="button" class="btn btn-outline btn-sm" id="btn-browse-files">
+                  📂 Select Files
+                </button>
+                <div id="dropzone-file-name" style="margin-top: 8px; font-weight: 600; color: var(--primary); font-size: 0.8rem;"></div>
+              </div>
+            </div>
+
+            <!-- Link Mode Container -->
+            <div id="mode-link-container" style="display: none;">
+              <div class="form-group" style="margin-bottom: 10px;">
+                <label for="media-url-input" style="font-size: 0.8rem; font-weight: 700;">Media Link (YouTube, Drive, MP4, or Photo URL) *</label>
+                <input type="url" id="media-url-input" class="form-control" placeholder="https://www.youtube.com/watch?v=...">
+                <div style="margin-top: 5px; font-size: 0.72rem; color: var(--text-muted); line-height: 1.4;">
+                  YouTube &amp; Google Drive stream full 1GB+ videos; external photos are archived automatically.
+                </div>
+              </div>
+            </div>
+
+            <!-- Date Taken + Quick Presets -->
+            <div class="form-group" style="margin-top: 10px; margin-bottom: 10px;">
+              <label for="media-date-input" style="font-size: 0.8rem; font-weight: 700;">Date Taken *</label>
+              <input type="date" id="media-date-input" class="form-control" required>
+              <div style="display: flex; gap: 5px; margin-top: 5px; flex-wrap: wrap;">
+                <button type="button" class="btn btn-outline btn-xs btn-quick-date" data-days="0">Today</button>
+                <button type="button" class="btn btn-outline btn-xs btn-quick-date" data-sunday="last">Last Sunday</button>
+                <button type="button" class="btn btn-outline btn-xs btn-quick-date" data-sunday="prev">2 Sundays Ago</button>
+              </div>
+            </div>
+
+            <!-- Album Selector -->
+            <div class="form-group" style="margin-bottom: 10px;">
+              <label for="media-album-select" style="font-size: 0.8rem; font-weight: 700;">Album *</label>
+              <select id="media-album-select" class="form-control">
+                <option value="General">General Community Moments</option>
+                <option value="__NEW__">➕ Create New Album...</option>
+              </select>
+              <div id="new-album-wrap" style="display: none; margin-top: 6px;">
+                <input type="text" id="media-new-album-input" class="form-control" placeholder="New album name..." maxlength="60">
+              </div>
+            </div>
+
+            <!-- Optional Metadata (Collapsible to keep upload card clean) -->
+            <details class="pbf-upload-optional">
+              <summary>Add title, credit, or caption (optional)</summary>
+              <div class="pbf-upload-optional-body">
+                <div class="form-group" style="margin-bottom: 8px;">
+                  <label for="media-title-input" style="font-size: 0.78rem;">Title / Headline</label>
+                  <input type="text" id="media-title-input" class="form-control" placeholder="e.g. 9th Inning Walk-Off Double" maxlength="100">
+                </div>
+                <div class="form-group" style="margin-bottom: 8px;">
+                  <label for="media-contributor-input" style="font-size: 0.78rem;">Photo Credit</label>
+                  <input type="text" id="media-contributor-input" class="form-control" placeholder="e.g. Dave R." maxlength="60">
+                </div>
+                <div class="form-group" style="margin-bottom: 0;">
+                  <label for="media-caption-input" style="font-size: 0.78rem;">Story / Caption</label>
+                  <textarea id="media-caption-input" class="form-control" rows="2" placeholder="Inning details or shoutouts..."></textarea>
+                </div>
+              </div>
+            </details>
+
+            <!-- Live Submission Preview -->
+            <div id="media-preview-box" class="subpanel" style="display: none; margin-top: 10px; border-style: dashed;">
+              <div style="font-size: 0.78rem; font-weight: 700; color: var(--text-muted); margin-bottom: 6px;">👀 Preview</div>
+              <div id="media-preview-target"></div>
+            </div>
+
+            <!-- Manager Direct Publish Option -->
+            <div id="media-manager-options" style="display: none; margin-top: 10px; padding: 8px 10px; background: var(--bg-subtle); border-radius: var(--radius-sm); border: 1px dashed var(--border);">
+              <label style="display: flex; align-items: center; gap: 7px; font-size: 0.8rem; font-weight: 600; cursor: pointer; color: var(--secondary); margin: 0;">
+                <input type="checkbox" id="media-publish-immediately" name="publish_immediately" checked>
+                <span>⚡ Publish immediately</span>
+              </label>
+            </div>
+
+            <button type="submit" id="media-submit-btn" class="btn btn-primary" style="width: 100%; justify-content: center; margin-top: 12px; font-weight: 700;">
+              🚀 Submit to Gallery
+            </button>
+
+            <p id="media-consent-note" style="font-size: 0.72rem; color: var(--text-muted); margin: 8px 0 0; line-height: 1.4;">
+              🔒 <strong>Your media stays yours.</strong> Uploads are published immediately to the public gallery; organizers can hide items anytime, and PBF won't use them elsewhere without asking.
+            </p>
+          </form>
+
+          <!-- User's Submissions & Takedown Section -->
+          <div id="user-submissions-container" style="display: none; margin-top: 16px; border-top: 1px solid var(--border); padding-top: 12px;">
+            <div class="flex-between" style="margin-bottom: 8px;">
+              <h3 style="font-size: 0.88rem; color: var(--secondary); margin: 0;">📁 Your Uploads</h3>
+              <span id="user-submissions-count" class="badge badge-gray" style="font-size: 0.7rem;">0 items</span>
+            </div>
+            <div id="user-submissions-list" style="display: flex; flex-direction: column; gap: 8px;"></div>
+          </div>
+        </section>
+      </aside>
+
+    </div>
 
   </main>
 

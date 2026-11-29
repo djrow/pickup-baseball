@@ -130,11 +130,14 @@
   function applyMemberToHomeUi(member) {
     API.renderNav(member || null);
     const heroBtn = /** @type {HTMLAnchorElement|null} */ (document.getElementById('hero-login-btn'));
+    const loginCard = document.getElementById('home-login-card');
     if (heroBtn) {
       if (member) {
         heroBtn.style.display = 'none';
+        if (loginCard) loginCard.style.display = 'none';
       } else {
         heroBtn.style.display = '';
+        if (loginCard) loginCard.style.display = '';
         heroBtn.setAttribute('data-i18n', 'hero.login_btn');
         heroBtn.textContent = API.t('hero.login_btn');
         heroBtn.href = '/login.html';
@@ -202,10 +205,112 @@
   }
 
   /**
+   * Populate the right-rail "This Sunday" live telemetry & quick-RSVP card
+   * @param {any[]} events
+   */
+  function renderNextSundayRailCard(events) {
+    const card = document.getElementById('home-next-sunday-card');
+    if (!card) return;
+    const list = Array.isArray(events) ? events : [];
+    const nowCutoff = Date.now() - (4 * 60 * 60 * 1000);
+    const upcoming = list
+      .filter(function (ev) { return ev && ev.event_date && new Date(ev.event_date).getTime() >= nowCutoff; })
+      .sort(function (a, b) { return new Date(a.event_date).getTime() - new Date(b.event_date).getTime(); });
+    const nextEv = upcoming[0] || list[0] || null;
+
+    const eyebrowEl = document.getElementById('home-ns-eyebrow');
+    const titleEl = document.getElementById('home-ns-title');
+    const metaEl = document.getElementById('home-ns-meta');
+    const weatherEl = document.getElementById('home-ns-weather');
+    const fieldEl = document.getElementById('home-ns-field');
+    const rosterEl = document.getElementById('home-ns-roster');
+    const sunEl = document.getElementById('home-ns-sunlight');
+    const ctaEl = /** @type {HTMLAnchorElement|null} */ (document.getElementById('home-ns-cta'));
+    const heroJoinBtn = /** @type {HTMLAnchorElement|null} */ (document.getElementById('hero-join-sunday-btn'));
+    const bpLinkEl = /** @type {HTMLAnchorElement|null} */ (document.getElementById('home-ns-bp-link'));
+    const mapLinkEl = /** @type {HTMLAnchorElement|null} */ (document.getElementById('home-ns-map-link'));
+
+    if (!nextEv) {
+      if (eyebrowEl) eyebrowEl.textContent = 'Upcoming Schedule';
+      if (titleEl) titleEl.textContent = 'Check the Game Calendar';
+      if (metaEl) metaEl.textContent = 'Sundays at Noon · Bushrod Park Field 1';
+      if (weatherEl) weatherEl.textContent = '—';
+      if (fieldEl) fieldEl.textContent = 'TBA';
+      if (rosterEl) rosterEl.textContent = '—';
+      if (sunEl) sunEl.style.display = 'none';
+      return;
+    }
+
+    const isRainout = nextEv.status === 'rainout';
+    const eventUrl = '/event.html?id=' + encodeURIComponent(String(nextEv.id));
+    if (eyebrowEl) {
+      eyebrowEl.textContent = isRainout ? '🌧️ Rained Out' : (upcoming.length > 0 ? 'Next Game' : 'Most Recent Game');
+    }
+    if (titleEl) titleEl.textContent = API.translateEventTitle(nextEv);
+    if (metaEl) {
+      metaEl.textContent = API.formatDateTime(nextEv.event_date) + (nextEv.location ? (' · ' + nextEv.location) : '');
+    }
+    if (ctaEl) {
+      ctaEl.href = eventUrl;
+      ctaEl.textContent = isRainout ? 'View Rainout Update →' : (API.t('event.join_us_heading', 'Join Us This Sunday') + ' →');
+    }
+    if (heroJoinBtn) {
+      heroJoinBtn.href = eventUrl;
+    }
+    if (bpLinkEl) {
+      bpLinkEl.style.display = isAppBpEnabled() ? '' : 'none';
+      bpLinkEl.href = eventUrl + '#bp-order-section';
+    }
+    if (mapLinkEl) {
+      const safeMap = API.safeUrl(nextEv.location_url);
+      if (safeMap) {
+        mapLinkEl.href = safeMap;
+        mapLinkEl.style.display = '';
+      } else {
+        mapLinkEl.href = 'https://maps.google.com/?q=' + encodeURIComponent(nextEv.location || 'Bushrod Park Oakland CA');
+        mapLinkEl.style.display = '';
+      }
+    }
+
+    const pCount = nextEv.attendee_count != null ? Number(nextEv.attendee_count) : 0;
+    const maxP = nextEv.max_players ? ('/' + nextEv.max_players) : '';
+    if (rosterEl) rosterEl.textContent = String(pCount) + maxP;
+    if (weatherEl) weatherEl.textContent = '…';
+    if (fieldEl) fieldEl.textContent = isRainout ? 'Wet' : '…';
+
+    if (window.WeatherService && typeof window.WeatherService.getForecastForGame === 'function') {
+      window.WeatherService.getForecastForGame(nextEv.event_date, nextEv.location).then(function (fc) {
+        if (!fc || !fc.available) {
+          if (weatherEl) weatherEl.textContent = '10d out';
+          if (fieldEl) fieldEl.textContent = isRainout ? 'Called' : 'Pending';
+          if (sunEl) sunEl.style.display = 'none';
+          return;
+        }
+        if (weatherEl) weatherEl.textContent = fc.emoji + ' ' + fc.temperature + '°F';
+        if (fieldEl) {
+          const esm = Number(fc.effectiveMoisture || 0);
+          fieldEl.textContent = esm >= 0.22 ? ('Soggy ' + esm.toFixed(2) + '"') : (esm >= 0.08 ? ('Damp ' + esm.toFixed(2) + '"') : 'Dry');
+        }
+        if (sunEl && fc.sunlight) {
+          const parts = ['☀️ ' + fc.sunlight.headline];
+          if (fc.sunlight.sunset) parts.push('Sunset ' + fc.sunlight.sunset);
+          if (fc.rainfall5Day != null && fc.rainfall5Day >= 0.5) parts.push('5d rain ' + Number(fc.rainfall5Day).toFixed(2) + '"');
+          sunEl.textContent = parts.join(' · ');
+          sunEl.style.display = 'block';
+        }
+      }).catch(function () {
+        if (weatherEl) weatherEl.textContent = '—';
+        if (fieldEl) fieldEl.textContent = '—';
+      });
+    }
+  }
+
+  /**
    * @param {any[]} events
    */
   function renderEventsView(events) {
     lastLoadedEvents = events || [];
+    renderNextSundayRailCard(lastLoadedEvents);
     renderCalendar(lastLoadedEvents);
   }
 

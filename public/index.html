@@ -53,226 +53,270 @@
     </nav>
   </header>
 
-  <!-- Hero Section -->
-  <section class="hero">
+  <!-- Compact Shared Photo Album Hero Banner (keeps API.initHeroBannerSlideshow & Next Photo button) -->
+  <section class="hero pbf-hero-compact">
     <div class="container">
       <h1 class="hero-title" data-i18n="hero.title">Free Pickup Baseball Every Sunday at Noon</h1>
       <p class="hero-desc">
         <span data-i18n="hero.desc">We provide accessible, friendly Sunday baseball games for everyone in the community. Check the head count, coordinate gear, volunteer for game-day tasks, and play ball!</span>
       </p>
 
-      <div id="hero-actions" style="margin-top: 16px; display: flex; gap: 10px; justify-content: center; flex-wrap: wrap;">
-        <a href="/login.html" id="hero-login-btn" class="btn btn-primary" style="font-weight: 700;" data-i18n="hero.login_btn">
-          ⚾ Player Log In / Sign In
+      <div id="hero-actions" class="pbf-hero-actions">
+        <a href="#site-calendar-section" id="hero-join-sunday-btn" class="btn btn-primary btn-sm" style="font-weight: 700;" data-i18n="event.join_us_heading">
+          Join Us This Sunday →
         </a>
-        <a href="https://github.com/djrow/pickup-baseball/blob/trunk/HANDBOOK.md" target="_blank" rel="noopener noreferrer" id="hero-handbook-btn" class="btn btn-outline" data-i18n="hero.handbook_btn">
-          📖 Handbook &amp; Field Rules ↗
+        <a href="https://github.com/djrow/pickup-baseball/blob/trunk/HANDBOOK.md" target="_blank" rel="noopener noreferrer" id="hero-handbook-btn" class="pbf-hero-ghost-btn" data-i18n="hero.handbook_btn">
+          📖 Handbook &amp; Rules ↗
         </a>
-        <a href="https://docs.google.com/forms/d/e/1FAIpQLSfexDvQitKsRkfrpViQnJAumJTmH3yLP4Qj-LiIWiT2L2MhMw/viewform" id="mailing-list-link" target="_blank" rel="noopener noreferrer" class="btn btn-outline" data-i18n="hero.mailing_btn">
+        <a href="https://docs.google.com/forms/d/e/1FAIpQLSfexDvQitKsRkfrpViQnJAumJTmH3yLP4Qj-LiIWiT2L2MhMw/viewform" id="mailing-list-link" target="_blank" rel="noopener noreferrer" class="pbf-hero-ghost-btn" data-i18n="hero.mailing_btn">
           Join Mailing List ↗
         </a>
+        <a href="/clubhouse.html" class="pbf-hero-ghost-btn" data-i18n="nav.clubhouse">
+          💬 Clubhouse →
+        </a>
+      </div>
+    </div>
+  </section>
+
+  <!-- Main Content: Dugout Split Two-Column Layout -->
+  <main class="container" id="main-content" style="margin-top: 22px; margin-bottom: 36px;">
+
+    <!-- Login Success Toast -->
+    <div id="login-success-banner" class="alert alert-success" style="display: none; margin-bottom: 18px; font-weight: 600; text-align: center; font-size: 0.98rem;"></div>
+
+    <div class="pbf-split">
+
+      <!-- LEFT MAIN COLUMN: Game Calendar -> Highlights Feed -> Routine & How It Works -->
+      <div class="pbf-split-main">
+
+        <!-- Game Calendar Section -->
+        <section id="site-calendar-section" class="pbf-card calendar-card" aria-labelledby="calendar-title">
+          <div class="calendar-card-header">
+            <div class="calendar-header-titles">
+              <div class="calendar-title-wrap">
+                <span style="font-size: 1.2rem; line-height: 1;" aria-hidden="true">📅</span>
+                <h2 id="calendar-title" class="pbf-section-title" data-i18n="calendar.title">Game Calendar</h2>
+              </div>
+              <div class="calendar-subtitle-row">
+                <button type="button" id="calendar-sync-pill" class="calendar-sync-pill is-syncing" aria-live="polite" title="Click to re-verify schedule with the cloud">
+                  <span class="sync-dot" aria-hidden="true"></span>
+                  <span id="calendar-sync-text">Syncing with cloud…</span>
+                  <span class="sync-refresh-icon" aria-hidden="true">↻</span>
+                </button>
+              </div>
+            </div>
+            <div class="calendar-header-actions">
+              <a href="/archive.html" class="btn btn-outline btn-sm" style="font-weight: 600; display: inline-flex; align-items: center; gap: 5px;" title="View past Sunday game recaps and turnout">
+                <span>📜</span> <span data-i18n="home.view_past_archive">Past Archive →</span>
+              </a>
+              <button type="button" id="calendar-export-ics-btn" class="btn btn-outline btn-sm" aria-expanded="false" aria-controls="calendar-subscribe-panel" title="Subscribe to all scheduled games with live cloud updates (.ics)">
+                <span>🔄</span> <span data-i18n="calendar.add_to_calendar">Subscribe All (.ics)</span>
+              </button>
+              <div class="calendar-nav-controls">
+                <button type="button" id="calendar-prev-btn" class="calendar-nav-btn" aria-label="Previous Month">‹</button>
+                <span id="calendar-month-label" class="calendar-month-label" aria-live="polite">November 2026</span>
+                <button type="button" id="calendar-next-btn" class="calendar-nav-btn" aria-label="Next Month">›</button>
+                <button type="button" id="calendar-today-btn" class="btn btn-outline btn-sm calendar-today-btn" data-i18n="calendar.today">Today</button>
+              </div>
+            </div>
+          </div>
+
+          <!-- Live Cloud Calendar Subscription Panel (webcal:// & Google Calendar) -->
+          <div id="calendar-subscribe-panel" class="calendar-subscribe-panel" style="display: none;"></div>
+
+          <!-- Calendar Month Grid Container -->
+          <div id="calendar-grid-container" class="calendar-grid-container">
+            <!-- Rendered dynamically -->
+          </div>
+
+          <!-- Selected Date / Game Info Drawer -->
+          <div id="calendar-date-drawer" class="calendar-date-drawer" style="display: none;">
+            <!-- Rendered dynamically on click -->
+          </div>
+
+          <!-- Calendar Legend -->
+          <div class="calendar-legend">
+            <span class="legend-item"><span class="legend-dot game-day"></span> ⚾ <span data-i18n="calendar.legend_game">Confirmed Game (12:00 PM)</span></span>
+            <span class="legend-item"><span class="legend-dot prospective"></span> 📅 <span data-i18n="calendar.legend_prospective">Prospective (TBA)</span></span>
+            <span class="legend-item"><span class="legend-dot rainout"></span> 🌧️ <span data-i18n="calendar.legend_rainout">Rainout</span></span>
+            <span class="legend-item"><span class="legend-dot today"></span> 🔵 <span data-i18n="calendar.legend_today">Today</span></span>
+            <span class="legend-item"><span class="legend-dot attending"></span> 🟢 <span data-i18n="calendar.legend_attending">You're Attending</span></span>
+          </div>
+        </section>
+
+        <!-- Community Highlights & RSS Feed Section -->
+        <section id="community-feed-section" class="pbf-card feed-card" aria-labelledby="feed-heading">
+          <div class="pbf-section-head">
+            <div>
+              <h2 id="feed-heading" class="pbf-section-title" style="display: flex; align-items: center; gap: 6px;">
+                <span aria-hidden="true">📢</span> <span data-i18n="feed.heading">Highlights &amp; Community Updates</span>
+              </h2>
+              <p style="font-size: 0.8rem; color: var(--text-muted); margin: 2px 0 0;" data-i18n="feed.subtitle">
+                Game recaps, video highlights, photo albums, and field announcements.
+              </p>
+            </div>
+            <div style="display: flex; gap: 8px; align-items: center; flex-wrap: wrap;">
+              <a href="/feed.xml" target="_blank" rel="noopener noreferrer" class="btn btn-outline btn-sm" style="display: inline-flex; align-items: center; gap: 5px; font-weight: 600;" title="Subscribe to RSS Feed">
+                <span data-i18n="feed.rss_btn">📡 RSS Feed</span>
+              </a>
+              <span id="feed-admin-actions" style="display: none;">
+                <a href="/admin.html#post-form-section" class="btn btn-primary btn-sm" style="display: inline-flex; align-items: center; gap: 4px; font-weight: 600;" data-i18n="feed.new_post_btn">
+                  + New Highlight
+                </a>
+              </span>
+            </div>
+          </div>
+
+          <!-- Feed Posts Container -->
+          <div id="feed-posts-container" class="feed-posts-container" aria-live="polite">
+            <div style="text-align: center; padding: 24px; color: var(--text-muted); font-size: 0.88rem;">
+              Loading highlights…
+            </div>
+          </div>
+        </section>
+
+        <!-- Sunday Afternoon Routine & How It Works -->
+        <section id="how-it-works-section" class="pbf-card">
+          <!-- Sunday Afternoon Routine (12:00 PM – 4:00 PM) -->
+          <div id="sunday-routine-section">
+            <div class="pbf-section-head">
+              <div>
+                <h2 class="pbf-section-title" style="display: flex; align-items: center; gap: 6px;">
+                  <span aria-hidden="true">⚾</span> Sunday Afternoon Routine (12:00 PM – 4:00 PM)
+                </h2>
+                <p style="font-size: 0.78rem; color: var(--text-muted); margin: 2px 0 0;">
+                  Every Sunday at Bushrod Park Field 1 · All skill levels welcome
+                </p>
+              </div>
+            </div>
+            <div class="routine-grid">
+              <div class="routine-step">
+                <div style="font-weight: 800; font-size: 0.78rem; color: var(--primary);">12:00 PM – 12:30 PM</div>
+                <div style="font-weight: 700; font-size: 0.88rem; color: var(--secondary); margin-top: 2px;">Warmups &amp; Throwing</div>
+                <div class="text-muted-sm" style="font-size: 0.76rem; margin-top: 2px;">Stretch, loosen arms with catch, and set up the bases.</div>
+              </div>
+              <div class="routine-step alt" id="routine-bp-step">
+                <div style="font-weight: 800; font-size: 0.78rem; color: var(--secondary);">12:30 PM – 1:30 PM</div>
+                <div style="font-weight: 700; font-size: 0.88rem; color: var(--secondary); margin-top: 2px;">Batting Practice (BP)</div>
+                <div class="text-muted-sm" style="font-size: 0.76rem; margin-top: 2px;">1 full hour of machine-pitch BP while fielders shag balls.</div>
+                <a id="routine-bp-link" href="#site-calendar-section" style="display: inline-flex; align-items: center; gap: 4px; margin-top: 5px; font-size: 0.76rem; font-weight: 700; color: var(--primary); text-decoration: underline;">⚾ View BP Lineup Sheet →</a>
+              </div>
+              <div class="routine-step">
+                <div style="font-weight: 800; font-size: 0.78rem; color: var(--secondary);">1:30 PM – ~3:15 PM</div>
+                <div style="font-weight: 700; font-size: 0.88rem; color: var(--secondary); margin-top: 2px;">Pickup Game</div>
+                <div class="text-muted-sm" style="font-size: 0.76rem; margin-top: 2px;">Balanced teams, continuous batting order &amp; free defensive rotations.</div>
+              </div>
+              <div class="routine-step alt">
+                <div style="font-weight: 800; font-size: 0.78rem; color: var(--secondary);">3:15 PM – 4:00 PM</div>
+                <div style="font-weight: 700; font-size: 0.88rem; color: var(--secondary); margin-top: 2px;">Fielding Drills &amp; Care</div>
+                <div class="text-muted-sm" style="font-size: 0.76rem; margin-top: 2px;">Grounders and fly balls for extra reps, then drag and rake the infield dirt.</div>
+              </div>
+            </div>
+          </div>
+
+          <!-- How Our Pickup Baseball Webapp Works (All 5 points preserved) -->
+          <div style="margin-top: 18px; padding-top: 16px; border-top: 1px solid var(--border);">
+            <h2 class="pbf-section-title" style="margin-bottom: 10px;" data-i18n="how.title">
+              How Our Pickup Baseball Webapp Works
+            </h2>
+            <div class="pbf-how-grid">
+              <div class="pbf-how-item">
+                <strong data-i18n="how.s1_title">1. RSVP Anytime</strong>
+                <span data-i18n="how.s1_desc">Sign up in seconds as a guest or with just your name &amp; email. Knowing player numbers helps us balance teams and pick the right field.</span>
+              </div>
+              <div class="pbf-how-item">
+                <strong data-i18n="how.s2_title">2. Coordinate Gear &amp; Tasks</strong>
+                <span data-i18n="how.s2_desc">Sign up to bring bases, balls, catcher's gear, or first aid. Tell everyone in advance what equipment you can share.</span>
+              </div>
+              <div class="pbf-how-item">
+                <strong data-i18n="how.s3_title">3. Email Reminders</strong>
+                <span data-i18n="how.s3_desc">You'll receive an instant confirmation upon RSVP, plus an automated reminder email the day before game day with field details and rosters.</span>
+              </div>
+              <div class="pbf-how-item">
+                <strong data-i18n="how.s4_title">4. Game Discussion</strong>
+                <span data-i18n="how.s4_desc">Discuss pre-game weather, field conditions, carpools, or share post-game photos and recaps directly on the event board.</span>
+              </div>
+              <div class="pbf-how-item pbf-how-item-wide">
+                <strong data-i18n="how.s5_title">5. Hang Out in the Clubhouse</strong>
+                <span data-i18n="how.s5_desc">Join the Clubhouse to stay connected between games—set a walk-up song for batting practice, hop on voice calls, share image, GIF, and video links, turn on opt-in push notifications, and leave anytime while taking your content with you.</span>
+                <div>
+                  <a href="/clubhouse.html" style="display: inline-flex; align-items: center; gap: 4px; margin-top: 6px; font-size: 0.8rem; font-weight: 700; color: var(--primary); text-decoration: underline;" data-i18n="how.s5_cta">Open the Clubhouse →</a>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+
       </div>
 
-      <!-- Plain-language privacy policy (compact expandable accordion) -->
-      <details id="privacy-policy" class="privacy-accordion">
-        <summary>
-          <span data-i18n="privacy.summary">🔒 Our Privacy Promise: We collect only your name &amp; email and never share it.</span>
-        </summary>
-        <div class="privacy-accordion-body">
-          <ul style="margin: 0; margin-left: 18px; margin-inline-start: 18px; padding: 0;">
+      <!-- RIGHT STICKY ACTION RAIL: This Sunday Live Card -> Regular Sign-In -> Our Privacy Promise -->
+      <aside class="pbf-split-rail" aria-label="Upcoming game and quick info">
+
+        <!-- 1. Live "This Sunday" Card -->
+        <section id="home-next-sunday-card" class="pbf-card pbf-next-sunday-card" aria-live="polite">
+          <div class="pbf-eyebrow" id="home-ns-eyebrow">This Sunday</div>
+          <h2 id="home-ns-title" style="margin: 4px 0 2px; font-size: 1.12rem; font-weight: 800; letter-spacing: -0.025em; color: var(--text-main);">Loading next game…</h2>
+          <div id="home-ns-meta" style="font-size: 0.8rem; color: var(--text-muted); line-height: 1.4;">Bushrod Park Field 1 · Noon</div>
+
+          <div class="pbf-next-sunday-metrics" id="home-ns-metrics">
+            <div class="pbf-metric-cell">
+              <div class="pbf-metric-k">Weather</div>
+              <div class="pbf-metric-v" id="home-ns-weather">—</div>
+            </div>
+            <div class="pbf-metric-cell">
+              <div class="pbf-metric-k">Field</div>
+              <div class="pbf-metric-v" id="home-ns-field">—</div>
+            </div>
+            <div class="pbf-metric-cell">
+              <div class="pbf-metric-k">Players</div>
+              <div class="pbf-metric-v" id="home-ns-roster">—</div>
+            </div>
+          </div>
+
+          <div id="home-ns-sunlight" style="display: none; font-size: 0.76rem; color: var(--text-muted); background: var(--bg-subtle); border: 1px solid var(--border); border-radius: var(--radius-sm); padding: 6px 9px; margin-bottom: 10px;"></div>
+
+          <a href="#site-calendar-section" id="home-ns-cta" class="btn btn-primary" style="width: 100%; justify-content: center; text-decoration: none;" data-i18n="event.join_us_heading">
+            Join Us This Sunday →
+          </a>
+          <div id="home-ns-links" style="display: flex; justify-content: space-between; gap: 8px; margin-top: 8px; font-size: 0.78rem;">
+            <a href="#site-calendar-section" id="home-ns-bp-link" style="color: var(--as-green); font-weight: 700; text-decoration: none;">⚾ BP Lineup →</a>
+            <a href="https://maps.google.com/?q=Bushrod+Park+Oakland+CA" id="home-ns-map-link" target="_blank" rel="noopener noreferrer" style="color: var(--text-muted); font-weight: 600; text-decoration: none;">📍 Directions ↗</a>
+          </div>
+        </section>
+
+        <!-- 2. Regular Player Sign-In Box (hidden when logged in) -->
+        <section id="home-login-card" class="pbf-card-subtle">
+          <div style="font-size: 0.86rem; font-weight: 800; color: var(--text-main); margin-bottom: 4px;" data-i18n="event.already_account">Already play with us?</div>
+          <p style="font-size: 0.78rem; color: var(--text-muted); margin: 0 0 10px; line-height: 1.45;">
+            Sign in with a 6-digit email code to autofill RSVPs, view rosters, claim BP slots, and join Clubhouse chat.
+          </p>
+          <a href="/login.html" id="hero-login-btn" class="btn btn-outline btn-sm" style="width: 100%; justify-content: center; font-weight: 700; text-decoration: none;" data-i18n="hero.login_btn">
+            ⚾ Player Log In / Sign In
+          </a>
+        </section>
+
+        <!-- 3. Our Privacy Promise (All 5 bullets preserved cleanly) -->
+        <section id="privacy-policy" class="pbf-card" aria-labelledby="privacy-heading">
+          <h2 id="privacy-heading" style="font-size: 0.9rem; font-weight: 800; color: var(--as-green); margin: 0 0 4px;" data-i18n="privacy.summary">
+            🔒 Our Privacy Promise
+          </h2>
+          <ul class="pbf-privacy-list">
             <li data-i18n-html="privacy.b1">We collect only your <strong>name</strong> and <strong>email address</strong>.</li>
             <li data-i18n-html="privacy.b2">We <strong>never share</strong> your email address with anyone.</li>
             <li data-i18n-html="privacy.b3">Only <strong>One Person</strong> sends messages to the mailing list. Right now, that's David.</li>
             <li data-i18n-html="privacy.b4">Your handwritten signature is only on a paper waiver we keep on file. We <strong>never share it</strong>.</li>
             <li data-i18n-html="privacy.b5">If you make a player account, the site will also email you sign-in codes and game confirmations or reminders. Anything extra you add to your profile (like a bio or photo) is optional.</li>
           </ul>
-          <div style="margin-top: 8px;"><span data-i18n="privacy.contact_prefix">Questions or want your info removed? Email</span> <a href="mailto:pickupbaseballfoundation@gmail.com" style="color: var(--primary); font-weight: 600;">pickupbaseballfoundation@gmail.com</a> • <a href="/login.html#erase-data" style="color: var(--primary); font-weight: 600;" data-i18n="privacy.erase_link">Erase your Visitor / RSVP data →</a></div>
-        </div>
-      </details>
+          <div style="font-size: 0.76rem; color: var(--text-muted); line-height: 1.5; border-top: 1px solid var(--border); padding-top: 8px;">
+            <span data-i18n="privacy.contact_prefix">Questions or want your info removed? Email</span>
+            <a href="mailto:pickupbaseballfoundation@gmail.com" style="color: var(--primary); font-weight: 600;">pickupbaseballfoundation@gmail.com</a> ·
+            <a href="/login.html#erase-data" style="color: var(--primary); font-weight: 600;" data-i18n="privacy.erase_link">Erase your Visitor / RSVP data →</a>
+          </div>
+        </section>
+
+      </aside>
+
     </div>
-  </section>
-
-  <!-- Main Content -->
-  <main class="container" id="main-content" style="margin-top: 32px;">
-
-    <!-- Login Success Toast -->
-    <div id="login-success-banner" class="alert alert-success" style="display: none; margin-bottom: 24px; font-weight: 600; text-align: center; font-size: 1.05rem; box-shadow: var(--shadow-sm);"></div>
-
-    <!-- Game Calendar Section -->
-    <section id="site-calendar-section" class="card calendar-card" style="margin-bottom: 32px;" aria-labelledby="calendar-title">
-      <div class="calendar-card-header">
-        <div class="calendar-header-titles">
-          <div class="calendar-title-wrap">
-            <span style="font-size: 1.35rem; line-height: 1;">📅</span>
-            <h2 id="calendar-title" data-i18n="calendar.title">Game Calendar</h2>
-          </div>
-          <div class="calendar-subtitle-row">
-            <button type="button" id="calendar-sync-pill" class="calendar-sync-pill is-syncing" aria-live="polite" title="Click to re-verify schedule with the cloud">
-              <span class="sync-dot" aria-hidden="true"></span>
-              <span id="calendar-sync-text">Syncing with cloud…</span>
-              <span class="sync-refresh-icon" aria-hidden="true">↻</span>
-            </button>
-          </div>
-        </div>
-        <div class="calendar-header-actions">
-          <a href="/archive.html" class="btn btn-outline btn-sm" style="font-weight: 600; display: inline-flex; align-items: center; gap: 5px;" title="View past Sunday game recaps and turnout">
-            <span>📜</span> <span data-i18n="home.view_past_archive">Past Archive →</span>
-          </a>
-          <button type="button" id="calendar-export-ics-btn" class="btn btn-outline btn-sm" aria-expanded="false" aria-controls="calendar-subscribe-panel" title="Subscribe to all scheduled games with live cloud updates (.ics)">
-            <span>🔄</span> <span data-i18n="calendar.add_to_calendar">Subscribe All (.ics)</span>
-          </button>
-          <div class="calendar-nav-controls">
-            <button type="button" id="calendar-prev-btn" class="calendar-nav-btn" aria-label="Previous Month">‹</button>
-            <span id="calendar-month-label" class="calendar-month-label" aria-live="polite">November 2026</span>
-            <button type="button" id="calendar-next-btn" class="calendar-nav-btn" aria-label="Next Month">›</button>
-            <button type="button" id="calendar-today-btn" class="btn btn-outline btn-sm calendar-today-btn" data-i18n="calendar.today">Today</button>
-          </div>
-        </div>
-      </div>
-
-      <!-- Live Cloud Calendar Subscription Panel (webcal:// & Google Calendar) -->
-      <div id="calendar-subscribe-panel" class="calendar-subscribe-panel" style="display: none;"></div>
-
-      <!-- Calendar Month Grid Container -->
-      <div id="calendar-grid-container" class="calendar-grid-container">
-        <!-- Rendered dynamically -->
-      </div>
-
-      <!-- Selected Date / Game Info Drawer -->
-      <div id="calendar-date-drawer" class="calendar-date-drawer" style="display: none;">
-        <!-- Rendered dynamically on click -->
-      </div>
-
-      <!-- Calendar Legend -->
-      <div class="calendar-legend">
-        <span class="legend-item"><span class="legend-dot game-day"></span> ⚾ <span data-i18n="calendar.legend_game">Confirmed Game (12:00 PM)</span></span>
-        <span class="legend-item"><span class="legend-dot prospective"></span> 📅 <span data-i18n="calendar.legend_prospective">Prospective (TBA)</span></span>
-        <span class="legend-item"><span class="legend-dot rainout"></span> 🌧️ <span data-i18n="calendar.legend_rainout">Rainout</span></span>
-        <span class="legend-item"><span class="legend-dot today"></span> 🔵 <span data-i18n="calendar.legend_today">Today</span></span>
-        <span class="legend-item"><span class="legend-dot attending"></span> 🟢 <span data-i18n="calendar.legend_attending">You're Attending</span></span>
-      </div>
-    </section>
-
-    <!-- Community Highlights & RSS Feed Section -->
-    <section id="community-feed-section" class="card feed-card" style="margin-top: 36px;" aria-labelledby="feed-heading">
-      <div class="feed-section-header" style="display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; flex-wrap: wrap; margin-bottom: 20px;">
-        <div>
-          <h2 id="feed-heading" style="font-size: 1.35rem; color: var(--secondary); margin: 0 0 4px 0; display: flex; align-items: center; gap: 8px;">
-            <span>📢</span> <span data-i18n="feed.heading">Highlights &amp; Community Updates</span>
-          </h2>
-          <p style="font-size: 0.9rem; color: var(--text-muted); margin: 0;" data-i18n="feed.subtitle">
-            Game recaps, video highlights, photo albums, and field announcements.
-          </p>
-        </div>
-        <div style="display: flex; gap: 10px; align-items: center; flex-wrap: wrap;">
-          <a href="/feed.xml" target="_blank" rel="noopener noreferrer" class="btn btn-secondary btn-sm" style="display: inline-flex; align-items: center; gap: 6px; font-weight: 600;" title="Subscribe to RSS Feed">
-            <span data-i18n="feed.rss_btn">📡 RSS Feed</span>
-          </a>
-          <span id="feed-admin-actions" style="display: none;">
-            <a href="/admin.html#post-form-section" class="btn btn-primary btn-sm" style="display: inline-flex; align-items: center; gap: 4px; font-weight: 600;" data-i18n="feed.new_post_btn">
-              + New Highlight
-            </a>
-          </span>
-        </div>
-      </div>
-
-      <!-- Feed Posts Container -->
-      <div id="feed-posts-container" class="feed-posts-container" aria-live="polite">
-        <div style="text-align: center; padding: 30px; color: var(--text-muted);">
-          Loading highlights…
-        </div>
-      </div>
-    </section>
-
-    <!-- How It Works & Sunday Afternoon Routine Section -->
-    <section id="how-it-works-section" class="card" style="margin-top: 32px; background: var(--bg-card);">
-      <h2 style="font-size: 1.3rem; color: var(--secondary); margin-bottom: 18px; text-align: center;" data-i18n="how.title">
-        How Our Pickup Baseball Webapp Works
-      </h2>
-      <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(min(260px, 100%), 1fr)); gap: 18px;">
-        <div>
-          <div class="meta-icon" style="margin-bottom: 8px;">
-            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
-          </div>
-          <h3 style="font-size: 1rem; margin-bottom: 4px;" data-i18n="how.s1_title">1. RSVP Anytime</h3>
-          <p style="font-size: 0.86rem; color: var(--text-muted);" data-i18n="how.s1_desc">
-            Sign up in seconds as a guest or with just your name & email. Knowing player numbers helps us balance teams and pick the right field.
-          </p>
-        </div>
-        <div>
-          <div class="meta-icon orange" style="margin-bottom: 8px;">
-            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
-          </div>
-          <h3 style="font-size: 1rem; margin-bottom: 4px;" data-i18n="how.s2_title">2. Coordinate Gear & Tasks</h3>
-          <p style="font-size: 0.86rem; color: var(--text-muted);" data-i18n="how.s2_desc">
-            Sign up to bring bases, balls, catcher's gear, or first aid. Tell everyone in advance what equipment you can share.
-          </p>
-        </div>
-        <div>
-          <div class="meta-icon" style="margin-bottom: 8px;">
-            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"/><polyline points="22,6 12,13 2,6"/></svg>
-          </div>
-          <h3 style="font-size: 1rem; margin-bottom: 4px;" data-i18n="how.s3_title">3. Email Reminders</h3>
-          <p style="font-size: 0.86rem; color: var(--text-muted);" data-i18n="how.s3_desc">
-            You'll receive an instant confirmation upon RSVP, plus an automated reminder email the day before game day with field details and rosters.
-          </p>
-        </div>
-        <div>
-          <div class="meta-icon orange" style="margin-bottom: 8px;">
-            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
-          </div>
-          <h3 style="font-size: 1rem; margin-bottom: 4px;" data-i18n="how.s4_title">4. Game Discussion</h3>
-          <p style="font-size: 0.86rem; color: var(--text-muted);" data-i18n="how.s4_desc">
-            Discuss pre-game weather, field conditions, carpools, or share post-game photos and recaps directly on the event board.
-          </p>
-        </div>
-        <div>
-          <div class="meta-icon" style="margin-bottom: 8px;">
-            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 10.5L12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg>
-          </div>
-          <h3 style="font-size: 1rem; margin-bottom: 4px;" data-i18n="how.s5_title">5. Hang Out in the Clubhouse</h3>
-          <p style="font-size: 0.86rem; color: var(--text-muted);" data-i18n="how.s5_desc">
-            Join the Clubhouse to stay connected between games—set a walk-up song for batting practice, hop on voice calls, share image, GIF, and video links, turn on opt-in push notifications, and leave anytime while taking your content with you.
-          </p>
-          <a href="/clubhouse.html" style="display: inline-flex; align-items: center; gap: 4px; margin-top: 6px; min-height: 28px; padding: 2px 0; font-size: 0.82rem; font-weight: 700; color: var(--primary); text-decoration: underline;" data-i18n="how.s5_cta">Open the Clubhouse →</a>
-        </div>
-      </div>
-
-      <!-- Sunday Afternoon Routine (12:00 PM – 4:00 PM) -->
-      <div id="sunday-routine-section" style="margin-top: 22px; padding-top: 18px; border-top: 1px dashed var(--border);">
-        <div class="flex-between" style="margin-bottom: 10px;">
-          <h3 style="font-size: 1.08rem; font-weight: 800; color: var(--secondary); margin: 0; display: flex; align-items: center; gap: 8px;">
-            <span>⚾</span> Sunday Afternoon Routine (12:00 PM – 4:00 PM)
-          </h3>
-          <span class="text-muted-sm" style="font-size: 0.8rem;">
-            Every Sunday at Bushrod Park Field 1 · All skill levels welcome
-          </span>
-        </div>
-        <div class="routine-grid">
-          <div class="routine-step">
-            <div style="font-weight: 800; font-size: 0.82rem; color: var(--primary);">12:00 PM – 12:30 PM</div>
-            <div style="font-weight: 700; font-size: 0.92rem; color: var(--secondary); margin-top: 2px;">Warmups &amp; Throwing</div>
-            <div class="text-muted-sm" style="font-size: 0.78rem; margin-top: 2px;">Stretch, loosen arms with catch, and set up the bases.</div>
-          </div>
-          <div class="routine-step alt" id="routine-bp-step">
-            <div style="font-weight: 800; font-size: 0.82rem; color: var(--secondary);">12:30 PM – 1:30 PM</div>
-            <div style="font-weight: 700; font-size: 0.92rem; color: var(--secondary); margin-top: 2px;">Batting Practice (BP)</div>
-            <div class="text-muted-sm" style="font-size: 0.78rem; margin-top: 2px;">1 full hour of machine-pitch BP while fielders shag balls.</div>
-            <a id="routine-bp-link" href="#site-calendar-section" style="display: inline-flex; align-items: center; gap: 4px; margin-top: 6px; min-height: 28px; padding: 2px 0; font-size: 0.78rem; font-weight: 700; color: var(--primary); text-decoration: underline;">⚾ View BP Lineup Sheet ↓</a>
-          </div>
-          <div class="routine-step">
-            <div style="font-weight: 800; font-size: 0.82rem; color: var(--secondary);">1:30 PM – ~3:15 PM</div>
-            <div style="font-weight: 700; font-size: 0.92rem; color: var(--secondary); margin-top: 2px;">Pickup Game</div>
-            <div class="text-muted-sm" style="font-size: 0.78rem; margin-top: 2px;">Balanced teams, continuous batting order &amp; free defensive rotations.</div>
-          </div>
-          <div class="routine-step alt">
-            <div style="font-weight: 800; font-size: 0.82rem; color: var(--secondary);">3:15 PM – 4:00 PM</div>
-            <div style="font-weight: 700; font-size: 0.92rem; color: var(--secondary); margin-top: 2px;">Fielding Drills &amp; Care</div>
-            <div class="text-muted-sm" style="font-size: 0.78rem; margin-top: 2px;">Grounders and fly balls for extra reps, then drag and rake the infield dirt.</div>
-          </div>
-        </div>
-      </div>
-    </section>
 
   </main>
 

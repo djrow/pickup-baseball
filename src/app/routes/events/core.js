@@ -825,6 +825,17 @@ eventsCoreRouter.get('/:id', async (c) => {
       );
     }
 
+    const navIndex = batchStmts.length;
+    batchStmts.push(
+      db.prepare(`
+        SELECT id, title, event_date, status, allowed_emails
+        FROM events
+        WHERE status IN ('active', 'rainout')
+        ORDER BY event_date ASC, id ASC
+        LIMIT 500
+      `)
+    );
+
     const batchRes = await db.batch(batchStmts);
     /** @type {Record<string, any>|null} */
     const event = (batchRes[0].results && batchRes[0].results[0]) || null;
@@ -1072,8 +1083,39 @@ eventsCoreRouter.get('/:id', async (c) => {
     const visibleWaitlist = sanitizeAttendeesForViewer(rawVisibleWaitlist, { user, isOrganizer, myRsvp });
     const visibleComments = sanitizeCommentsForViewer(comments, { user, isOrganizer });
 
+    // Compute access-scoped Previous / Next chronological events for this viewer
+    /** @type {Array<Record<string, any>>} */
+    const rawNavEvents = (batchRes[navIndex] && batchRes[navIndex].results) || [];
+    const currentTs = new Date(event.event_date).getTime();
+    let prevEventNav = null;
+    let nextEventNav = null;
+    for (let ni = 0; ni < rawNavEvents.length; ni++) {
+      const row = rawNavEvents[ni];
+      if (!row || row.id === event.id) continue;
+      if (!canUserAccessEvent(user, row)) continue;
+      const rowTs = new Date(row.event_date).getTime();
+      const isBefore = (!isNaN(currentTs) && !isNaN(rowTs))
+        ? (rowTs < currentTs || (rowTs === currentTs && row.id < event.id))
+        : (String(row.event_date) < String(event.event_date) || (row.event_date === event.event_date && row.id < event.id));
+      const navEntry = {
+        id: row.id,
+        title: row.title,
+        event_date: row.event_date,
+        status: row.status
+      };
+      if (isBefore) {
+        prevEventNav = navEntry;
+      } else if (!nextEventNav) {
+        nextEventNav = navEntry;
+      }
+    }
+
     return c.json({
       event: safeEventObj,
+      navigation: {
+        previous: prevEventNav,
+        next: nextEventNav
+      },
       duties: sanitizedDuties,
       attendees: visibleAttendees,
       waitlist: visibleWaitlist,

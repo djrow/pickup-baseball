@@ -405,5 +405,10 @@
   "event.auto_reminders_label": "📬 Send automatic 24-hour pre-event reminder emails to confirmed attendees",
   "how.s5_title": "5. Tumambay sa Clubhouse",
   "how.s5_desc": "Sumali sa Clubhouse para manatiling konektado sa pagitan ng mga laro—magtakda ng walk-up song para sa batting practice, sumali sa voice calls, magbahagi ng link ng larawan, GIF, at video, mag-opt in sa push notifications, at umalis anumang oras dala ang sarili mong content.",
-  "how.s5_cta": "Buksan ang Clubhouse →"
+  "how.s5_cta": "Buksan ang Clubhouse →",
+  "nav.schedule": "Schedule",
+  "nav.photos": "Photos",
+  "event.join_us_heading": "Join Us This Sunday",
+  "event.prev_game": "Prev",
+  "event.next_game": "Next"
 }

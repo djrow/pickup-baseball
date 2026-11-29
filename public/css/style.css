@@ -205,13 +205,12 @@ body {
 /* Header & Nav */
 header.site-header {
   background: var(--bg-card);
-  border-top: 3.5px solid var(--giants-orange);
+  border-top: 2px solid var(--giants-orange);
   border-bottom: 1px solid var(--border);
   position: sticky;
   top: 0;
   z-index: 100;
   overflow: visible;
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.05);
 }
 
 .nav-wrap {
@@ -713,30 +712,30 @@ header.site-header {
   background: var(--bg-card);
   border: 1px solid var(--border);
   border-radius: var(--radius-md);
-  padding: 26px;
-  box-shadow: var(--shadow-sm);
-  margin-bottom: 26px;
-  transition: box-shadow 0.15s;
+  padding: 20px 22px;
+  box-shadow: none;
+  margin-bottom: 18px;
+  transition: border-color 0.15s ease;
 }
 
 .card:hover {
-  box-shadow: var(--shadow-md);
+  border-color: var(--border);
 }
 
 .card-header {
   display: flex;
   justify-content: space-between;
   align-items: flex-start;
-  margin-bottom: 18px;
+  margin-bottom: 14px;
   flex-wrap: wrap;
-  gap: 14px;
+  gap: 12px;
 }
 
 .card-title {
-  font-size: 1.4rem;
+  font-size: 1.25rem;
   font-weight: 800;
   color: var(--as-green);
-  letter-spacing: -0.01em;
+  letter-spacing: -0.025em;
 }
 
 /* Badges */
@@ -3497,5 +3496,291 @@ footer.site-footer strong {
   font-size: 0.7rem;
   font-weight: 800;
   letter-spacing: 0.02em;
+}
+
+/* ==========================================================================
+   Variant B v3 ("Dugout Split") — Flat Desktop Nav & Shared Two-Column Layout
+   ========================================================================== */
+.nav-inline-links {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  margin-inline-end: 6px;
+}
+
+.nav-inline-link {
+  display: inline-flex;
+  align-items: center;
+  padding: 5px 10px;
+  border-radius: var(--radius-sm);
+  font-size: 0.86rem;
+  font-weight: 600;
+  color: var(--text-muted) !important;
+  text-decoration: none !important;
+  white-space: nowrap;
+  transition: background-color 0.14s ease, color 0.14s ease;
+}
+
+.nav-inline-link:hover {
+  color: var(--text-main) !important;
+  background: var(--bg-subtle);
+}
+
+.nav-inline-link.active {
+  color: var(--as-green) !important;
+  background: var(--as-green-subtle);
+  font-weight: 700;
+}
+
+.nav-inline-link.nav-inline-admin {
+  color: var(--giants-orange) !important;
+}
+
+.nav-inline-link.nav-inline-admin.active,
+.nav-inline-link.nav-inline-admin:hover {
+  background: var(--giants-orange-light);
+}
+
+@media (min-width: 861px) {
+  #nav-menu-dropdown {
+    display: none;
+  }
+}
+
+@media (max-width: 860px) {
+  .nav-inline-links {
+    display: none;
+  }
+}
+
+/* Shared Dugout Split Two-Column Grid */
+.pbf-split {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 344px;
+  gap: 20px;
+  align-items: start;
+}
+
+.pbf-split-main {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.pbf-split-rail {
+  position: sticky;
+  top: 66px;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.pbf-eyebrow {
+  font-size: 0.72rem;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+}
+
+.pbf-num {
+  font-variant-numeric: tabular-nums;
+}
+
+.pbf-card {
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  padding: 18px 20px;
+}
+
+.pbf-card-subtle {
+  background: var(--bg-subtle);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  padding: 14px 16px;
+}
+
+.pbf-section-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-bottom: 12px;
+}
+
+.pbf-section-title {
+  margin: 0;
+  font-size: 1.08rem;
+  font-weight: 800;
+  letter-spacing: -0.025em;
+  color: var(--text-main);
+}
+
+/* Compact Shared Photo Album Hero Banner (preserves API.initHeroBannerSlideshow) */
+section.hero.pbf-hero-compact {
+  padding: 28px 20px 30px;
+  border-bottom: 1px solid var(--border);
+}
+
+section.hero.pbf-hero-compact .hero-title {
+  font-size: clamp(1.55rem, 3vw, 2.05rem);
+  margin-bottom: 6px;
+  letter-spacing: -0.025em;
+}
+
+section.hero.pbf-hero-compact .hero-desc {
+  font-size: 0.94rem;
+  max-width: 600px;
+  margin: 0 auto 14px;
+  line-height: 1.48;
+}
+
+.pbf-hero-actions {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.pbf-hero-ghost-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 14px;
+  border-radius: var(--radius-sm);
+  font-size: 0.85rem;
+  font-weight: 700;
+  color: #ffffff;
+  background: rgba(255, 255, 255, 0.12);
+  border: 1px solid rgba(255, 255, 255, 0.3);
+  text-decoration: none;
+  backdrop-filter: blur(4px);
+  transition: background-color 0.15s ease, border-color 0.15s ease;
+}
+
+.pbf-hero-ghost-btn:hover {
+  background: rgba(255, 255, 255, 0.22);
+  border-color: rgba(255, 255, 255, 0.55);
+  color: #ffffff;
+}
+
+/* Home This Sunday Right-Rail Card */
+.pbf-next-sunday-card {
+  border-top: 3px solid var(--giants-orange);
+}
+
+.pbf-next-sunday-metrics {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+  margin: 12px 0;
+}
+
+.pbf-metric-cell {
+  background: var(--bg-subtle);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  padding: 8px 9px;
+}
+
+.pbf-metric-k {
+  font-size: 0.68rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--text-muted);
+}
+
+.pbf-metric-v {
+  font-size: 0.92rem;
+  font-weight: 800;
+  color: var(--text-main);
+  font-variant-numeric: tabular-nums;
+  margin-top: 2px;
+}
+
+.pbf-privacy-list {
+  margin: 8px 0 10px;
+  padding-inline-start: 16px;
+  font-size: 0.82rem;
+  line-height: 1.5;
+  color: var(--text-muted);
+}
+
+.pbf-privacy-list li {
+  margin-bottom: 5px;
+}
+
+.pbf-privacy-list strong {
+  color: var(--text-main);
+}
+
+.pbf-how-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.pbf-how-item {
+  background: var(--bg-subtle);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  padding: 12px 14px;
+  font-size: 0.84rem;
+  line-height: 1.48;
+  color: var(--text-muted);
+}
+
+.pbf-how-item strong {
+  display: block;
+  color: var(--text-main);
+  font-size: 0.88rem;
+  margin-bottom: 3px;
+}
+
+.pbf-how-item-wide {
+  grid-column: 1 / -1;
+}
+
+@media (max-width: 880px) {
+  .pbf-split {
+    grid-template-columns: 1fr;
+    gap: 16px;
+  }
+
+  .pbf-split-rail {
+    position: static;
+  }
+
+  /* Event Detail Mobile Eye-Path Order: Header/Weather -> Join Us This Sunday Rail -> BP & Roster -> Field Notes */
+  .pbf-split.pbf-split-event {
+    display: flex;
+    flex-direction: column;
+  }
+
+  .pbf-split.pbf-split-event > .pbf-split-main {
+    display: contents;
+  }
+
+  .pbf-split.pbf-split-event .pbf-ev-order-1 { order: 1; }
+  .pbf-split.pbf-split-event .pbf-ev-order-2 { order: 2; }
+  .pbf-split.pbf-split-event > .pbf-split-rail { order: 3; }
+  .pbf-split.pbf-split-event .pbf-ev-order-4 { order: 4; }
+  .pbf-split.pbf-split-event .pbf-ev-order-5 { order: 5; }
+}
+
+@media (max-width: 600px) {
+  .pbf-how-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .pbf-card {
+    padding: 15px 14px;
+  }
 }
 

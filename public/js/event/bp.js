@@ -193,16 +193,20 @@
     if (!canViewBpOrder) {
       if (quickJoinBtn) quickJoinBtn.style.display = 'none';
       container.innerHTML =
-        '<div class="roster-private-card" style="grid-column: 1 / -1; text-align: center; padding: 24px 18px; background: var(--surface-2, #f5f8f7); border: 1.5px dashed var(--border); border-radius: 12px; margin-top: 6px;">' +
-          '<div style="font-size: 2rem; margin-bottom: 8px;">🔒</div>' +
-          '<h3 style="margin: 0 0 6px 0; color: var(--text); font-size: 1.08rem; font-weight: 700;">' +
-            'Batting Practice Order is Private' +
-          '</h3>' +
-          '<p style="margin: 0 auto 14px auto; max-width: 440px; color: var(--text-muted); font-size: 0.88rem; line-height: 1.5;">' +
-            'Sign in to view the batting practice lineup and claim a hitting slot.' +
-          '</p>' +
-          '<a href="/login.html" class="btn btn-primary" style="display: inline-flex; align-items: center; gap: 8px; text-decoration: none; padding: 8px 16px; font-size: 0.88rem; font-weight: 600; border-radius: 8px;">' +
-            '<span>⚾</span> <span>Log In to View Order</span>' +
+        '<div class="roster-private-card pbf-privacy-strip">' +
+          '<div class="pbf-privacy-strip-copy">' +
+            '<span class="pbf-privacy-strip-icon" aria-hidden="true">🔒</span>' +
+            '<div>' +
+              '<div class="pbf-privacy-strip-title">' +
+                API.escapeHtml(String(aggregateBpCount) + '/' + String(totalDisplaySlots) + ' BP slots filled — Batting Practice Order is Private') +
+              '</div>' +
+              '<p class="pbf-privacy-strip-desc">' +
+                'Sign in to view the hitting order and claim a batting practice slot.' +
+              '</p>' +
+            '</div>' +
+          '</div>' +
+          '<a href="/login.html" class="btn btn-outline btn-sm" style="text-decoration: none; white-space: nowrap;">' +
+            'Log In to View Order' +
           '</a>' +
         '</div>';
       return;

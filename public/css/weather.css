@@ -651,3 +651,360 @@
   gap: 6px;
 }
 
+
+/* ==========================================================================
+   Variant B v3 Compact Field, Surface Water & Sunlight Telemetry Card
+   Uses semantic theme tokens so all 18 MLB themes + dark mode stay WCAG AA.
+   ========================================================================== */
+.pbf-telemetry-card {
+  background: var(--bg-subtle);
+  border: 1px solid var(--border);
+  border-top: 3px solid var(--w-accent);
+  border-radius: var(--radius-md);
+  padding: 13px 15px;
+  margin-bottom: 16px;
+  box-shadow: none;
+}
+
+.pbf-tel-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+  padding-bottom: 10px;
+  border-bottom: 1px solid var(--border);
+}
+
+.pbf-tel-cell {
+  padding-right: 10px;
+  border-right: 1px solid var(--border);
+  min-width: 0;
+}
+
+.pbf-tel-cell:last-child {
+  border-right: none;
+  padding-right: 0;
+}
+
+.pbf-tel-label {
+  font-size: 0.65rem;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+  margin-bottom: 2px;
+}
+
+.pbf-tel-val {
+  font-size: 0.9rem;
+  font-weight: 800;
+  color: var(--text-main);
+  font-variant-numeric: tabular-nums;
+  line-height: 1.25;
+}
+
+.pbf-tel-sub {
+  font-size: 0.74rem;
+  color: var(--text-muted);
+  margin-top: 2px;
+  line-height: 1.3;
+}
+
+.pbf-sun-val-bright { color: var(--primary); }
+.pbf-sun-val-filtered { color: var(--text-main); }
+.pbf-sun-val-cloudy,
+.pbf-sun-val-overcast { color: var(--text-muted); }
+
+.pbf-tel-section {
+  margin-top: 10px;
+}
+
+.pbf-tel-subhead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-bottom: 6px;
+}
+
+.pbf-rainplot-legend {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  font-size: 0.7rem;
+  color: var(--text-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.pbf-rainplot-legend strong {
+  color: var(--text-main);
+}
+
+.pbf-leg-bar {
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  border-radius: 2px;
+  background: #2563eb;
+  margin-right: 4px;
+  vertical-align: middle;
+}
+
+.pbf-leg-line {
+  display: inline-block;
+  width: 11px;
+  height: 2.5px;
+  border-radius: 2px;
+  background: var(--primary);
+  margin-right: 4px;
+  vertical-align: middle;
+}
+
+.pbf-rainplot-card {
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  overflow: hidden;
+}
+
+.pbf-rainplot-svg {
+  display: block;
+  width: 100%;
+  height: 76px;
+  background: var(--bg-card);
+}
+
+.pbf-rainplot-gameband {
+  fill: var(--secondary);
+  fill-opacity: 0.1;
+}
+
+.pbf-rainplot-gamelbl {
+  font-size: 7.5px;
+  font-weight: 800;
+  fill: var(--secondary);
+}
+
+.pbf-rainplot-grid {
+  stroke: var(--border);
+  stroke-width: 0.8;
+  stroke-opacity: 0.65;
+}
+
+.pbf-rainplot-base {
+  stroke: var(--border);
+  stroke-width: 1;
+}
+
+.pbf-rainplot-daydiv {
+  stroke: var(--border);
+  stroke-width: 1;
+}
+
+.pbf-rainplot-axis {
+  font-size: 8px;
+  font-weight: 600;
+  fill: var(--text-muted);
+}
+
+.pbf-rainplot-bar {
+  fill: #2563eb;
+  fill-opacity: 0.85;
+}
+
+.pbf-rainplot-bar.is-heavy {
+  fill: var(--danger);
+}
+
+.pbf-rainplot-curve {
+  fill: none;
+  stroke: var(--primary);
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.pbf-5day-aligned {
+  display: grid;
+  border-top: 1px solid var(--border);
+}
+
+.pbf-5day-gutter {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--bg-subtle);
+  border-right: 1px solid var(--border);
+  font-size: 0.62rem;
+  font-weight: 800;
+  color: var(--text-muted);
+}
+
+.pbf-5day-col {
+  padding: 5px 7px;
+  border-right: 1px solid var(--border);
+  background: var(--bg-card);
+  min-width: 0;
+}
+
+.pbf-5day-col:last-child {
+  border-right: none;
+}
+
+.pbf-5day-col.is-game {
+  background: var(--secondary-light);
+}
+
+.pbf-5day-col.is-heavy {
+  background: var(--danger-light);
+}
+
+.pbf-5day-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 4px;
+  font-size: 0.7rem;
+  font-weight: 800;
+  color: var(--text-main);
+  font-variant-numeric: tabular-nums;
+}
+
+.pbf-5day-col.is-game .pbf-5day-top {
+  color: var(--secondary);
+}
+
+.pbf-5day-col.is-heavy .pbf-5day-in {
+  color: var(--danger);
+}
+
+.pbf-5day-sub {
+  font-size: 0.64rem;
+  color: var(--text-muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  margin-top: 1px;
+}
+
+.pbf-sunset-pill {
+  background: var(--secondary);
+  color: var(--on-secondary, #ffffff);
+  font-size: 0.68rem;
+  font-weight: 700;
+  padding: 2px 8px;
+  border-radius: 5px;
+  font-variant-numeric: tabular-nums;
+}
+
+.pbf-sun-hours-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 6px;
+}
+
+.pbf-sun-hour {
+  padding: 6px 8px;
+  border-radius: 7px;
+  border: 1px solid var(--border);
+  background: var(--bg-card);
+  font-size: 0.72rem;
+  line-height: 1.3;
+}
+
+.pbf-sun-hour.tone-bright {
+  background: var(--primary-light);
+  border-color: var(--giants-orange-border, var(--border));
+}
+
+.pbf-sun-hour.tone-golden {
+  background: var(--primary-light);
+  border-color: var(--primary);
+}
+
+.pbf-sun-hour.tone-cloudy,
+.pbf-sun-hour.tone-overcast {
+  background: var(--bg-subtle);
+}
+
+.pbf-sun-hour-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 4px;
+  font-variant-numeric: tabular-nums;
+  color: var(--text-muted);
+  font-size: 0.68rem;
+}
+
+.pbf-sun-hour-top strong {
+  color: var(--text-main);
+  font-size: 0.72rem;
+}
+
+.pbf-sun-hour-sky {
+  font-weight: 700;
+  color: var(--text-main);
+  margin-top: 2px;
+}
+
+.pbf-hourly-details {
+  margin-top: 10px;
+  padding-top: 8px;
+  border-top: 1px solid var(--border);
+}
+
+.pbf-hourly-summary {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  cursor: pointer;
+  font-size: 0.76rem;
+  font-weight: 700;
+  color: var(--secondary);
+  list-style: none;
+}
+
+.pbf-hourly-summary::-webkit-details-marker {
+  display: none;
+}
+
+.pbf-hourly-summary-meta {
+  font-size: 0.72rem;
+  color: var(--text-muted);
+  font-weight: 600;
+}
+
+.pbf-hourly-details-body {
+  margin-top: 8px;
+}
+
+.pbf-model-note {
+  margin: 8px 0 0 0;
+  font-size: 0.74rem;
+  color: var(--text-muted);
+  line-height: 1.4;
+}
+
+@media (max-width: 680px) {
+  .pbf-tel-grid {
+    grid-template-columns: 1fr;
+    gap: 8px;
+  }
+  .pbf-tel-cell {
+    border-right: none;
+    padding-right: 0;
+    padding-bottom: 8px;
+    border-bottom: 1px solid var(--border);
+  }
+  .pbf-tel-cell:last-child {
+    border-bottom: none;
+    padding-bottom: 0;
+  }
+  .pbf-sun-hours-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}

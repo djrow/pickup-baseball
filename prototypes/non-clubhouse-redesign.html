@@ -1,0 +1,2563 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>PROTOTYPE — Pickup Baseball Foundation Non-Clubhouse Redesign</title>
+  <!--
+    THROWAWAY UI PROTOTYPE (not production code — do not deploy to public/)
+    Plan: Three radically different redesigns of Pickup Baseball Foundation's non-clubhouse experience
+    (Event Detail + Home), switchable via ?variant=A|B|C, ?page=event|home, and ?persona=visitor|regular|gameday|organizer.
+      - Variant A ("The Scorecard"): Editorial single-column focus with tabbed secondary details
+      - Variant B ("The Dugout Split"): Two-column layout separating Field Context (left) from Sticky Action Rail (right)
+      - Variant C ("The Game-Day Strip"): Intent-first boarding-pass hero + collapsed accordion ledger
+  -->
+  <style>
+    /* ============================================================
+       RESET & SHARED FOUNDATION TOKENS
+       ============================================================ */
+    *, *::before, *::after { box-sizing: border-box; }
+    html, body { margin: 0; padding: 0; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+      color: #0e241f;
+      background: #f8f9f7;
+      line-height: 1.5;
+      padding-bottom: 96px; /* room for floating prototype bar */
+      -webkit-font-smoothing: antialiased;
+    }
+    a { color: inherit; }
+    button, input, select, textarea { font: inherit; color: inherit; }
+    button { cursor: pointer; }
+
+    :root {
+      --green: #003831;
+      --green-mid: #0b5248;
+      --green-soft: #eaf3f0;
+      --orange: #c2410c;
+      --orange-hover: #9a3412;
+      --orange-soft: #fff3ed;
+      --ink: #0f241f;
+      --muted: #526862;
+      --line: #dfe6e2;
+      --paper: #faf9f5;
+      --white: #ffffff;
+      --stone: #f3f4f1;
+      --ok-bg: #e7f6ee;
+      --ok-ink: #0d5c3b;
+      --warn-bg: #fef4e6;
+      --warn-ink: #92400e;
+    }
+
+    /* ============================================================
+       PROTOTYPE BANNER (TOP MICRO-RIBBON)
+       ============================================================ */
+    .proto-ribbon {
+      background: #111827;
+      color: #e5e7eb;
+      font-size: 12px;
+      padding: 6px 16px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+    .proto-ribbon strong { color: #fb923c; font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase; }
+    .proto-ribbon-meta { color: #9ca3af; font-size: 11.5px; }
+    .proto-state-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      background: rgba(255,255,255,0.08);
+      border: 1px solid rgba(255,255,255,0.14);
+      border-radius: 999px;
+      padding: 2px 10px;
+      font-size: 11.5px;
+      color: #f3f4f6;
+    }
+
+    /* ============================================================
+       EYE-PATH OVERLAY ANNOTATIONS (OPT-IN TOGGLE)
+       ============================================================ */
+    [data-eye-step] { position: relative; }
+    body.show-eye-path [data-eye-step] {
+      outline: 2px dashed #e11d48;
+      outline-offset: 4px;
+      border-radius: 10px;
+    }
+    .eye-badge {
+      display: none;
+      position: absolute;
+      top: -13px;
+      left: 12px;
+      z-index: 30;
+      background: #e11d48;
+      color: #ffffff;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      font-size: 11px;
+      font-weight: 700;
+      padding: 2px 9px 2px 6px;
+      border-radius: 999px;
+      box-shadow: 0 4px 12px rgba(225, 29, 72, 0.3);
+      letter-spacing: 0.01em;
+      white-space: nowrap;
+      pointer-events: none;
+    }
+    .eye-badge span {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 16px;
+      height: 16px;
+      border-radius: 50%;
+      background: #ffffff;
+      color: #e11d48;
+      margin-right: 6px;
+      font-size: 10px;
+      font-weight: 800;
+    }
+    body.show-eye-path .eye-badge { display: inline-flex; align-items: center; }
+
+    /* ============================================================
+       SHARED SMALL HELPERS
+       ============================================================ */
+    .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0,0,0,0); }
+    .tabular { font-variant-numeric: tabular-nums; }
+    .muted { color: var(--muted); }
+    .pill-dot {
+      width: 8px; height: 8px; border-radius: 50%; display: inline-block; flex-shrink: 0;
+    }
+    .pill-dot.green { background: #16a34a; }
+    .pill-dot.amber { background: #d97706; }
+
+    .pbf-mark {
+      width: 28px; height: 28px; border-radius: 50%;
+      background: var(--green); color: #fff;
+      display: inline-flex; align-items: center; justify-content: center;
+      font-weight: 800; font-size: 12px; letter-spacing: -0.02em; flex-shrink: 0;
+    }
+
+    /* Simple interactive buttons */
+    .btn {
+      display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+      padding: 10px 18px; border-radius: 8px; border: 1px solid transparent;
+      font-weight: 600; font-size: 14px; text-decoration: none; transition: all 0.14s ease;
+      background: transparent;
+    }
+    .btn-primary { background: var(--orange); color: #fff; }
+    .btn-primary:hover { background: var(--orange-hover); }
+    .btn-forest { background: var(--green); color: #fff; }
+    .btn-forest:hover { background: var(--green-mid); }
+    .btn-ghost { border-color: var(--line); background: var(--white); color: var(--ink); }
+    .btn-ghost:hover { border-color: #b7c6c0; background: #f8faf9; }
+    .btn-subtle { background: var(--stone); color: var(--ink); border-color: transparent; }
+    .btn-subtle:hover { background: #e6ebe8; }
+    .btn-sm { padding: 6px 12px; font-size: 13px; border-radius: 6px; }
+    .btn-xs { padding: 4px 9px; font-size: 12px; border-radius: 6px; }
+
+    .input {
+      width: 100%; padding: 9px 12px; border-radius: 8px;
+      border: 1px solid #cbd5d1; background: #fff; font-size: 14px;
+    }
+    .input:focus { outline: 2px solid var(--green); outline-offset: 1px; border-color: var(--green); }
+
+    .stepper {
+      display: inline-flex; align-items: center; gap: 8px;
+      background: var(--stone); border-radius: 8px; padding: 3px;
+    }
+    .stepper button {
+      width: 28px; height: 28px; border-radius: 6px; border: none;
+      background: #fff; font-weight: 700; box-shadow: 0 1px 2px rgba(0,0,0,0.06);
+    }
+    .stepper span { min-width: 22px; text-align: center; font-weight: 700; font-size: 14px; }
+
+    .tag {
+      display: inline-flex; align-items: center; gap: 5px;
+      font-size: 12px; font-weight: 600; padding: 3px 9px; border-radius: 999px;
+      background: var(--stone); color: var(--ink);
+    }
+    .tag-ok { background: var(--ok-bg); color: var(--ok-ink); }
+    .tag-warn { background: var(--warn-bg); color: var(--warn-ink); }
+    .tag-orange { background: var(--orange-soft); color: var(--orange); }
+
+    .org-strip {
+      display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap;
+      background: #eef4f2; border: 1px solid #c9dcd5; border-radius: 10px;
+      padding: 8px 14px; font-size: 13px; margin-bottom: 18px;
+    }
+    .org-strip-actions { display: flex; gap: 6px; flex-wrap: wrap; }
+
+    /* ============================================================
+       VARIANT A — "THE SCORECARD" (Editorial Single-Column Focus)
+       Warm stadium paper, serif display, hairline rules, single rail,
+       tabbed secondary depth (Roster | Gear | BP | Notes).
+       ============================================================ */
+    body.variant-A { background: var(--paper); color: #14221e; }
+    .va-header {
+      border-bottom: 1px solid #e3e2db;
+      background: rgba(250, 249, 245, 0.92);
+      backdrop-filter: blur(8px);
+      position: sticky; top: 0; z-index: 20;
+    }
+    .va-header-inner {
+      max-width: 760px; margin: 0 auto; padding: 14px 20px;
+      display: flex; align-items: center; justify-content: space-between; gap: 16px;
+    }
+    .va-brand {
+      display: inline-flex; align-items: center; gap: 10px; text-decoration: none;
+      font-family: Georgia, "Iowan Old Style", "Times New Roman", serif;
+      font-weight: 700; font-size: 17px; color: var(--green);
+    }
+    .va-nav { display: flex; align-items: center; gap: 18px; font-size: 13.5px; color: var(--muted); }
+    .va-nav a { text-decoration: none; font-weight: 500; }
+    .va-nav a:hover, .va-nav a.active { color: var(--green); }
+
+    .va-main { max-width: 720px; margin: 0 auto; padding: 32px 20px 64px; }
+    .va-kicker {
+      display: inline-flex; align-items: center; gap: 8px;
+      font-size: 12.5px; font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase;
+      color: var(--ok-ink); margin-bottom: 10px;
+    }
+    .va-kicker.warn { color: var(--warn-ink); }
+    .va-title {
+      font-family: Georgia, "Iowan Old Style", "Times New Roman", serif;
+      font-size: clamp(28px, 4.5vw, 40px); line-height: 1.12; font-weight: 700;
+      margin: 0 0 12px; color: var(--green); letter-spacing: -0.015em;
+    }
+    .va-facts {
+      display: flex; flex-wrap: wrap; align-items: center; gap: 8px 18px;
+      font-size: 15px; color: #2b423c; padding-bottom: 22px;
+      border-bottom: 1px solid #dfddd4;
+    }
+    .va-facts a { color: var(--orange); font-weight: 600; text-decoration: underline; text-underline-offset: 3px; }
+    .va-welcome-note {
+      margin: 14px 0 0; font-size: 14px; color: var(--muted);
+    }
+
+    /* Variant A primary RSVP bar */
+    .va-action-band {
+      padding: 24px 0; border-bottom: 1px solid #dfddd4;
+    }
+    .va-action-row {
+      display: flex; align-items: center; justify-content: space-between; gap: 14px; flex-wrap: wrap;
+    }
+    .va-rsvp-inline {
+      display: grid; grid-template-columns: 1fr auto auto; gap: 10px; align-items: center;
+    }
+    @media (max-width: 600px) {
+      .va-rsvp-inline { grid-template-columns: 1fr; }
+    }
+    .va-confirmed-banner {
+      display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;
+      background: var(--ok-bg); border: 1px solid #bfe3cf; border-radius: 10px;
+      padding: 14px 16px;
+    }
+    .va-utility-links {
+      display: flex; gap: 16px; flex-wrap: wrap; margin-top: 12px;
+      font-size: 13px; color: var(--muted);
+    }
+    .va-utility-links button, .va-utility-links a {
+      background: none; border: none; padding: 0; color: var(--muted);
+      text-decoration: underline; text-underline-offset: 3px; font-size: 13px;
+    }
+    .va-utility-links button:hover { color: var(--ink); }
+
+    /* Variant A Tabs */
+    .va-tabs {
+      display: flex; gap: 4px; border-bottom: 1px solid #dfddd4; margin-top: 26px; overflow-x: auto;
+    }
+    .va-tab {
+      background: none; border: none; border-bottom: 2px solid transparent;
+      padding: 10px 14px; font-size: 14px; font-weight: 600; color: var(--muted);
+      white-space: nowrap;
+    }
+    .va-tab:hover { color: var(--ink); }
+    .va-tab.is-active { color: var(--green); border-bottom-color: var(--orange); }
+    .va-tab-panel { padding-top: 20px; }
+
+    .va-list-row {
+      display: flex; align-items: center; justify-content: space-between; gap: 12px;
+      padding: 11px 0; border-bottom: 1px solid #eceae2; font-size: 14px;
+    }
+    .va-list-row:last-child { border-bottom: none; }
+
+    /* Variant A Home */
+    .va-next-ticket {
+      background: #fff; border: 1px solid #dfddd4; border-radius: 14px;
+      padding: 26px; margin: 22px 0 32px;
+      box-shadow: 0 2px 10px rgba(0, 56, 49, 0.04);
+    }
+
+    /* ============================================================
+       VARIANT B — "THE DUGOUT SPLIT" (Two-Column Context + Sticky Action Rail)
+       Clean modern utility, crisp white + stone rail, zero clutter,
+       left = social proof & field brief, right = persistent "Your Sunday" card.
+       ============================================================ */
+    body.variant-B { background: #ffffff; color: var(--ink); }
+    .vb-header {
+      border-bottom: 1px solid var(--line); background: #fff;
+      position: sticky; top: 0; z-index: 20;
+    }
+    .vb-header-inner {
+      max-width: 1080px; margin: 0 auto; padding: 12px 24px;
+      display: flex; align-items: center; justify-content: space-between; gap: 16px;
+    }
+    .vb-nav { display: flex; align-items: center; gap: 6px; }
+    .vb-nav a {
+      text-decoration: none; font-size: 13.5px; font-weight: 600; color: var(--muted);
+      padding: 6px 11px; border-radius: 7px;
+    }
+    .vb-nav a:hover, .vb-nav a.active { background: var(--stone); color: var(--ink); }
+
+    .vb-shell {
+      max-width: 1080px; margin: 0 auto; padding: 22px 24px 64px;
+      display: grid; grid-template-columns: minmax(0, 1.85fr) minmax(300px, 0.92fr);
+      gap: 30px; align-items: start;
+    }
+    @media (max-width: 860px) {
+      .vb-shell { grid-template-columns: 1fr; gap: 20px; }
+    }
+    .vb-title {
+      font-size: clamp(22px, 2.7vw, 28px); font-weight: 800; letter-spacing: -0.025em;
+      margin: 6px 0 12px; color: var(--ink); line-height: 1.16;
+    }
+    .vb-headline-meta {
+      display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px;
+      font-size: 13px; color: var(--ink); font-weight: 600;
+    }
+    .vb-headline-meta a { color: var(--orange); text-decoration: none; font-weight: 700; }
+    .vb-headline-meta a:hover { text-decoration: underline; }
+
+    /* Compact Field & Sky Telemetry Strip (Weather + Surface Water + 5d Rain + Hourly Rain & Sunlight) */
+    .vb-telemetry {
+      background: #f7f9f8; border: 1px solid #dce4e0; border-radius: 12px;
+      padding: 13px 15px; margin-bottom: 16px;
+    }
+    .vb-telemetry.is-soggy { background: #fffdfb; border-color: #f5c2c0; }
+    .vb-tel-grid {
+      display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px;
+      padding-bottom: 10px; border-bottom: 1px solid #e2e8e5;
+    }
+    @media (max-width: 640px) {
+      .vb-tel-grid { grid-template-columns: 1fr; gap: 10px; }
+    }
+    .vb-tel-cell { padding-right: 8px; border-right: 1px solid #e2e8e5; }
+    .vb-tel-cell:last-child { border-right: none; padding-right: 0; }
+    @media (max-width: 640px) { .vb-tel-cell { border-right: none; padding-right: 0; } }
+    .vb-tel-label {
+      font-size: 10px; font-weight: 800; letter-spacing: 0.07em; text-transform: uppercase;
+      color: #5a7069; margin-bottom: 2px;
+    }
+    .vb-tel-val {
+      font-size: 14px; font-weight: 800; color: var(--ink);
+      display: flex; align-items: center; gap: 6px;
+    }
+    .vb-tel-sub { font-size: 11.5px; color: var(--muted); margin-top: 1px; }
+    .vb-tel-subhead {
+      display: flex; justify-content: space-between; align-items: center; gap: 8px;
+      flex-wrap: wrap; margin: 9px 0 6px;
+    }
+    /* Unified Hourly Rainfall + Surface Water Plot above 4-Day Forecast */
+    .vb-rainplot-card {
+      background: #fff; border: 1px solid #dce4e0; border-radius: 8px; overflow: hidden;
+      margin-bottom: 10px;
+    }
+    .vb-rainplot-svg { display: block; width: 100%; height: 78px; background: #fcfdfc; }
+    .vb-rainplot-legend {
+      display: inline-flex; align-items: center; gap: 10px; flex-wrap: wrap;
+      font-size: 10.5px; color: var(--muted);
+    }
+    .vb-leg-swatch { width: 8px; height: 8px; border-radius: 2px; display: inline-block; margin-right: 4px; vertical-align: middle; }
+    .vb-leg-line { width: 12px; height: 2.5px; border-radius: 2px; display: inline-block; margin-right: 4px; vertical-align: middle; }
+    .vb-4day-row {
+      display: grid; grid-template-columns: 32px repeat(5, minmax(0, 1fr));
+      border-top: 1px solid #dce4e0;
+    }
+    .vb-4day-gutter {
+      background: #f7f9f8; font-size: 9.5px; font-weight: 800; color: #789089;
+      display: flex; align-items: center; justify-content: center;
+      border-right: 1px solid #e6ece9;
+    }
+    .vb-4day-col {
+      padding: 6px 8px; border-right: 1px solid #e6ece9; background: #fff;
+    }
+    .vb-4day-col:last-child { border-right: none; }
+    .vb-4day-col.heavy { background: #fef2f2; }
+    .vb-4day-col.game { background: #f2f8f5; }
+    .vb-4day-top { display: flex; justify-content: space-between; align-items: baseline; font-size: 11px; font-weight: 800; }
+    .vb-4day-sub { font-size: 10px; color: var(--muted); margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+    .vb-hourly-grid {
+      display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px;
+    }
+    @media (max-width: 640px) { .vb-hourly-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+    .vb-hr-cell {
+      padding: 6px 8px; border-radius: 7px; font-size: 11px; line-height: 1.3;
+    }
+    .vb-hr-top { display: flex; justify-content: space-between; align-items: center; gap: 4px; margin-bottom: 2px; }
+    .vb-hr-cell.ok { background: #e7f6ee; color: #0d5c3b; }
+    .vb-hr-cell.warn { background: #fef4e6; color: #92400e; }
+    .vb-hr-cell.glare { background: #fff3ed; color: #c2410c; }
+    .vb-sunset-pill {
+      background: var(--green); color: #fde68a; font-size: 10.5px; font-weight: 700;
+      padding: 2px 8px; border-radius: 5px; white-space: nowrap;
+    }
+
+    /* Inline Task Picker inside "Join Us This Sunday" Rail */
+    .vb-task-list { display: flex; flex-direction: column; gap: 5px; margin: 6px 0 10px; }
+    .vb-task-item {
+      display: flex; align-items: center; justify-content: space-between; gap: 8px;
+      padding: 6px 9px; border-radius: 7px; border: 1px solid #cbd5d1; background: #fff;
+      font-size: 12px; cursor: pointer; text-align: left; width: 100%;
+    }
+    .vb-task-item.selected { background: var(--orange-soft); border-color: var(--orange); color: var(--ink); }
+    .vb-task-item.covered { background: #f7f9f8; border-color: #e6ece9; color: #647973; cursor: default; }
+    .vb-task-cb {
+      width: 14px; height: 14px; border-radius: 4px; border: 1px solid #94a39d;
+      display: inline-flex; align-items: center; justify-content: center;
+      font-size: 9.5px; font-weight: 800; flex-shrink: 0; background: #fff;
+    }
+    .vb-task-item.selected .vb-task-cb { background: var(--orange); border-color: var(--orange); color: #fff; }
+    .vb-task-item.covered .vb-task-cb { background: #e7f6ee; border-color: #a7f3d0; color: #0d5c3b; }
+
+    /* Compact 3-Row Batting Practice Matrix (15 slots in 3 lines) */
+    .vb-bp-box {
+      background: #fafbf9; border: 1px solid #e3e8e5; border-radius: 10px;
+      padding: 9px 11px; display: flex; flex-direction: column; gap: 5px;
+    }
+    .vb-bp-row {
+      display: grid; grid-template-columns: 74px repeat(5, minmax(0, 1fr)); gap: 5px;
+      align-items: center;
+    }
+    @media (max-width: 640px) {
+      .vb-bp-row { grid-template-columns: 64px repeat(3, minmax(0, 1fr)); }
+    }
+    .vb-bp-rbadge {
+      font-size: 10.5px; font-weight: 800; padding: 4px 6px; border-radius: 5px; text-align: center;
+    }
+    .vb-bp-r1 { background: #e7f6ee; color: #0d5c3b; }
+    .vb-bp-r2 { background: #eff6ff; color: #1d4ed8; }
+    .vb-bp-r3 { background: #fef4e6; color: #92400e; }
+    .vb-bp-slot {
+      border: none; border-radius: 6px; padding: 4px 7px; font-size: 11.5px; font-weight: 600;
+      text-align: left; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+      background: #f1f4f2; color: var(--ink);
+    }
+    .vb-bp-slot.open {
+      background: #fff; border: 1px dashed #cbd5d1; color: var(--orange); font-weight: 600;
+    }
+    .vb-bp-slot.open:hover { border-color: var(--orange); background: var(--orange-soft); }
+    .vb-bp-slot.mine {
+      background: var(--orange-soft); border: 1px solid var(--orange); color: var(--orange); font-weight: 700;
+    }
+
+    /* Compact 2-Column Roster Matrix */
+    .vb-roster-2col {
+      display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 20px;
+    }
+    @media (max-width: 640px) { .vb-roster-2col { grid-template-columns: 1fr; } }
+    .vb-roster-row {
+      display: flex; justify-content: space-between; align-items: baseline; gap: 8px;
+      padding: 6px 0; border-bottom: 1px solid #eef1ef; font-size: 12.5px;
+    }
+
+    /* Homepage v3 Compact Parity Styles */
+    .vb-cal-card {
+      background: #f7f9f8; border: 1px solid #dce4e0; border-radius: 12px;
+      padding: 14px 15px; margin-bottom: 20px;
+    }
+    .vb-cal-head {
+      display: flex; align-items: center; justify-content: space-between; gap: 8px;
+      flex-wrap: wrap; margin-bottom: 10px;
+    }
+    .vb-sun-track {
+      display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 7px; margin-bottom: 10px;
+    }
+    @media (max-width: 640px) { .vb-sun-track { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+    .vb-sun-cell {
+      text-align: left; background: #fff; border: 1px solid #e3e8e5; border-radius: 9px;
+      padding: 8px 9px; cursor: pointer; display: flex; flex-direction: column; gap: 2px;
+    }
+    .vb-sun-cell:hover { border-color: #9ab3aa; }
+    .vb-sun-cell.active { border: 2px solid var(--green); background: #fff; }
+    .vb-sun-cell.rainout { background: #fef2f2; border-color: #fecaca; }
+    .vb-cal-drawer {
+      background: #fff; border: 1px solid #dce4e0; border-radius: 9px; padding: 11px 13px;
+      display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;
+      margin-bottom: 9px;
+    }
+    .vb-cal-legend {
+      display: flex; flex-wrap: wrap; gap: 6px 14px; font-size: 11px; color: var(--muted);
+    }
+    .vb-feed-list {
+      border: 1px solid #e3e8e5; border-radius: 10px; background: #fff; overflow: hidden;
+      margin-bottom: 20px;
+    }
+    .vb-feed-row {
+      display: flex; justify-content: space-between; align-items: flex-start; gap: 12px;
+      padding: 11px 14px; border-bottom: 1px solid #eef1ef;
+    }
+    .vb-feed-row:last-child { border-bottom: none; }
+    .vb-routine-grid {
+      display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; margin-bottom: 20px;
+    }
+    @media (max-width: 640px) { .vb-routine-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+    .vb-routine-cell {
+      background: #f7f9f8; border: 1px solid #e3e8e5; border-radius: 9px; padding: 9px 10px;
+    }
+    .vb-how-grid {
+      display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px 16px; margin-bottom: 10px;
+    }
+    @media (max-width: 640px) { .vb-how-grid { grid-template-columns: 1fr; } }
+    .vb-club-banner {
+      background: #f2f8f5; border: 1px solid #c7dfd7; border-radius: 9px; padding: 10px 12px;
+      display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;
+    }
+    .vb-priv-list { margin: 6px 0 8px; padding-left: 15px; font-size: 11.5px; color: #39554e; line-height: 1.5; }
+    .vb-priv-list li { margin-bottom: 3px; }
+
+    /* Compact Shared Photo Album Hero Banner (preserves API.initHeroBannerSlideshow) */
+    .vb-photo-hero {
+      position: relative; overflow: hidden;
+      background: linear-gradient(135deg, rgba(0,36,31,0.92), rgba(10,63,54,0.82), rgba(23,62,45,0.92)),
+                  radial-gradient(circle at 75% 30%, rgba(253,90,30,0.28), transparent 55%);
+      color: #fff; border-bottom: 1px solid #003831;
+    }
+    .vb-photo-hero-inner {
+      max-width: 1080px; margin: 0 auto; padding: 22px 24px 20px;
+    }
+    .vb-hero-top {
+      display: flex; justify-content: space-between; align-items: center; gap: 10px;
+      flex-wrap: wrap; margin-bottom: 8px;
+    }
+    .vb-hero-btn-ghost {
+      background: rgba(255,255,255,0.14); color: #fff; border: 1px solid rgba(255,255,255,0.28);
+      border-radius: 7px; padding: 6px 11px; font-size: 12px; font-weight: 600; text-decoration: none;
+    }
+    .vb-hero-btn-ghost:hover { background: rgba(255,255,255,0.22); }
+
+    /* Access-scoped Prev / Next Event Bar */
+    .vb-event-subbar {
+      background: #f7f9f8; border-bottom: 1px solid #e3e8e5;
+    }
+    .vb-event-subbar-inner {
+      max-width: 1080px; margin: 0 auto; padding: 8px 24px;
+      display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap;
+    }
+
+    /* Photos & Video Gallery Compact Styles */
+    .vb-carousel-track {
+      display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px;
+    }
+    @media (max-width: 640px) { .vb-carousel-track { grid-template-columns: 1fr; } }
+    .vb-video-track {
+      display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px;
+    }
+    @media (max-width: 640px) { .vb-video-track { grid-template-columns: 1fr; } }
+    .vb-media-card {
+      border: 1px solid #e3e8e5; border-radius: 11px; overflow: hidden; background: #fff;
+    }
+    .vb-media-thumb {
+      height: 124px; padding: 10px; display: flex; flex-direction: column; justify-content: space-between;
+      color: #fff;
+    }
+    .vb-video-thumb {
+      height: 146px; padding: 10px 12px; display: flex; flex-direction: column; justify-content: space-between;
+      align-items: center; color: #fff;
+    }
+    .vb-play-btn {
+      width: 38px; height: 38px; border-radius: 50%; background: rgba(255,255,255,0.92);
+      color: var(--green); display: inline-flex; align-items: center; justify-content: center;
+      font-weight: 800; font-size: 13px; border: none;
+    }
+    .vb-dropzone {
+      border: 1.5px dashed #b8c9c3; border-radius: 10px; background: #fafbf9;
+      padding: 14px 12px; text-align: center;
+    }
+
+    /* Preserved Site Footer + Theme/Mode/Language Picker */
+    .vb-site-footer {
+      background: #f7f9f8; border-top: 1px solid #e3e8e5; margin-top: 28px;
+    }
+    .vb-site-footer-inner {
+      max-width: 1080px; margin: 0 auto; padding: 16px 24px 22px;
+      display: flex; flex-direction: column; gap: 10px; font-size: 11.5px; color: var(--muted);
+    }
+    .vb-footer-row {
+      display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap;
+    }
+
+    /* Tight Field Notes */
+    .vb-note-row {
+      display: grid; grid-template-columns: auto 1fr auto; gap: 8px; align-items: baseline;
+      padding: 6px 0; border-bottom: 1px solid #eef1ef; font-size: 12.5px;
+    }
+    .vb-note-row:last-of-type { border-bottom: none; }
+
+    .vb-section { margin-top: 18px; padding-top: 14px; border-top: 1px solid var(--line); }
+    .vb-section-head {
+      display: flex; align-items: center; justify-content: space-between; gap: 8px;
+      flex-wrap: wrap; margin-bottom: 8px;
+    }
+    .vb-section-head h2 { font-size: 14px; font-weight: 800; margin: 0; color: var(--ink); }
+
+    .vb-avatar-strip { display: flex; flex-wrap: wrap; gap: 8px; }
+    .vb-person-pill {
+      display: inline-flex; align-items: center; gap: 7px;
+      padding: 5px 10px 5px 5px; border-radius: 999px;
+      border: 1px solid var(--line); background: #fff; font-size: 13px; font-weight: 500;
+    }
+    .vb-avatar {
+      width: 24px; height: 24px; border-radius: 50%; background: var(--green-soft);
+      color: var(--green); font-size: 11px; font-weight: 800;
+      display: inline-flex; align-items: center; justify-content: center;
+    }
+
+    .vb-rail {
+      position: sticky; top: 72px;
+      background: var(--stone); border: 1px solid var(--line); border-radius: 16px;
+      padding: 20px;
+    }
+    .vb-rail-box {
+      background: #fff; border: 1px solid var(--line); border-radius: 12px; padding: 16px;
+    }
+    .vb-timeline {
+      display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px;
+    }
+    @media (max-width: 600px) { .vb-timeline { grid-template-columns: repeat(2, 1fr); } }
+    .vb-time-cell {
+      background: var(--stone); border-radius: 10px; padding: 10px 12px;
+    }
+    .vb-time-cell strong { display: block; font-size: 12px; color: var(--orange); }
+    .vb-time-cell span { font-size: 13px; font-weight: 600; color: var(--ink); }
+
+    /* ============================================================
+       VARIANT C — "THE GAME-DAY STRIP" (Boarding-Pass Hero + Quiet Accordion Ledger)
+       Ultra-minimal, mobile-first clarity, huge typographic essentials above the fold,
+       everything secondary folded into clean 1-line summary rows with counts.
+       ============================================================ */
+    body.variant-C { background: #f4f5f3; color: #111917; }
+    .vc-header {
+      max-width: 640px; margin: 0 auto; padding: 16px 20px 8px;
+      display: flex; align-items: center; justify-content: space-between;
+    }
+    .vc-nav { display: flex; gap: 14px; font-size: 13px; font-weight: 600; color: var(--muted); }
+    .vc-nav a { text-decoration: none; }
+    .vc-nav a.active, .vc-nav a:hover { color: #111917; }
+
+    .vc-wrap { max-width: 640px; margin: 0 auto; padding: 12px 20px 64px; }
+    .vc-pass {
+      background: var(--green); color: #fff; border-radius: 20px;
+      padding: 26px 24px 22px;
+      box-shadow: 0 16px 36px -12px rgba(0, 56, 49, 0.35);
+    }
+    .vc-pass-top {
+      display: flex; align-items: center; justify-content: space-between; gap: 10px;
+      font-size: 12px; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase;
+      color: #a7f3d0;
+    }
+    .vc-pass-top.warn { color: #fde68a; }
+    .vc-pass-date {
+      font-size: clamp(28px, 6vw, 38px); font-weight: 800; letter-spacing: -0.03em;
+      line-height: 1.08; margin: 12px 0 6px;
+    }
+    .vc-pass-sub {
+      font-size: 15px; color: rgba(255,255,255,0.82); margin-bottom: 20px;
+    }
+    .vc-pass-stats {
+      display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px;
+      padding: 14px 0; border-top: 1px solid rgba(255,255,255,0.16);
+      border-bottom: 1px solid rgba(255,255,255,0.16); margin-bottom: 18px;
+    }
+    .vc-stat-label { font-size: 11px; text-transform: uppercase; letter-spacing: 0.06em; color: rgba(255,255,255,0.65); }
+    .vc-stat-val { font-size: 16px; font-weight: 700; margin-top: 2px; }
+    .vc-pass-actions { display: flex; gap: 10px; flex-wrap: wrap; }
+    .vc-pass-actions .btn-primary { flex: 1; min-width: 170px; padding: 12px 18px; font-size: 15px; }
+    .vc-pass-actions .btn-dark-ghost {
+      background: rgba(255,255,255,0.12); color: #fff; border: 1px solid rgba(255,255,255,0.2);
+      padding: 12px 16px;
+    }
+    .vc-pass-actions .btn-dark-ghost:hover { background: rgba(255,255,255,0.2); }
+
+    /* Variant C Quick Check-In Drawer */
+    .vc-drawer {
+      background: #fff; border: 1px solid var(--line); border-radius: 16px;
+      padding: 18px 20px; margin-top: 14px;
+    }
+
+    /* Variant C Quiet Accordion Ledger */
+    .vc-ledger {
+      margin-top: 16px; background: #fff; border: 1px solid var(--line);
+      border-radius: 16px; overflow: hidden;
+    }
+    .vc-acc { border-bottom: 1px solid var(--line); }
+    .vc-acc:last-child { border-bottom: none; }
+    .vc-acc-btn {
+      width: 100%; background: none; border: none; padding: 15px 20px;
+      display: flex; align-items: center; justify-content: space-between; gap: 12px;
+      text-align: left;
+    }
+    .vc-acc-btn:hover { background: #fafbfa; }
+    .vc-acc-title { font-weight: 700; font-size: 14.5px; color: var(--ink); }
+    .vc-acc-summary { font-size: 13px; color: var(--muted); }
+    .vc-acc-body { padding: 0 20px 18px; font-size: 14px; }
+
+    /* ============================================================
+       FLOATING PROTOTYPE SWITCHER BAR (per prototype/UI.md)
+       ============================================================ */
+    .proto-bar {
+      position: fixed;
+      bottom: 16px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 999;
+      background: #0f172a;
+      color: #f8fafc;
+      border: 1px solid rgba(255,255,255,0.16);
+      border-radius: 999px;
+      padding: 6px 10px;
+      box-shadow: 0 14px 36px rgba(0, 0, 0, 0.35);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      max-width: calc(100vw - 24px);
+      overflow-x: auto;
+      white-space: nowrap;
+      font-size: 12.5px;
+    }
+    .proto-bar-arrow {
+      width: 28px; height: 28px; border-radius: 50%; border: none;
+      background: rgba(255,255,255,0.12); color: #fff; font-weight: 700;
+      display: inline-flex; align-items: center; justify-content: center;
+    }
+    .proto-bar-arrow:hover { background: rgba(255,255,255,0.24); }
+    .proto-bar-label {
+      font-weight: 700; padding: 0 6px; color: #fff; min-width: 152px; text-align: center;
+    }
+    .proto-bar-label small { color: #fb923c; font-weight: 800; margin-right: 4px; }
+    .proto-bar-sep { width: 1px; height: 20px; background: rgba(255,255,255,0.16); flex-shrink: 0; }
+    .proto-seg {
+      display: inline-flex; background: rgba(255,255,255,0.08); border-radius: 999px; padding: 2px;
+    }
+    .proto-seg button {
+      border: none; background: transparent; color: #cbd5e1;
+      padding: 4px 10px; border-radius: 999px; font-size: 12px; font-weight: 600;
+    }
+    .proto-seg button.active { background: #fff; color: #0f172a; }
+    .proto-select {
+      background: rgba(255,255,255,0.1); color: #f8fafc;
+      border: 1px solid rgba(255,255,255,0.18); border-radius: 999px;
+      padding: 4px 10px; font-size: 12px; font-weight: 600; cursor: pointer;
+    }
+    .proto-select option { color: #0f172a; background: #fff; }
+    .proto-eye-btn {
+      border: 1px solid rgba(255,255,255,0.2); background: transparent; color: #e2e8f0;
+      border-radius: 999px; padding: 4px 11px; font-size: 12px; font-weight: 600;
+    }
+    .proto-eye-btn.active { background: #e11d48; border-color: #e11d48; color: #fff; }
+
+    /* Small responsive polish */
+    .bp-mini-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 8px; }
+    .bp-chip {
+      display: flex; align-items: center; justify-content: space-between; gap: 8px;
+      padding: 8px 10px; border-radius: 8px; border: 1px solid var(--line);
+      background: #fff; font-size: 13px;
+    }
+    .bp-chip.open { border-style: dashed; background: #fafbfa; }
+    .bp-chip.mine { border-color: var(--orange); background: var(--orange-soft); }
+    .comment-item { padding: 10px 0; border-bottom: 1px solid var(--line); font-size: 13.5px; }
+    .comment-item:last-child { border-bottom: none; }
+    .weather-detail-box {
+      margin-top: 10px; padding: 12px 14px; border-radius: 10px;
+      background: var(--stone); border: 1px solid var(--line); font-size: 13px;
+    }
+  </style>
+</head>
+<body class="variant-A">
+
+  <!-- Top Throwaway Prototype Ribbon (surfaces active state clearly) -->
+  <div class="proto-ribbon" id="proto-ribbon">
+    <div>
+      <strong>Prototype</strong> · Non-Clubhouse Redesign Exploration
+      <span class="proto-ribbon-meta"> — Use bottom bar or ← / → keys to compare structural variants</span>
+    </div>
+    <div class="proto-state-pill" id="proto-state-readout"></div>
+  </div>
+
+  <!-- Main Mounted Prototype Viewport -->
+  <div id="app-root"></div>
+
+  <!-- Floating Prototype Switcher (per prototype/UI.md) -->
+  <div class="proto-bar" role="region" aria-label="Prototype Variant Switcher">
+    <button type="button" class="proto-bar-arrow" id="prev-variant" title="Previous variant (Left Arrow)" aria-label="Previous variant">←</button>
+    <div class="proto-bar-label" id="variant-label"></div>
+    <button type="button" class="proto-bar-arrow" id="next-variant" title="Next variant (Right Arrow)" aria-label="Next variant">→</button>
+
+    <span class="proto-bar-sep"></span>
+
+    <div class="proto-seg" role="group" aria-label="Page">
+      <button type="button" data-page="event" id="page-event-btn">Event Detail</button>
+      <button type="button" data-page="home" id="page-home-btn">Home</button>
+      <button type="button" data-page="photos" id="page-photos-btn">Photos</button>
+    </div>
+
+    <span class="proto-bar-sep"></span>
+
+    <label for="persona-select" class="sr-only">User Type</label>
+    <select id="persona-select" class="proto-select" title="Switch user type / eye path">
+      <option value="visitor">User: First-Time Visitor</option>
+      <option value="regular">User: Returning Regular</option>
+      <option value="gameday">User: Sunday Morning Checker</option>
+      <option value="organizer">User: Organizer</option>
+    </select>
+
+    <label for="sky-select" class="sr-only">Weather &amp; Sunlight Scenario</label>
+    <select id="sky-select" class="proto-select" title="Switch Weather, Surface Water & Sunlight scenario">
+      <option value="clear">Sky: Crisp Blue (Dry)</option>
+      <option value="storm">Rain: Wed 4.10" Storm → Soggy Sun</option>
+      <option value="marine">Sky: Marine Layer (Easy Sky)</option>
+      <option value="glare">Sky: Bright Clouds + Damp</option>
+    </select>
+
+    <button type="button" class="proto-eye-btn" id="eye-path-btn" title="Show numbered eye-path order for this user type">
+      Eye Path
+    </button>
+  </div>
+
+  <script>
+    (function () {
+      'use strict';
+
+      /* ============================================================
+         PROTOTYPE IN-MEMORY DATA (Realistic Bushrod Park Sunday Game)
+         ============================================================ */
+      var VARIANTS = [
+        { key: 'A', name: 'The Scorecard', blurb: 'Editorial single-column rail + tabbed depth' },
+        { key: 'B', name: 'The Dugout Split', blurb: 'Left field brief + sticky right action card' },
+        { key: 'C', name: 'The Game-Day Strip', blurb: 'Boarding-pass hero + quiet accordion ledger' }
+      ];
+
+      var PERSONAS = {
+        visitor: {
+          label: 'First-Time Visitor',
+          signedIn: false,
+          userName: '',
+          rsvped: false,
+          players: 1,
+          spectators: 0,
+          rainWatch: false,
+          hint: 'Deciding if Sunday pickup is welcoming, free, happening, and easy to join without creating an account.'
+        },
+        regular: {
+          label: 'Returning Regular',
+          signedIn: true,
+          userName: 'Maya K.',
+          rsvped: true,
+          players: 1,
+          spectators: 0,
+          rainWatch: false,
+          hint: 'Already knows the routine — checking headcount, confirming RSVP, and grabbing a task or BP slot.'
+        },
+        gameday: {
+          label: 'Sunday Morning Checker',
+          signedIn: true,
+          userName: 'Carlos M.',
+          rsvped: true,
+          players: 2,
+          spectators: 1,
+          rainWatch: true,
+          hint: 'Checking at 10:30 AM from the car: Is the field dry? Directions? What gear is still missing? Any late notes?'
+        },
+        organizer: {
+          label: 'Organizer',
+          signedIn: true,
+          userName: 'David R.',
+          rsvped: true,
+          players: 1,
+          spectators: 0,
+          rainWatch: false,
+          hint: 'Checking uncovered duties, headcount balance, and quick access to rainout or attendance controls.'
+        }
+      };
+
+      var SKY_SCENARIOS = {
+        clear: {
+          label: 'Crisp Blue (Dry)',
+          badgeText: 'Game On · Field Dry',
+          warn: false,
+          soggy: false,
+          tempHeadline: '64°F Clear',
+          windSub: 'WNW 7 mph · 0% game rain',
+          fieldHeadline: 'Dry · 0.01" ESM',
+          fieldWarn: false,
+          fieldSub: 'Firm infield & outfield',
+          sunHeadline: 'Crisp Blue Sky',
+          sunLevel: 'warn',
+          sunSub: 'SW glare 2p+ · UV 4',
+          fiveDayTotal: '5d: 0.04" · Dry',
+          barColor: '#2563eb',
+          curveColor: '#16a34a',
+          sunset: '4:51 PM',
+          twilight: '5:19 PM',
+          hourlyBars: [
+            0,0,0,0,0,0,0,0,0,0,0,0,
+            0,0,0,0.02,0.02,0,0,0,0,0,0,0,
+            0,0,0,0,0,0,0,0,0,0,0,0,
+            0,0,0,0,0,0,0,0,0,0,0,0,
+            0,0,0,0,0,0,0,0,0,0,0,0
+          ],
+          esmCurve: [0.01,0.01,0.01,0.02,0.04,0.03,0.02,0.01,0.01,0.01,0.01,0.01,0.01,0.01,0.01],
+          fiveDays: [
+            { day: 'Wed 25', total: '0.00"', summary: '63° Clear' },
+            { day: 'Thu 26', total: '0.04"', summary: '62° Mist' },
+            { day: 'Fri 27', total: '0.00"', summary: '63° Sunny' },
+            { day: 'Sat 28', total: '0.00"', summary: '64° Clear' },
+            { day: 'Sun 29★', total: '0.00"', summary: '64° Game', isGame: true }
+          ],
+          hours: [
+            { hr: '12p', rain: '0% · 0.00"', note: 'Overhead · Easy', cls: 'ok' },
+            { hr: '1p', rain: '0% · 0.00"', note: 'Crisp · Good', cls: 'ok' },
+            { hr: '2p', rain: '5% · 0.00"', note: 'SW Glare (LF)', cls: 'warn' },
+            { hr: '3p', rain: '0% · 0.00"', note: 'Low Golden', cls: 'glare' }
+          ]
+        },
+        storm: {
+          label: 'Wed 4.10" Storm → Soggy Sun',
+          badgeText: 'Soggy Field Watch · 4.37" 5d Rain',
+          warn: true,
+          soggy: true,
+          tempHeadline: '62°F Partly Sunny',
+          windSub: 'SW 9 mph · 10% game rain',
+          fieldHeadline: 'Soggy · 0.36" ESM',
+          fieldWarn: true,
+          fieldSub: 'Wed 4.10" soak still draining',
+          sunHeadline: 'High-Sky Glare',
+          sunLevel: 'glare',
+          sunSub: 'Bright clouds · Shades needed',
+          fiveDayTotal: '5d: 4.37" · Wed 4.10" storm',
+          barColor: '#dc2626',
+          curveColor: '#d97706',
+          sunset: '4:51 PM',
+          twilight: '5:19 PM',
+          hourlyBars: [
+            0.10,0.28,0.52,0.64,0.60,0.55,0.48,0.38,0.26,0.16,0.09,0.04,
+            0.08,0.09,0.05,0.03,0,0,0,0,0,0,0,0,
+            0,0,0,0,0,0,0,0,0,0,0,0,
+            0,0,0,0,0,0,0,0,0,0,0,0,
+            0,0,0,0,0,0,0.01,0.01,0,0,0,0
+          ],
+          esmCurve: [0.08,0.46,0.74,0.75,0.72,0.67,0.62,0.57,0.53,0.49,0.46,0.43,0.40,0.38,0.36],
+          fiveDays: [
+            { day: 'Wed 25', total: '4.10"', summary: '57° Storm', heavy: true },
+            { day: 'Thu 26', total: '0.25"', summary: '59° Showers', wet: true },
+            { day: 'Fri 27', total: '0.00"', summary: '61° Drying' },
+            { day: 'Sat 28', total: '0.00"', summary: '63° Soft' },
+            { day: 'Sun 29★', total: '0.02"', summary: '62° Soggy', isGame: true }
+          ],
+          hours: [
+            { hr: '12p', rain: '10% · 0.00"', note: 'Diffused · Easy', cls: 'ok' },
+            { hr: '1p', rain: '15% · 0.01"', note: 'Bright Glare', cls: 'glare', wet: true },
+            { hr: '2p', rain: '10% · 0.01"', note: 'White Sky · Tough', cls: 'glare', wet: true },
+            { hr: '3p', rain: '5% · 0.00"', note: 'Clearing · Low', cls: 'warn' }
+          ]
+        },
+        marine: {
+          label: 'Marine Layer (Easy Sky)',
+          badgeText: 'Game On · Easy High Sky',
+          warn: false,
+          soggy: false,
+          tempHeadline: '59°F High Overcast',
+          windSub: 'W 8 mph · 5% mist',
+          fieldHeadline: 'Dry · 0.02" ESM',
+          fieldWarn: false,
+          fieldSub: 'Firm dirt & grass',
+          sunHeadline: 'Diffused Easy Sky',
+          sunLevel: 'ok',
+          sunSub: 'Zero fly-ball glare · UV 2',
+          fiveDayTotal: '5d: 0.06" · Dry surface',
+          barColor: '#2563eb',
+          curveColor: '#16a34a',
+          sunset: '4:51 PM',
+          twilight: '5:19 PM',
+          hourlyBars: [
+            0,0,0,0,0,0,0,0,0,0,0,0,
+            0,0.02,0.02,0,0,0,0,0,0,0,0,0,
+            0,0,0,0,0,0,0,0,0,0,0,0,
+            0,0,0.01,0.01,0,0,0,0,0,0,0,0,
+            0,0,0,0,0,0,0,0,0,0,0,0
+          ],
+          esmCurve: [0.01,0.01,0.01,0.02,0.03,0.02,0.01,0.01,0.02,0.02,0.02,0.01,0.01,0.01,0.01],
+          fiveDays: [
+            { day: 'Wed 25', total: '0.00"', summary: '60° Fog' },
+            { day: 'Thu 26', total: '0.04"', summary: '59° Mist' },
+            { day: 'Fri 27', total: '0.00"', summary: '60° Overcast' },
+            { day: 'Sat 28', total: '0.02"', summary: '59° Drizzle' },
+            { day: 'Sun 29★', total: '0.00"', summary: '59° Easy Sky', isGame: true }
+          ],
+          hours: [
+            { hr: '12p', rain: '5% · 0.00"', note: 'Diffused · Ideal', cls: 'ok' },
+            { hr: '1p', rain: '5% · 0.00"', note: 'Even Light', cls: 'ok' },
+            { hr: '2p', rain: '0% · 0.00"', note: 'Zero Glare', cls: 'ok' },
+            { hr: '3p', rain: '5% · 0.00"', note: 'Dimming Early', cls: 'warn' }
+          ]
+        },
+        glare: {
+          label: 'Bright Clouds + Damp',
+          badgeText: 'Playable · Damp Infield',
+          warn: true,
+          soggy: false,
+          tempHeadline: '61°F Broken Clouds',
+          windSub: 'SW 11 mph · 15% mist',
+          fieldHeadline: 'Damp · 0.14" ESM',
+          fieldWarn: true,
+          fieldSub: 'Soft dirt · Bring rake',
+          sunHeadline: 'High-Sky Glare',
+          sunLevel: 'glare',
+          sunSub: 'Bright clouds · Shades needed',
+          fiveDayTotal: '5d: 0.22" · Sat night shower',
+          barColor: '#2563eb',
+          curveColor: '#d97706',
+          sunset: '4:51 PM',
+          twilight: '5:19 PM',
+          hourlyBars: [
+            0,0,0,0,0,0,0,0,0,0,0,0,
+            0,0,0,0,0,0,0,0,0,0,0,0,
+            0,0,0.02,0.01,0,0,0,0,0,0,0,0,
+            0,0,0,0,0,0,0,0,0.04,0.06,0.05,0.02,
+            0.01,0,0,0,0,0,0.01,0,0,0,0,0
+          ],
+          esmCurve: [0.01,0.01,0.01,0.01,0.01,0.02,0.03,0.02,0.02,0.02,0.08,0.16,0.19,0.16,0.14],
+          fiveDays: [
+            { day: 'Wed 25', total: '0.00"', summary: '62° Clear' },
+            { day: 'Thu 26', total: '0.00"', summary: '62° Sunny' },
+            { day: 'Fri 27', total: '0.03"', summary: '61° Sprinkle' },
+            { day: 'Sat 28', total: '0.17"', summary: '60° Shower', wet: true },
+            { day: 'Sun 29★', total: '0.02"', summary: '61° Damp', isGame: true }
+          ],
+          hours: [
+            { hr: '12p', rain: '10% · 0.00"', note: 'Diffused · Easy', cls: 'ok' },
+            { hr: '1p', rain: '15% · 0.01"', note: 'Bright Glare', cls: 'glare', wet: true },
+            { hr: '2p', rain: '10% · 0.01"', note: 'White Sky · Tough', cls: 'glare', wet: true },
+            { hr: '3p', rain: '5% · 0.00"', note: 'Clearing · Low', cls: 'warn' }
+          ]
+        }
+      };
+
+      var state = {
+        variant: 'B',
+        page: 'event',
+        persona: 'visitor',
+        sky: 'clear',
+        selectedSundayIdx: 4,
+        activeEventIdx: 1,
+        heroPhotoIdx: 0,
+        activeAlbum: 'all',
+        uploadMode: 'upload',
+        uploadDate: '2026-11-29',
+        photoPage: 0,
+        videoPage: 0,
+        photos: [
+          { album: 'Nov 22 Game', title: '9th Inning Walk-Off Double', meta: 'Nov 22 · Maya K.', grad: 'linear-gradient(135deg,#0a4a3e,#1f6f58)' },
+          { album: 'BP Highlights', title: 'Golden Hour Machine-Pitch BP', meta: 'Nov 15 · David R.', grad: 'linear-gradient(135deg,#7c2d12,#c2410c)' },
+          { album: 'Fall Sandlot', title: 'Post-Game Infield Rake Crew', meta: 'Nov 1 · Devon L.', grad: 'linear-gradient(135deg,#1e3a5f,#0b5248)' },
+          { album: 'Nov 22 Game', title: 'Dugout Warmup Catch Circle', meta: 'Nov 22 · Carlos M.', grad: 'linear-gradient(135deg,#14532d,#003831)' },
+          { album: 'Bushrod Opening', title: 'First Pitch Under Clear Skies', meta: 'Oct 18 · Elena V.', grad: 'linear-gradient(135deg,#0f172a,#1d4ed8)' },
+          { album: 'BP Highlights', title: 'Outfield Shag Crew in Left', meta: 'Nov 15 · Jordan T.', grad: 'linear-gradient(135deg,#431407,#9a3412)' }
+        ],
+        videos: [
+          { src: 'YouTube', dur: '3:12', title: 'Autumn Sandlot Highlights — Diving Stops & Outfield Assists', meta: 'Nov 10 · Carlos M.', grad: 'linear-gradient(135deg,#0f172a,#003831)' },
+          { src: 'Drive HD', dur: '1:48', title: 'Full Machine-Pitch BP Round 1 Swings (Slow-Mo)', meta: 'Nov 3 · Jordan T.', grad: 'linear-gradient(135deg,#1e293b,#7c2d12)' },
+          { src: 'YouTube', dur: '2:24', title: 'Bushrod Park Double Play & Relay to Home', meta: 'Oct 25 · Maya K.', grad: 'linear-gradient(135deg,#052e16,#0b5248)' }
+        ],
+        pendingTasks: ['rake'],
+        showEyePath: false,
+        // Event interaction state (in-memory only)
+        rsvped: false,
+        guestName: '',
+        players: 1,
+        spectators: 0,
+        activeTabA: 'roster',
+        openAccC: { roster: false, duties: false, bp: false, weather: false, notes: false },
+        showDrawerC: false,
+        showWeatherDetail: false,
+        showCalendarNote: false,
+        rainoutCalled: false,
+        duties: [
+          { id: 'bases', label: 'Bases & Home Plate', owner: 'David R.', mine: false },
+          { id: 'balls', label: 'Game Balls (6+)', owner: 'Carlos M.', mine: false },
+          { id: 'catcher', label: "Catcher's Gear", owner: '', mine: false },
+          { id: 'firstaid', label: 'First Aid & Ice', owner: 'Maya K.', mine: false },
+          { id: 'bp', label: 'Pitching Machine & Screen', owner: 'Jordan T.', mine: false },
+          { id: 'rake', label: 'Post-Game Infield Rake', owner: '', mine: false }
+        ],
+        roster: [
+          { name: 'David R.', players: 1, spectators: 0, gear: 'Throw-down bases, 2 bats' },
+          { name: 'Maya K.', players: 1, spectators: 0, gear: 'First aid kit, spare glove' },
+          { name: 'Carlos M.', players: 2, spectators: 1, gear: 'Bucket of balls' },
+          { name: 'Jordan T.', players: 1, spectators: 0, gear: 'Pop-up BP screen' },
+          { name: 'Sam P.', players: 2, spectators: 0, gear: 'Wood bats' },
+          { name: 'Elena V.', players: 1, spectators: 1, gear: '' },
+          { name: 'Devon L.', players: 3, spectators: 0, gear: '2 extra gloves' },
+          { name: 'Kenji S.', players: 2, spectators: 0, gear: '' },
+          { name: 'Tessa W.', players: 1, spectators: 0, gear: 'Catcher mitt' }
+        ],
+        bpSlots: [
+          { n: 1, group: 1, hitter: 'David R.', mine: false },
+          { n: 2, group: 1, hitter: 'Maya K.', mine: false },
+          { n: 3, group: 1, hitter: 'Carlos M.', mine: false },
+          { n: 4, group: 1, hitter: 'Jordan T.', mine: false },
+          { n: 5, group: 1, hitter: '', mine: false },
+          { n: 6, group: 2, hitter: 'Sam P.', mine: false },
+          { n: 7, group: 2, hitter: 'Elena V.', mine: false },
+          { n: 8, group: 2, hitter: 'Devon L.', mine: false },
+          { n: 9, group: 2, hitter: '', mine: false },
+          { n: 10, group: 2, hitter: '', mine: false },
+          { n: 11, group: 3, hitter: 'Kenji S.', mine: false },
+          { n: 12, group: 3, hitter: 'Tessa W.', mine: false },
+          { n: 13, group: 3, hitter: '', mine: false },
+          { n: 14, group: 3, hitter: '', mine: false },
+          { n: 15, group: 3, hitter: '', mine: false }
+        ],
+        comments: [
+          { author: 'David R.', time: 'Today 9:40 AM', text: 'Walked Bushrod Field 1 this morning — infield is firm and dry around second base.' },
+          { author: 'Devon L.', time: 'Yesterday', text: 'Bringing two extra adult gloves (1 righty, 1 lefty) if any newcomers need one.' },
+          { author: 'Elena V.', time: 'Yesterday', text: 'Driving from Rockridge BART at 11:45 AM with 2 open seats.' }
+        ],
+        upcoming: [
+          { date: 'Sun, Nov 29', title: 'Sunday Pickup at Bushrod', field: 'Bushrod Park · Field 1', players: 14, status: 'Game On · 64°F', active: true },
+          { date: 'Sun, Dec 6', title: 'Sunday Pickup at Bushrod', field: 'Bushrod Park · Field 1', players: 9, status: 'Open for RSVP', active: false },
+          { date: 'Sun, Dec 13', title: 'Sunday Pickup at Bushrod', field: 'Bushrod Park · Field 1', players: 5, status: 'Open for RSVP', active: false },
+          { date: 'Sun, Dec 20', title: 'Holiday Sandlot Game', field: 'Bushrod Park · Field 1', players: 11, status: 'Prospective', active: false }
+        ]
+      };
+
+      /* ============================================================
+         URL SYNC & PERSONA DEFAULTS
+         ============================================================ */
+      function readUrlParams() {
+        var params = new URLSearchParams(window.location.search);
+        var v = (params.get('variant') || 'B').toUpperCase();
+        if (['A', 'B', 'C'].indexOf(v) !== -1) state.variant = v;
+        var p = (params.get('page') || 'event').toLowerCase();
+        if (['event', 'home', 'photos'].indexOf(p) !== -1) state.page = p;
+        var u = (params.get('persona') || 'visitor').toLowerCase();
+        if (PERSONAS[u]) state.persona = u;
+        var s = (params.get('sky') || '').toLowerCase();
+        if (SKY_SCENARIOS[s]) state.sky = s;
+        if (params.get('eye') === '1') state.showEyePath = true;
+        applyPersonaDefaults(state.persona, !!s);
+      }
+
+      function syncUrl() {
+        try {
+          var url = new URL(window.location.href);
+          url.searchParams.set('variant', state.variant);
+          url.searchParams.set('page', state.page);
+          url.searchParams.set('persona', state.persona);
+          url.searchParams.set('sky', state.sky);
+          if (state.showEyePath) url.searchParams.set('eye', '1');
+          else url.searchParams.delete('eye');
+          window.history.replaceState({}, '', url.toString());
+        } catch (e) { /* file:// fallback */ }
+      }
+
+      function applyPersonaDefaults(personaKey, keepSky) {
+        var cfg = PERSONAS[personaKey];
+        state.persona = personaKey;
+        state.rsvped = cfg.rsvped;
+        state.guestName = cfg.userName;
+        state.players = cfg.players;
+        state.spectators = cfg.spectators;
+        if (!keepSky) state.sky = cfg.rainWatch ? 'glare' : 'clear';
+        state.showDrawerC = false;
+        state.showWeatherDetail = personaKey === 'gameday';
+        state.openAccC = {
+          roster: personaKey === 'regular',
+          duties: personaKey === 'organizer',
+          bp: false,
+          weather: personaKey === 'gameday',
+          notes: personaKey === 'gameday'
+        };
+        if (personaKey === 'gameday') state.activeTabA = 'notes';
+        else if (personaKey === 'organizer') state.activeTabA = 'duties';
+        else state.activeTabA = 'roster';
+      }
+
+      /* ============================================================
+         COMPUTED HELPERS
+         ============================================================ */
+      function esc(str) {
+        return String(str || '')
+          .replace(/&/g, '&amp;').replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+      }
+
+      function totalPlayers() {
+        var base = state.roster.reduce(function (sum, r) { return sum + r.players; }, 0);
+        if (state.rsvped && !PERSONAS[state.persona].rsvped) return base + state.players;
+        if (!state.rsvped && PERSONAS[state.persona].rsvped) return Math.max(0, base - PERSONAS[state.persona].players);
+        return base;
+      }
+
+      function totalSpectators() {
+        var base = state.roster.reduce(function (sum, r) { return sum + r.spectators; }, 0);
+        if (state.rsvped && !PERSONAS[state.persona].rsvped) return base + state.spectators;
+        return base;
+      }
+
+      function openDutiesCount() {
+        return state.duties.filter(function (d) { return !d.owner; }).length;
+      }
+
+      function filledBpCount() {
+        return state.bpSlots.filter(function (s) { return !!s.hitter; }).length;
+      }
+
+      function myBpSlot() {
+        var who = state.guestName || 'You';
+        return state.bpSlots.find(function (s) { return s.mine || (s.hitter && s.hitter === who); }) || null;
+      }
+
+      function weatherHeadline() {
+        if (state.rainoutCalled) return { status: 'Rained Out', warn: true, summary: 'Game canceled due to standing water · Next game Dec 6' };
+        if (PERSONAS[state.persona].rainWatch) {
+          return { status: 'Field Damp · Playable', warn: true, summary: '61°F Overcast · 0.14" rain overnight (raking recommended)' };
+        }
+        return { status: 'Game On · Field Dry', warn: false, summary: '64°F Clear · 0.00" rain in past 24h' };
+      }
+
+      function eyeBadge(num, label) {
+        return '<div class="eye-badge"><span>' + num + '</span>' + esc(label) + '</div>';
+      }
+
+      /* ============================================================
+         SHARED SUB-RENDERERS (Duties, BP, Notes, Organizer Strip)
+         ============================================================ */
+      function renderOrganizerBar() {
+        if (state.persona !== 'organizer') return '';
+        return (
+          '<div class="org-strip" data-eye-step="org">' +
+            eyeBadge(1, 'Organizer controls tucked out of public view') +
+            '<div><strong>Organizer view</strong> · ' + openDutiesCount() + ' open tasks · ' + totalPlayers() + ' players</div>' +
+            '<div class="org-strip-actions">' +
+              '<button type="button" class="btn btn-ghost btn-xs" data-action="toggle-rainout">' +
+                (state.rainoutCalled ? 'Restore Game' : 'Call Rainout') +
+              '</button>' +
+              '<button type="button" class="btn btn-ghost btn-xs" data-action="copy-invite">Copy Invite Link</button>' +
+            '</div>' +
+          '</div>'
+        );
+      }
+
+      function renderWeatherDrawer() {
+        var w = weatherHeadline();
+        var rain24 = PERSONAS[state.persona].rainWatch ? '0.14"' : '0.00"';
+        var esm = PERSONAS[state.persona].rainWatch ? '0.11" (Damp — bring a rake)' : '0.00" (Firm & dry)';
+        return (
+          '<div class="weather-detail-box">' +
+            '<div style="display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:6px;">' +
+              '<strong>Field Drainage Estimate (Bushrod Park)</strong>' +
+              '<span class="tag ' + (w.warn ? 'tag-warn' : 'tag-ok') + '">' + esc(w.status) + '</span>' +
+            '</div>' +
+            '<div class="muted">24-hour rainfall: <strong style="color:var(--ink)">' + rain24 + '</strong> · Effective surface moisture: <strong style="color:var(--ink)">' + esm + '</strong></div>' +
+            '<div class="muted" style="margin-top:4px;font-size:12px;">Hidden by default on dry days so it only demands attention when rain is a factor.</div>' +
+          '</div>'
+        );
+      }
+
+      function renderDutiesList() {
+        return state.duties.map(function (d) {
+          var isOpen = !d.owner;
+          return (
+            '<div class="va-list-row">' +
+              '<div>' +
+                '<div style="font-weight:600;">' + esc(d.label) + '</div>' +
+                '<div class="muted" style="font-size:12.5px;">' + (isOpen ? 'Still needed' : 'Covered by ' + esc(d.owner)) + '</div>' +
+              '</div>' +
+              (isOpen
+                ? '<button type="button" class="btn btn-ghost btn-xs" data-action="claim-duty" data-id="' + d.id + '">I\'ll bring it</button>'
+                : (d.mine
+                    ? '<button type="button" class="btn btn-subtle btn-xs" data-action="claim-duty" data-id="' + d.id + '">Release</button>'
+                    : '<span class="tag tag-ok">Covered</span>')) +
+            '</div>'
+          );
+        }).join('');
+      }
+
+      function renderBpCompact() {
+        var mine = myBpSlot();
+        var quick = mine
+          ? '<span class="tag tag-orange">Your slot: #' + mine.n + ' (Round ' + mine.group + ')</span>'
+          : '<button type="button" class="btn btn-forest btn-xs" data-action="quick-bp">Claim Next Open Slot</button>';
+
+        return (
+          '<div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:12px;">' +
+            '<div class="muted" style="font-size:13px;">12:30–1:30 PM machine pitch · 3 rounds of 5 hitters (' + filledBpCount() + '/15 filled)</div>' +
+            quick +
+          '</div>' +
+          '<div class="bp-mini-grid">' +
+            state.bpSlots.map(function (s) {
+              var cls = s.mine ? 'bp-chip mine' : (s.hitter ? 'bp-chip' : 'bp-chip open');
+              return (
+                '<div class="' + cls + '">' +
+                  '<span><strong class="tabular">#' + s.n + '</strong> ' + (s.hitter ? esc(s.hitter) : '<span class="muted">Open</span>') + '</span>' +
+                  (!s.hitter
+                    ? '<button type="button" class="btn btn-xs btn-ghost" data-action="toggle-bp" data-slot="' + s.n + '">Claim</button>'
+                    : (s.mine ? '<button type="button" class="btn btn-xs btn-subtle" data-action="toggle-bp" data-slot="' + s.n + '">Drop</button>' : '<span class="muted" style="font-size:11px;">R' + s.group + '</span>')) +
+                '</div>'
+              );
+            }).join('') +
+          '</div>'
+        );
+      }
+
+      function renderCommentsBlock() {
+        return (
+          '<div>' +
+            state.comments.map(function (c) {
+              return (
+                '<div class="comment-item">' +
+                  '<div style="display:flex;justify-content:space-between;gap:8px;margin-bottom:2px;">' +
+                    '<strong>' + esc(c.author) + '</strong>' +
+                    '<span class="muted" style="font-size:12px;">' + esc(c.time) + '</span>' +
+                  '</div>' +
+                  '<div>' + esc(c.text) + '</div>' +
+                '</div>'
+              );
+            }).join('') +
+            '<form data-action="post-comment" style="display:flex;gap:8px;margin-top:12px;">' +
+              '<input type="text" class="input" name="note" placeholder="Add a field update, carpool offer, or gear question..." required>' +
+              '<button type="submit" class="btn btn-ghost btn-sm">Post</button>' +
+            '</form>' +
+          '</div>'
+        );
+      }
+
+      /* ============================================================
+         VARIANT A: "THE SCORECARD"
+         ============================================================ */
+      function renderVariantA() {
+        var w = weatherHeadline();
+        var p = PERSONAS[state.persona];
+        var header =
+          '<header class="va-header">' +
+            '<div class="va-header-inner">' +
+              '<a href="#home" class="va-brand" data-nav-page="home">' +
+                '<span class="pbf-mark">PBF</span>' +
+                '<span>Pickup Baseball Foundation</span>' +
+              '</a>' +
+              '<nav class="va-nav" aria-label="Primary">' +
+                '<a href="#home" data-nav-page="home" class="' + (state.page === 'home' ? 'active' : '') + '">Schedule</a>' +
+                '<a href="#event" data-nav-page="event" class="' + (state.page === 'event' ? 'active' : '') + '">This Sunday</a>' +
+                '<a href="#clubhouse" data-action="noop">Clubhouse</a>' +
+                '<a href="#about" data-action="noop">About</a>' +
+                (p.signedIn
+                  ? '<span class="tag">' + esc(p.userName) + '</span>'
+                  : '<button type="button" class="btn btn-ghost btn-xs" data-action="noop">Log In</button>') +
+              '</nav>' +
+            '</div>' +
+          '</header>';
+
+        if (state.page === 'photos') return renderVariantB();
+
+        if (state.page === 'home') {
+          return header +
+            '<main class="va-main">' +
+              '<div data-eye-step="h1">' +
+                eyeBadge(1, 'Immediate value prop in 1 calm line') +
+                '<div class="va-kicker"><span class="pill-dot green"></span>Free · Oakland · Every Sunday at Noon</div>' +
+                '<h1 class="va-title">Sunday pickup baseball, open to every skill level.</h1>' +
+                '<p class="muted" style="margin:0;font-size:15.5px;max-width:56ch;">Show up to Bushrod Park, grab a spare glove if you need one, hit some BP, and play a friendly 9-inning game.</p>' +
+              '</div>' +
+
+              '<section class="va-next-ticket" data-eye-step="h2">' +
+                eyeBadge(2, 'Single obvious primary destination: This Sunday') +
+                '<div style="display:flex;justify-content:space-between;align-items:flex-start;gap:14px;flex-wrap:wrap;">' +
+                  '<div>' +
+                    '<div class="tag tag-ok" style="margin-bottom:8px;">Next Game · ' + esc(w.status) + '</div>' +
+                    '<h2 style="font-family:Georgia,serif;margin:0 0 6px;font-size:24px;color:var(--green);">Sunday, Nov 29 · 12:00 PM</h2>' +
+                    '<div class="muted" style="font-size:14.5px;">Bushrod Park, Field 1 · <strong style="color:var(--ink)" class="tabular">' + totalPlayers() + ' players going</strong> · ' + openDutiesCount() + ' gear items needed</div>' +
+                  '</div>' +
+                  '<button type="button" class="btn btn-primary" data-nav-page="event">View Game &amp; RSVP →</button>' +
+                '</div>' +
+              '</section>' +
+
+              '<section data-eye-step="h3">' +
+                eyeBadge(3, 'Compact 4-week list replaces 35-cell calendar grid') +
+                '<div style="display:flex;justify-content:space-between;align-items:baseline;margin-bottom:8px;">' +
+                  '<h3 style="font-size:13px;text-transform:uppercase;letter-spacing:0.06em;color:var(--muted);margin:0;">Upcoming Sundays</h3>' +
+                  '<button type="button" class="btn btn-xs btn-ghost" data-action="noop">Subscribe (.ics)</button>' +
+                '</div>' +
+                state.upcoming.map(function (g) {
+                  return (
+                    '<div class="va-list-row">' +
+                      '<div><strong>' + esc(g.date) + '</strong> <span class="muted">· ' + esc(g.field) + '</span></div>' +
+                      '<div style="display:flex;align-items:center;gap:12px;">' +
+                        '<span class="muted tabular" style="font-size:13px;">' + g.players + ' going</span>' +
+                        '<button type="button" class="btn btn-ghost btn-xs" data-nav-page="event">Open</button>' +
+                      '</div>' +
+                    '</div>'
+                  );
+                }).join('') +
+              '</section>' +
+
+              '<section style="margin-top:34px;padding-top:22px;border-top:1px solid #dfddd4;display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:24px;" data-eye-step="h4">' +
+                eyeBadge(4, 'Sunday routine + privacy folded cleanly at bottom') +
+                '<div>' +
+                  '<h3 style="font-size:14px;margin:0 0 8px;color:var(--green);">Sunday Rhythm</h3>' +
+                  '<div class="muted" style="font-size:13.5px;line-height:1.7;">12:00 Warmups &amp; catch<br>12:30 Machine-pitch BP<br>1:30 Pickup game<br>3:15 Extra reps &amp; infield rake</div>' +
+                '</div>' +
+                '<div>' +
+                  '<h3 style="font-size:14px;margin:0 0 8px;color:var(--green);">New Here?</h3>' +
+                  '<p class="muted" style="font-size:13.5px;margin:0 0 8px;">No account needed to RSVP. We only collect your name and optional email — never shared.</p>' +
+                  '<a href="#handbook" data-action="noop" style="font-size:13.5px;color:var(--orange);font-weight:600;">Read Field Handbook ↗</a>' +
+                '</div>' +
+              '</section>' +
+            '</main>';
+        }
+
+        // Event Detail — Variant A
+        var tabContent = '';
+        if (state.activeTabA === 'roster') {
+          tabContent =
+            '<div class="muted" style="font-size:13px;margin-bottom:10px;">' +
+              totalPlayers() + ' players' + (totalSpectators() ? ' and ' + totalSpectators() + ' spectators' : '') + ' confirmed.' +
+            '</div>' +
+            state.roster.map(function (r) {
+              return (
+                '<div class="va-list-row">' +
+                  '<div><strong>' + esc(r.name) + '</strong>' +
+                    (r.players > 1 ? ' <span class="tag">+' + (r.players - 1) + '</span>' : '') +
+                    (r.spectators ? ' <span class="muted" style="font-size:12px;">(' + r.spectators + ' watching)</span>' : '') +
+                  '</div>' +
+                  '<div class="muted" style="font-size:13px;">' + (r.gear ? esc(r.gear) : '—') + '</div>' +
+                '</div>'
+              );
+            }).join('');
+        } else if (state.activeTabA === 'duties') {
+          tabContent = renderDutiesList();
+        } else if (state.activeTabA === 'bp') {
+          tabContent = renderBpCompact();
+        } else {
+          tabContent = renderCommentsBlock();
+        }
+
+        var rsvpArea = state.rsvped
+          ? (
+            '<div class="va-confirmed-banner">' +
+              '<div>' +
+                '<strong style="color:var(--ok-ink);">You\'re on the lineup' + (state.guestName ? ', ' + esc(state.guestName) : '') + '.</strong>' +
+                '<div class="muted" style="font-size:13px;">' + state.players + ' player' + (state.players !== 1 ? 's' : '') + (state.spectators ? ', ' + state.spectators + ' spectator' : '') + ' · ' + (myBpSlot() ? 'BP Slot #' + myBpSlot().n : 'Not in BP order yet') + '</div>' +
+              '</div>' +
+              '<div style="display:flex;gap:8px;flex-wrap:wrap;">' +
+                (!myBpSlot() ? '<button type="button" class="btn btn-forest btn-sm" data-action="quick-bp">Add BP Slot</button>' : '') +
+                '<button type="button" class="btn btn-ghost btn-sm" data-action="cancel-rsvp">Can\'t Make It</button>' +
+              '</div>' +
+            '</div>'
+          )
+          : (
+            '<form data-action="submit-rsvp">' +
+              '<div class="va-rsvp-inline">' +
+                '<input type="text" class="input" name="name" value="' + esc(state.guestName) + '" placeholder="Your name (no account required)" required>' +
+                '<div class="stepper" aria-label="Players">' +
+                  '<button type="button" data-action="dec-players">−</button>' +
+                  '<span class="tabular">' + state.players + 'p</span>' +
+                  '<button type="button" data-action="inc-players">+</button>' +
+                '</div>' +
+                '<button type="submit" class="btn btn-primary">Count Me In</button>' +
+              '</div>' +
+              '<div class="muted" style="font-size:12.5px;margin-top:8px;">Free community game · Optional email &amp; gear tasks appear after you confirm.</div>' +
+            '</form>'
+          );
+
+        return header +
+          '<main class="va-main">' +
+            renderOrganizerBar() +
+            '<div data-eye-step="a1">' +
+              eyeBadge(1, 'Verdict + When + Where + Headcount in 1 glance') +
+              '<div class="va-kicker ' + (w.warn ? 'warn' : '') + '"><span class="pill-dot ' + (w.warn ? 'amber' : 'green') + '"></span>' + esc(w.status) + '</div>' +
+              '<h1 class="va-title">Sunday, Nov 29 · 12:00 PM</h1>' +
+              '<div class="va-facts">' +
+                '<span><strong>Bushrod Park, Field 1</strong> (<a href="#map" data-action="noop">Directions</a>)</span>' +
+                '<span class="tabular"><strong>' + totalPlayers() + ' players</strong> going</span>' +
+                '<span><button type="button" style="background:none;border:none;padding:0;text-decoration:underline;color:inherit;" data-action="toggle-weather">' + esc(w.summary.split('·')[0].trim()) + ' · Field details</button></span>' +
+              '</div>' +
+              (state.persona === 'visitor'
+                ? '<p class="va-welcome-note">All skill levels welcome · Free to play · Spare gloves and bats are always on the bench.</p>'
+                : '') +
+              (state.showWeatherDetail ? renderWeatherDrawer() : '') +
+            '</div>' +
+
+            '<section class="va-action-band" data-eye-step="a2">' +
+              eyeBadge(2, 'Single clear commitment — zero form bloat') +
+              rsvpArea +
+              '<div class="va-utility-links">' +
+                '<button type="button" data-action="toggle-cal">Add to calendar (.ics)</button>' +
+                '<button type="button" data-action="noop">Share game link</button>' +
+                (state.persona === 'visitor' ? '<a href="#login" data-action="noop">Have an account? Log in</a>' : '') +
+              '</div>' +
+              (state.showCalendarNote ? '<div class="muted" style="font-size:12.5px;margin-top:8px;">Live webcal:// feed keeps rainout updates synced automatically.</div>' : '') +
+            '</section>' +
+
+            '<section data-eye-step="a3">' +
+              eyeBadge(3, 'One tab open at a time — cuts visible density by ~75%') +
+              '<div class="va-tabs" role="tablist">' +
+                '<button type="button" class="va-tab ' + (state.activeTabA === 'roster' ? 'is-active' : '') + '" data-tab-a="roster">Roster (' + totalPlayers() + ')</button>' +
+                '<button type="button" class="va-tab ' + (state.activeTabA === 'duties' ? 'is-active' : '') + '" data-tab-a="duties">Gear &amp; Tasks (' + openDutiesCount() + ' open)</button>' +
+                '<button type="button" class="va-tab ' + (state.activeTabA === 'bp' ? 'is-active' : '') + '" data-tab-a="bp">Batting Practice (' + filledBpCount() + '/15)</button>' +
+                '<button type="button" class="va-tab ' + (state.activeTabA === 'notes' ? 'is-active' : '') + '" data-tab-a="notes">Field Notes (' + state.comments.length + ')</button>' +
+              '</div>' +
+              '<div class="va-tab-panel">' + tabContent + '</div>' +
+            '</section>' +
+          '</main>';
+      }
+
+      /* ============================================================
+         VARIANT B v2: "THE DUGOUT SPLIT (COMPACT + SUNLIGHT & WEATHER)"
+         ============================================================ */
+      function renderVariantB() {
+        var sky = SKY_SCENARIOS[state.sky] || SKY_SCENARIOS.clear;
+        var w = weatherHeadline();
+        var p = PERSONAS[state.persona];
+        var openDutyNames = state.duties.filter(function (d) { return !d.owner; }).map(function (d) { return d.label.replace('Post-Game ', ''); });
+        var header =
+          '<header class="vb-header">' +
+            '<div class="vb-header-inner">' +
+              '<a href="#home" data-nav-page="home" style="display:inline-flex;align-items:center;gap:9px;text-decoration:none;font-weight:800;font-size:15px;color:var(--green);">' +
+                '<span class="pbf-mark" style="width:26px;height:26px;font-size:11px;">PBF</span>' +
+                '<span>Pickup Baseball</span>' +
+              '</a>' +
+              '<nav class="vb-nav">' +
+                '<a href="#home" data-nav-page="home" class="' + (state.page === 'home' ? 'active' : '') + '">Schedule</a>' +
+                '<a href="#event" data-nav-page="event" class="' + (state.page === 'event' ? 'active' : '') + '">This Sunday</a>' +
+                '<a href="#clubhouse" data-action="noop">Clubhouse</a>' +
+                '<a href="#photos" data-nav-page="photos" class="' + (state.page === 'photos' ? 'active' : '') + '">Photos</a>' +
+                '<a href="#about" data-action="noop">About</a>' +
+              '</nav>' +
+              '<div>' +
+                (p.signedIn
+                  ? '<span class="tag">' + esc(p.userName) + '</span>'
+                  : '<button type="button" class="btn btn-forest btn-xs" data-action="noop">Log In</button>') +
+              '</div>' +
+            '</div>' +
+          '</header>';
+
+        var accessibleEvents = [
+          { id: 41, shortDate: 'Sun, Nov 22', dateLine: 'Sun, Nov 22 · 12:00 – 4:00 PM', title: 'Sunday Pickup Baseball at Bushrod (Recap)', isPast: true },
+          { id: 42, shortDate: 'Sun, Nov 29', dateLine: 'Sun, Nov 29 · 12:00 – 4:00 PM', title: 'Sunday Pickup Baseball at Bushrod', isPast: false },
+          { id: 43, shortDate: 'Sun, Dec 6', dateLine: 'Sun, Dec 6 · 12:00 – 4:00 PM', title: 'Sunday Pickup Baseball at Bushrod', isPast: false }
+        ];
+        var curEv = accessibleEvents[state.activeEventIdx] || accessibleEvents[1];
+        var prevEv = accessibleEvents[state.activeEventIdx - 1] || null;
+        var nextEv = accessibleEvents[state.activeEventIdx + 1] || null;
+        var heroPhotos = [
+          { caption: 'Bushrod Field 1 · Fall Classic (Album 1/4)', grad: 'linear-gradient(135deg, rgba(0,36,31,0.92), rgba(10,63,54,0.82), rgba(23,62,45,0.92))' },
+          { caption: 'Sunday BP Machine Pitch · Warmups (Album 2/4)', grad: 'linear-gradient(135deg, rgba(16,42,35,0.92), rgba(130,45,14,0.78), rgba(0,48,40,0.92))' },
+          { caption: 'Outfield Shag & Golden Hour Inning 9 (Album 3/4)', grad: 'linear-gradient(135deg, rgba(14,34,54,0.90), rgba(0,56,49,0.84), rgba(154,52,18,0.82))' },
+          { caption: 'Post-Game Infield Rake Crew (Album 4/4)', grad: 'linear-gradient(135deg, rgba(0,45,38,0.92), rgba(22,78,63,0.82), rgba(15,36,31,0.94))' }
+        ];
+        var curHeroPhoto = heroPhotos[state.heroPhotoIdx % heroPhotos.length];
+
+        var footerHtml =
+          '<footer class="vb-site-footer">' +
+            '<div class="vb-site-footer-inner">' +
+              '<div class="vb-footer-row">' +
+                '<div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">' +
+                  '<span class="btn btn-ghost btn-xs" style="cursor:default;">Theme: Bay Area Heritage (18 MLB themes) ▾</span>' +
+                  '<span class="btn btn-ghost btn-xs" style="cursor:default;">Light · Dark · System</span>' +
+                  '<span class="btn btn-ghost btn-xs" style="cursor:default;">English (15 langs) ▾</span>' +
+                '</div>' +
+                '<div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;">' +
+                  '<span class="tag tag-ok">Security Headers A+</span>' +
+                  '<span class="tag tag-ok">CodeQL: 0 Advisories</span>' +
+                  '<span class="tag">security.txt Valid</span>' +
+                '</div>' +
+              '</div>' +
+              '<div class="vb-footer-row">' +
+                '<span>Free &amp; open-source on GitHub · About Us · Player Waiver · Erase My Data</span>' +
+                '<span>© 2026 Pickup Baseball Foundation (Apache 2.0) · WCAG AA / Skip-Link / Keyboard Accessible</span>' +
+              '</div>' +
+            '</div>' +
+          '</footer>';
+
+        if (state.page === 'photos') {
+          var albums = ['all', 'Nov 22 Game', 'Fall Sandlot', 'BP Highlights', 'Bushrod Opening'];
+          var filteredPhotos = state.activeAlbum === 'all'
+            ? state.photos
+            : state.photos.filter(function (ph) { return ph.album === state.activeAlbum; });
+          var pStart = Math.min(state.photoPage, Math.max(0, filteredPhotos.length - 3));
+          var visiblePhotos = filteredPhotos.slice(pStart, pStart + 3);
+          var vStart = Math.min(state.videoPage, Math.max(0, state.videos.length - 2));
+          var visibleVideos = state.videos.slice(vStart, vStart + 2);
+
+          return header +
+            '<main class="vb-shell">' +
+              '<div>' +
+                '<div style="margin-bottom:18px;">' +
+                  '<h1 class="vb-title" style="margin:0 0 4px;">Community Photo &amp; Video Gallery</h1>' +
+                  '<div class="muted" style="font-size:12.5px;">Chronological game moments from Bushrod Park · Click any photo for fullscreen lightbox.</div>' +
+                '</div>' +
+
+                '<section style="margin-bottom:22px;" data-eye-step="gp1">' +
+                  eyeBadge(1, 'Photo Carousel with album bookmarks & clean header paddles') +
+                  '<div class="vb-section-head">' +
+                    '<div style="display:flex;align-items:center;gap:8px;"><h2>Photos Reel</h2><span class="tag tag-ok">' + filteredPhotos.length + ' photos</span></div>' +
+                    '<div style="display:flex;align-items:center;gap:6px;">' +
+                      '<span class="muted" style="font-size:11px;">Earlier ↔ Recent</span>' +
+                      '<button type="button" class="btn btn-ghost btn-xs" data-action="photos-prev" aria-label="Earlier photos">‹</button>' +
+                      '<button type="button" class="btn btn-ghost btn-xs" data-action="photos-next" aria-label="Later photos">›</button>' +
+                    '</div>' +
+                  '</div>' +
+                  '<div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px;">' +
+                    albums.map(function (al) {
+                      var act = state.activeAlbum === al;
+                      return '<button type="button" class="btn ' + (act ? 'btn-forest' : 'btn-subtle') + ' btn-xs" data-action="select-album" data-album="' + esc(al) + '">' + (al === 'all' ? 'All Albums' : esc(al)) + '</button>';
+                    }).join('') +
+                  '</div>' +
+                  '<div class="vb-carousel-track">' +
+                    visiblePhotos.map(function (ph) {
+                      return (
+                        '<article class="vb-media-card">' +
+                          '<div class="vb-media-thumb" style="background:' + ph.grad + ';">' +
+                            '<div><span class="tag" style="background:rgba(0,0,0,0.45);color:#fff;">' + esc(ph.album) + '</span></div>' +
+                            '<div style="font-size:10px;opacity:0.85;">Click to expand</div>' +
+                          '</div>' +
+                          '<div style="padding:9px 11px;">' +
+                            '<div style="font-weight:800;font-size:12.5px;">' + esc(ph.title) + '</div>' +
+                            '<div class="muted" style="font-size:11px;margin-top:2px;">' + esc(ph.meta) + '</div>' +
+                          '</div>' +
+                        '</article>'
+                      );
+                    }).join('') +
+                  '</div>' +
+                '</section>' +
+
+                '<section class="vb-section" data-eye-step="gp2">' +
+                  eyeBadge(2, 'Video Highlights Carousel supporting YouTube, Drive HD & MP4') +
+                  '<div class="vb-section-head">' +
+                    '<div style="display:flex;align-items:center;gap:8px;"><h2>Video Highlights Reel</h2><span class="tag tag-orange">' + state.videos.length + ' videos</span></div>' +
+                    '<div style="display:flex;align-items:center;gap:6px;">' +
+                      '<span class="muted" style="font-size:11px;">YouTube · Drive · MP4</span>' +
+                      '<button type="button" class="btn btn-ghost btn-xs" data-action="videos-prev" aria-label="Earlier videos">‹</button>' +
+                      '<button type="button" class="btn btn-ghost btn-xs" data-action="videos-next" aria-label="Later videos">›</button>' +
+                    '</div>' +
+                  '</div>' +
+                  '<div class="vb-video-track">' +
+                    visibleVideos.map(function (v) {
+                      return (
+                        '<article class="vb-media-card">' +
+                          '<div class="vb-video-thumb" style="background:' + v.grad + ';">' +
+                            '<div style="display:flex;justify-content:space-between;width:100%;">' +
+                              '<span class="tag" style="background:rgba(0,0,0,0.5);color:#fff;">' + esc(v.src) + '</span>' +
+                              '<span class="tag" style="background:rgba(0,0,0,0.5);color:#fde68a;">' + esc(v.dur) + '</span>' +
+                            '</div>' +
+                            '<button type="button" class="vb-play-btn" data-action="noop" aria-label="Play video">▶</button>' +
+                            '<div style="font-size:10px;opacity:0.85;">Click to play inline</div>' +
+                          '</div>' +
+                          '<div style="padding:10px 12px;">' +
+                            '<div style="font-weight:800;font-size:12.5px;">' + esc(v.title) + '</div>' +
+                            '<div class="muted" style="font-size:11px;margin-top:2px;">' + esc(v.meta) + '</div>' +
+                          '</div>' +
+                        '</article>'
+                      );
+                    }).join('') +
+                  '</div>' +
+                '</section>' +
+              '</div>' +
+
+              '<aside class="vb-rail" data-eye-step="gp-rail">' +
+                eyeBadge('→', 'Sticky Upload Card mirrors Event & Home action rail') +
+                '<form class="vb-rail-box" data-action="submit-media">' +
+                  '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">' +
+                    '<strong style="font-size:16px;color:var(--green);">Upload to Gallery</strong>' +
+                    '<span class="tag tag-ok"><span class="pill-dot green"></span>Live Publish</span>' +
+                  '</div>' +
+                  '<div style="display:grid;grid-template-columns:1fr 1fr;gap:4px;background:#f3f5f4;padding:3px;border-radius:8px;margin-bottom:11px;">' +
+                    '<button type="button" class="btn btn-xs ' + (state.uploadMode === 'upload' ? 'btn-ghost' : '') + '" data-action="set-upload-mode" data-mode="upload">Upload Files</button>' +
+                    '<button type="button" class="btn btn-xs ' + (state.uploadMode === 'link' ? 'btn-ghost' : '') + '" data-action="set-upload-mode" data-mode="link">YouTube / Drive</button>' +
+                  '</div>' +
+                  (state.uploadMode === 'upload'
+                    ? (
+                      '<div class="vb-dropzone" style="margin-bottom:11px;">' +
+                        '<div style="font-weight:800;font-size:13px;color:var(--green);margin-bottom:3px;">Drop photos or clips here</div>' +
+                        '<div class="muted" style="font-size:11px;margin-bottom:8px;">JPG, PNG, WebP, MP4 · ≤50MB/file (use Link tab for 1GB+ videos)</div>' +
+                        '<button type="button" class="btn btn-ghost btn-xs" data-action="noop">Choose from Phone / Computer</button>' +
+                      '</div>'
+                    )
+                    : (
+                      '<div style="margin-bottom:11px;">' +
+                        '<label style="display:block;font-size:10px;font-weight:800;letter-spacing:0.06em;color:#5a7069;margin-bottom:4px;">MEDIA LINK (YOUTUBE, DRIVE, MP4 OR PHOTO)</label>' +
+                        '<input type="url" class="input" name="url" placeholder="https://youtube.com/watch?v=... or drive.google.com/..." style="padding:8px 10px;font-size:12.5px;">' +
+                      '</div>'
+                    )) +
+                  '<div style="margin-bottom:10px;">' +
+                    '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px;">' +
+                      '<span style="font-size:10px;font-weight:800;letter-spacing:0.06em;color:#5a7069;">DATE TAKEN</span>' +
+                      '<span style="font-size:10.5px;font-weight:700;color:var(--orange);">' +
+                        '<button type="button" data-action="set-upload-date" data-date="2026-11-29" style="background:none;border:none;padding:0;color:inherit;font-weight:700;">Today</button> · ' +
+                        '<button type="button" data-action="set-upload-date" data-date="2026-11-22" style="background:none;border:none;padding:0;color:inherit;font-weight:700;">Last Sun</button>' +
+                      '</span>' +
+                    '</div>' +
+                    '<input type="date" class="input" name="date" value="' + esc(state.uploadDate) + '" style="padding:7px 10px;font-size:12.5px;">' +
+                  '</div>' +
+                  '<div style="margin-bottom:10px;">' +
+                    '<label style="display:block;font-size:10px;font-weight:800;letter-spacing:0.06em;color:#5a7069;margin-bottom:4px;">PHOTO ALBUM</label>' +
+                    '<select class="input" name="album" style="padding:7px 10px;font-size:12.5px;">' +
+                      '<option value="Nov 22 Game">Nov 22 Game</option>' +
+                      '<option value="Fall Sandlot">Fall Sandlot</option>' +
+                      '<option value="BP Highlights">BP Highlights</option>' +
+                      '<option value="Bushrod Opening">Bushrod Opening</option>' +
+                    '</select>' +
+                  '</div>' +
+                  '<details style="margin-bottom:11px;background:#f7f9f8;border:1px solid #e3e8e5;border-radius:7px;padding:7px 10px;font-size:12px;">' +
+                    '<summary style="cursor:pointer;font-weight:600;color:var(--muted);">Title, photo credit &amp; caption (optional)</summary>' +
+                    '<input type="text" class="input" name="title" placeholder="e.g. Diving Catch in Center" style="margin-top:8px;padding:6px 9px;font-size:12px;">' +
+                    '<input type="text" class="input" name="credit" placeholder="Your name / photo credit" style="margin-top:6px;padding:6px 9px;font-size:12px;">' +
+                  '</details>' +
+                  '<button type="submit" class="btn btn-primary" style="width:100%;">Publish to Community Gallery</button>' +
+                  '<div class="muted" style="font-size:11px;margin-top:8px;line-height:1.4;">Your media stays yours. Displayed only in this public gallery; remove anytime.</div>' +
+                '</form>' +
+              '</aside>' +
+            '</main>' + footerHtml;
+        }
+
+        if (state.page === 'home') {
+          var novSundays = [
+            { dt: 'Nov 1', dot: '#94a39d', meta: '16 played', sub: 'Recap', status: 'Past Game Recap', detail: '16 players · 2 spectators · Full 9 innings at Bushrod Park Field 1.', isUpcoming: false },
+            { dt: 'Nov 8', dot: '#dc2626', meta: 'Rained out', sub: '4.1" storm', status: 'Rained Out', detail: 'Canceled due to 4.10" mid-week soak & standing puddles around 2B.', rainout: true, isUpcoming: false },
+            { dt: 'Nov 15', dot: '#94a39d', meta: '19 played', sub: 'Recap', status: 'Past Game Recap', detail: '19 players · 15/15 BP slots filled · Dry & clear.', isUpcoming: false },
+            { dt: 'Nov 22', dot: '#94a39d', meta: '18 played', sub: 'Recap', status: 'Past Game Recap', detail: '18 players · Walk-off double · 14 photos added to Gallery.', isUpcoming: false },
+            { dt: 'Nov 29 ★', dot: sky.soggy ? '#dc2626' : '#16a34a', meta: totalPlayers() + ' going', sub: sky.tempHeadline.split(' ')[0] + ' · ' + sky.fieldHeadline.split(' ')[0], status: sky.badgeText, detail: totalPlayers() + ' players · ' + (state.duties.length - openDutiesCount()) + '/' + state.duties.length + ' gear tasks · ' + sky.tempHeadline + ' · ' + sky.fieldHeadline + ' · Sunset ' + sky.sunset, isUpcoming: true }
+          ];
+          var selSun = novSundays[state.selectedSundayIdx] || novSundays[4];
+          return header +
+            '<section class="vb-photo-hero" style="background:' + curHeroPhoto.grad + ';" data-eye-step="bh1">' +
+              eyeBadge(1, 'Compact Shared Photo Album hero banner preserves API.initHeroBannerSlideshow') +
+              '<div class="vb-photo-hero-inner">' +
+                '<div class="vb-hero-top">' +
+                  '<span class="tag" style="background:rgba(255,255,255,0.14);color:#e6f4ef;"><span class="pill-dot" style="background:#4ade80;"></span>Free · Oakland · Bushrod Park Field 1 · Every Sunday at Noon</span>' +
+                  '<button type="button" class="vb-hero-btn-ghost" data-action="next-hero-photo">📷 ' + esc(curHeroPhoto.caption) + ' · Next Photo ›</button>' +
+                '</div>' +
+                '<h1 style="margin:0 0 6px;font-size:clamp(22px,3vw,30px);font-weight:800;letter-spacing:-0.02em;line-height:1.15;">Free Pickup Baseball Every Sunday at Noon</h1>' +
+                '<p style="margin:0 0 14px;font-size:13.5px;color:#d7ebe4;max-width:68ch;">Accessible, friendly community baseball for every skill level. Check headcount, coordinate gear, volunteer for tasks, and play ball.</p>' +
+                '<div style="display:flex;gap:8px;flex-wrap:wrap;">' +
+                  '<button type="button" class="btn btn-primary btn-sm" data-nav-page="event">Join Us This Sunday →</button>' +
+                  '<a href="#handbook" data-action="noop" class="vb-hero-btn-ghost">Handbook &amp; Field Rules ↗</a>' +
+                  '<a href="#mailing" data-action="noop" class="vb-hero-btn-ghost">Join Mailing List ↗</a>' +
+                  '<a href="#clubhouse" data-action="noop" class="vb-hero-btn-ghost">Open Clubhouse →</a>' +
+                '</div>' +
+              '</div>' +
+            '</section>' +
+            '<main class="vb-shell">' +
+              '<div>' +
+
+                '<section class="vb-cal-card" data-eye-step="bh2">' +
+                  eyeBadge(2, 'Full live Game Calendar parity: Sync, Archive, .ics, Month Nav, Drawer & Legend') +
+                  '<div class="vb-cal-head">' +
+                    '<div style="display:flex;align-items:center;gap:8px;">' +
+                      '<strong style="font-size:15px;">Game Calendar</strong>' +
+                      '<span class="tag tag-ok" style="font-size:11px;"><span class="pill-dot green"></span>Synced ↻</span>' +
+                    '</div>' +
+                    '<div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">' +
+                      '<button type="button" class="btn btn-ghost btn-xs" data-action="noop">Past Archive →</button>' +
+                      '<button type="button" class="btn btn-ghost btn-xs" data-action="toggle-cal">Subscribe (.ics)</button>' +
+                      '<span class="btn btn-ghost btn-xs" style="cursor:default;">‹ Nov 2026 ›</span>' +
+                    '</div>' +
+                  '</div>' +
+                  (state.showCalendarNote ? '<div class="muted" style="font-size:11.5px;margin-bottom:8px;">Subscribe via webcal:// or Google Calendar to get live cloud schedule &amp; rainout updates.</div>' : '') +
+                  '<div class="vb-sun-track">' +
+                    novSundays.map(function (s, idx) {
+                      var cls = 'vb-sun-cell' + (idx === state.selectedSundayIdx ? ' active' : '') + (s.rainout ? ' rainout' : '');
+                      return (
+                        '<button type="button" class="' + cls + '" data-action="select-sunday" data-idx="' + idx + '">' +
+                          '<div style="display:flex;justify-content:space-between;align-items:center;width:100%;font-size:11px;font-weight:800;color:' + (s.isUpcoming ? 'var(--green)' : 'var(--ink)') + ';">' +
+                            '<span>' + esc(s.dt) + '</span>' +
+                            '<span class="pill-dot" style="background:' + s.dot + ';width:6px;height:6px;"></span>' +
+                          '</div>' +
+                          '<div style="font-size:11.5px;font-weight:800;color:' + (s.isUpcoming ? 'var(--orange)' : 'var(--ink)') + ';">' + esc(s.meta) + '</div>' +
+                          '<div class="muted" style="font-size:10.5px;">' + esc(s.sub) + '</div>' +
+                        '</button>'
+                      );
+                    }).join('') +
+                  '</div>' +
+                  '<div class="vb-cal-drawer">' +
+                    '<div>' +
+                      '<div style="font-weight:800;font-size:13px;">Sun, ' + esc(selSun.dt.replace(' ★', '')) + ' · 12:00 PM — Bushrod Park Field 1</div>' +
+                      '<div class="muted" style="font-size:11.5px;margin-top:2px;">' + esc(selSun.detail) + '</div>' +
+                    '</div>' +
+                    '<div style="display:flex;gap:6px;flex-wrap:wrap;">' +
+                      (selSun.isUpcoming ? '<button type="button" class="btn btn-ghost btn-xs" data-nav-page="event">BP Sheet</button>' : '') +
+                      '<button type="button" class="btn ' + (selSun.isUpcoming ? 'btn-primary' : 'btn-ghost') + ' btn-xs" data-nav-page="event">' + (selSun.isUpcoming ? 'Open &amp; RSVP →' : 'View Recap →') + '</button>' +
+                    '</div>' +
+                  '</div>' +
+                  '<div class="vb-cal-legend">' +
+                    '<span><span class="pill-dot" style="background:#16a34a;"></span> Confirmed (12 PM)</span>' +
+                    '<span><span class="pill-dot" style="background:#2563eb;"></span> Prospective (TBA)</span>' +
+                    '<span><span class="pill-dot" style="background:#dc2626;"></span> Rainout</span>' +
+                    '<span><span class="pill-dot" style="background:#003831;"></span> Today</span>' +
+                    '<span><span class="pill-dot" style="background:#c2410c;"></span> You\'re Attending</span>' +
+                  '</div>' +
+                '</section>' +
+
+                '<section data-eye-step="bh3">' +
+                  eyeBadge(3, 'Highlights & RSS Feed compacted into crisp hairline rows') +
+                  '<div class="vb-section-head">' +
+                    '<div><h2>Highlights &amp; Community Updates</h2><div class="muted" style="font-size:12px;">Game recaps, video highlights, photo albums, and field announcements.</div></div>' +
+                    '<a href="#rss" data-action="noop" class="btn btn-ghost btn-xs" style="color:var(--green);">RSS Feed</a>' +
+                  '</div>' +
+                  '<div class="vb-feed-list">' +
+                    '<div class="vb-feed-row"><div><div style="display:flex;align-items:center;gap:7px;flex-wrap:wrap;"><span class="tag tag-ok">Recap</span><strong style="font-size:13px;">18 Players, 9 Innings &amp; Walk-Off Double at Bushrod</strong></div><div class="muted" style="font-size:12px;margin-top:2px;">14 new photos in the gallery · Full 1-hour BP session before first pitch.</div></div><span class="muted" style="font-size:11.5px;white-space:nowrap;">Nov 22</span></div>' +
+                    '<div class="vb-feed-row"><div><div style="display:flex;align-items:center;gap:7px;flex-wrap:wrap;"><span class="tag tag-warn">Field Note</span><strong style="font-size:13px;">Pitching Machine Tuned + Spare Catcher Mitt Added</strong></div><div class="muted" style="font-size:12px;margin-top:2px;">Updated infield care checklist and added two lefty gloves to the shared bag.</div></div><span class="muted" style="font-size:11.5px;white-space:nowrap;">Nov 16</span></div>' +
+                    '<div class="vb-feed-row"><div><div style="display:flex;align-items:center;gap:7px;flex-wrap:wrap;"><span class="tag" style="background:#eff6ff;color:#1d4ed8;">Video</span><strong style="font-size:13px;">Autumn Sandlot Highlights Reel (3:12)</strong></div><div class="muted" style="font-size:12px;margin-top:2px;">Outfield assists, diving stops, and batting practice swings from October.</div></div><span class="muted" style="font-size:11.5px;white-space:nowrap;">Nov 10</span></div>' +
+                  '</div>' +
+                '</section>' +
+
+                '<section data-eye-step="bh4">' +
+                  eyeBadge(4, 'All 4 Sunday Routine blocks + all 5 How It Works points preserved cleanly') +
+                  '<div class="vb-section-head"><h2>Sunday Afternoon Routine (12:00 – 4:00 PM)</h2><span class="muted" style="font-size:12px;">Bushrod Park Field 1 · All skill levels</span></div>' +
+                  '<div class="vb-routine-grid">' +
+                    '<div class="vb-routine-cell"><div style="font-size:10.5px;font-weight:800;color:var(--orange);">12:00 – 12:30</div><div style="font-weight:800;font-size:12.5px;margin:2px 0;">Warmups &amp; Catch</div><div class="muted" style="font-size:11px;">Stretch, loosen arms &amp; set bases.</div></div>' +
+                    '<div class="vb-routine-cell"><div style="font-size:10.5px;font-weight:800;color:var(--orange);">12:30 – 1:30</div><div style="font-weight:800;font-size:12.5px;margin:2px 0;">Batting Practice</div><div class="muted" style="font-size:11px;">1 hr machine pitch while outfield shags. <a href="#event" data-nav-page="event" style="color:var(--orange);font-weight:700;">BP Sheet →</a></div></div>' +
+                    '<div class="vb-routine-cell"><div style="font-size:10.5px;font-weight:800;color:var(--orange);">1:30 – 3:15</div><div style="font-weight:800;font-size:12.5px;margin:2px 0;">Pickup Game</div><div class="muted" style="font-size:11px;">Balanced teams &amp; continuous batting order.</div></div>' +
+                    '<div class="vb-routine-cell"><div style="font-size:10.5px;font-weight:800;color:var(--orange);">3:15 – 4:00</div><div style="font-weight:800;font-size:12.5px;margin:2px 0;">Drills &amp; Field Care</div><div class="muted" style="font-size:11px;">Extra reps, then drag &amp; rake infield dirt.</div></div>' +
+                  '</div>' +
+
+                  '<div class="vb-section-head"><h2>How Our Pickup Baseball Site Works</h2></div>' +
+                  '<div class="vb-how-grid">' +
+                    '<div><strong style="font-size:12.5px;color:var(--green);">1. RSVP Anytime</strong><div class="muted" style="font-size:11.5px;">Sign up in seconds as a guest or member so we can balance teams and pick the right field.</div></div>' +
+                    '<div><strong style="font-size:12.5px;color:var(--green);">2. Coordinate Gear &amp; Tasks</strong><div class="muted" style="font-size:11.5px;">Claim bases, balls, catcher\'s gear, or first aid and note spare gear you can share.</div></div>' +
+                    '<div><strong style="font-size:12.5px;color:var(--green);">3. Email Reminders</strong><div class="muted" style="font-size:11.5px;">Instant confirmation upon RSVP plus a day-before reminder with field details and rosters.</div></div>' +
+                    '<div><strong style="font-size:12.5px;color:var(--green);">4. Game Discussion</strong><div class="muted" style="font-size:11.5px;">Coordinate carpools, pre-game weather, field conditions, and post-game shoutouts.</div></div>' +
+                  '</div>' +
+                  '<div class="vb-club-banner">' +
+                    '<div style="flex:1;min-width:220px;"><strong style="font-size:12.5px;color:var(--green);">5. Hang Out in the Clubhouse</strong><div style="font-size:11.5px;color:#39554e;">Set a BP walk-up song, hop on voice calls, share GIF &amp; video links, enable opt-in push alerts, and leave anytime with your content.</div></div>' +
+                    '<button type="button" class="btn btn-forest btn-xs" data-action="noop">Open Clubhouse →</button>' +
+                  '</div>' +
+                '</section>' +
+              '</div>' +
+
+              '<aside class="vb-rail" data-eye-step="bh-rail">' +
+                eyeBadge('→', 'Sticky rail: This Sunday live telemetry + Sign-In + Full Privacy Promise') +
+                '<div class="vb-rail-box" style="margin-bottom:12px;">' +
+                  '<div class="tag ' + (sky.soggy ? 'tag-warn' : (sky.warn ? 'tag-warn' : 'tag-ok')) + '" style="margin-bottom:8px;' + (sky.soggy ? 'background:#fef2f2;color:#b91c1c;' : '') + '"><span class="pill-dot ' + (sky.warn ? 'amber' : 'green') + '" style="' + (sky.soggy ? 'background:#dc2626;' : '') + '"></span>This Sunday · ' + esc(sky.badgeText) + '</div>' +
+                  '<div style="font-weight:800;font-size:19px;line-height:1.15;">Sun, Nov 29 · 12:00 PM</div>' +
+                  '<div class="muted" style="font-size:12px;margin-bottom:10px;">Bushrod Park, Field 1 · Oakland</div>' +
+                  '<div style="background:#f7f9f8;border:1px solid #e2e8e5;border-radius:8px;padding:9px 11px;margin-bottom:10px;font-size:12px;line-height:1.45;">' +
+                    '<div style="font-weight:700;color:var(--ink);">' + esc(sky.tempHeadline) + ' · ' + esc(sky.windSub) + '</div>' +
+                    '<div style="font-weight:700;color:' + (sky.soggy ? '#b91c1c' : (sky.fieldWarn ? 'var(--warn-ink)' : 'var(--ok-ink)')) + ';">Surface Water: ' + esc(sky.fieldHeadline) + ' (' + esc(sky.fiveDayTotal.split('·')[0].trim()) + ')</div>' +
+                    '<div style="font-weight:700;color:var(--orange);">Sky: ' + esc(sky.sunHeadline) + ' · Sunset ' + esc(sky.sunset) + '</div>' +
+                  '</div>' +
+                  '<div class="muted" style="font-size:11.5px;font-weight:600;margin-bottom:10px;">' + totalPlayers() + ' players going · ' + filledBpCount() + '/15 BP · ' + openDutiesCount() + ' gear tasks needed</div>' +
+                  '<button type="button" class="btn btn-primary" style="width:100%;margin-bottom:8px;" data-nav-page="event">Join Us This Sunday →</button>' +
+                  '<div style="display:flex;gap:8px;">' +
+                    '<button type="button" class="btn btn-ghost btn-xs" style="flex:1;" data-nav-page="event">BP Lineup</button>' +
+                    '<button type="button" class="btn btn-ghost btn-xs" style="flex:1;" data-action="noop">Directions ↗</button>' +
+                  '</div>' +
+                '</div>' +
+
+                (!p.signedIn ? (
+                  '<div class="vb-rail-box" style="margin-bottom:12px;padding:12px 14px;">' +
+                    '<div style="font-weight:800;font-size:13.5px;margin-bottom:4px;">Regular Player?</div>' +
+                    '<div class="muted" style="font-size:12px;margin-bottom:9px;">Sign in with a one-time email code to auto-fill RSVPs, manage tasks, and join the Clubhouse.</div>' +
+                    '<button type="button" class="btn btn-forest btn-sm" style="width:100%;" data-action="noop">Player Log In / Sign In</button>' +
+                  '</div>'
+                ) : '') +
+
+                '<div class="vb-rail-box" style="padding:13px 14px;">' +
+                  '<div style="display:flex;justify-content:space-between;align-items:center;">' +
+                    '<strong style="font-size:13px;color:var(--green);">Our Privacy Promise</strong>' +
+                    '<span class="muted" style="font-size:10.5px;font-weight:600;">Plain language</span>' +
+                  '</div>' +
+                  '<ul class="vb-priv-list">' +
+                    '<li>We collect only your <strong>name</strong> and <strong>email address</strong>.</li>' +
+                    '<li>We <strong>never share</strong> your email address with anyone.</li>' +
+                    '<li>Only <strong>One Person</strong> sends mailing-list messages (David).</li>' +
+                    '<li>Handwritten waiver signatures stay on file and are never shared.</li>' +
+                    '<li>Player accounts only email sign-in codes &amp; game confirmations/reminders.</li>' +
+                  '</ul>' +
+                  '<div style="border-top:1px solid #eef1ef;padding-top:7px;font-size:11px;">' +
+                    '<a href="mailto:pickupbaseballfoundation@gmail.com" style="color:var(--orange);font-weight:700;text-decoration:none;">pickupbaseballfoundation@gmail.com</a> · <a href="#erase" data-action="noop" style="color:var(--orange);font-weight:700;text-decoration:none;">Erase visitor data →</a>' +
+                  '</div>' +
+                '</div>' +
+              '</aside>' +
+            '</main>' + footerHtml;
+        }
+
+        // Event Detail — Variant B v3 (Always-visible 5d Rain, Surface Water ESM, Hourly Rain + Sunlight, "Join Us This Sunday" + Inline Tasks)
+        var nextOpenBp = state.bpSlots.find(function (s) { return !s.hitter; });
+        var visibleTasks = state.duties.filter(function (d) { return !d.owner || d.mine; })
+          .concat(state.duties.filter(function (d) { return d.owner && !d.mine; }).slice(0, 2));
+
+        function renderInlineTaskPicker(isConfirmed) {
+          return (
+            '<div style="margin-top:10px;padding-top:10px;border-top:1px solid var(--line);">' +
+              '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:5px;">' +
+                '<span style="font-size:10px;font-weight:800;letter-spacing:0.07em;color:#5a7069;">VOLUNTEER TASKS</span>' +
+                '<span style="font-size:10.5px;font-weight:700;color:' + (openDutiesCount() ? 'var(--warn-ink)' : 'var(--ok-ink)') + ';">' +
+                  openDutiesCount() + ' needed · ' + (state.duties.length - openDutiesCount()) + ' covered' +
+                '</span>' +
+              '</div>' +
+              '<div class="vb-task-list">' +
+                visibleTasks.map(function (d) {
+                  var isOpen = !d.owner;
+                  var isSelected = isConfirmed ? d.mine : (state.pendingTasks.indexOf(d.id) !== -1 && isOpen);
+                  var isCoveredOther = !isOpen && !d.mine;
+                  var cls = isSelected ? 'vb-task-item selected' : (isCoveredOther ? 'vb-task-item covered' : 'vb-task-item');
+                  var actionAttr = isCoveredOther ? '' : (isConfirmed ? 'data-action="claim-duty" data-id="' + d.id + '"' : 'data-action="toggle-pending-task" data-id="' + d.id + '"');
+                  var statusTxt = isSelected ? (isConfirmed ? 'You' : 'Selected') : (isOpen ? 'Needed' : d.owner);
+                  var statusCol = isSelected ? 'var(--orange)' : (isOpen ? 'var(--warn-ink)' : '#789089');
+                  return (
+                    '<button type="button" class="' + cls + '" ' + actionAttr + (isCoveredOther ? ' disabled' : '') + '>' +
+                      '<span style="display:inline-flex;align-items:center;gap:7px;">' +
+                        '<span class="vb-task-cb">' + ((isSelected || isCoveredOther) ? '✓' : '') + '</span>' +
+                        '<span style="font-weight:' + (isCoveredOther ? '500' : '600') + ';">' + esc(d.label) + '</span>' +
+                      '</span>' +
+                      '<span style="font-size:10.5px;font-weight:700;color:' + statusCol + ';">' + esc(statusTxt) + '</span>' +
+                    '</button>'
+                  );
+                }).join('') +
+              '</div>' +
+            '</div>'
+          );
+        }
+
+        var pendingCount = state.pendingTasks.filter(function (id) {
+          var found = state.duties.find(function (d) { return d.id === id; });
+          return found && !found.owner;
+        }).length;
+
+        var railContent = state.rsvped
+          ? (
+            '<div class="vb-rail-box">' +
+              '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">' +
+                '<span class="tag tag-ok">You\'re Playing ✓</span>' +
+                '<button type="button" class="btn btn-xs btn-ghost" data-action="cancel-rsvp">Edit / Cancel</button>' +
+              '</div>' +
+              '<div style="font-weight:800;font-size:15px;">' + esc(state.guestName || 'Your Group') + ' · ' + state.players + ' player' + (state.players !== 1 ? 's' : '') + '</div>' +
+              '<div class="muted" style="font-size:12px;margin-top:2px;">Rainout &amp; field alerts active.</div>' +
+              renderInlineTaskPicker(true) +
+              (!myBpSlot() && nextOpenBp
+                ? '<button type="button" class="btn btn-forest btn-sm" style="width:100%;" data-action="quick-bp">Claim BP Slot #' + nextOpenBp.n + ' (Round ' + nextOpenBp.group + ')</button>'
+                : (myBpSlot() ? '<div class="tag tag-orange" style="justify-content:center;padding:6px;width:100%;">BP Slot #' + myBpSlot().n + ' Reserved (R' + myBpSlot().group + ')</div>' : '')) +
+            '</div>'
+          )
+          : (
+            '<form class="vb-rail-box" data-action="submit-rsvp">' +
+              '<div style="font-weight:800;font-size:16.5px;color:var(--green);margin-bottom:2px;">Join Us This Sunday</div>' +
+              '<div class="muted" style="font-size:12px;margin-bottom:10px;">Free · All skill levels · Spare gloves available.</div>' +
+              '<input type="text" class="input" name="name" value="' + esc(state.guestName) + '" placeholder="Your name (no account required)" required style="margin-bottom:9px;padding:8px 11px;font-size:13px;">' +
+              '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">' +
+                '<span style="font-size:12.5px;font-weight:600;">Players</span>' +
+                '<div class="stepper"><button type="button" data-action="dec-players">−</button><span>' + state.players + '</span><button type="button" data-action="inc-players">+</button></div>' +
+              '</div>' +
+              '<div style="display:flex;justify-content:space-between;align-items:center;">' +
+                '<span style="font-size:12.5px;font-weight:600;">Spectators</span>' +
+                '<div class="stepper"><button type="button" data-action="dec-spec">−</button><span>' + state.spectators + '</span><button type="button" data-action="inc-spec">+</button></div>' +
+              '</div>' +
+              renderInlineTaskPicker(false) +
+              '<button type="submit" class="btn btn-primary" style="width:100%;">I\'m Playing' + (pendingCount ? ' (' + pendingCount + ' task' + (pendingCount > 1 ? 's' : '') + ' selected)' : '') + '</button>' +
+            '</form>'
+          );
+
+        var roundMeta = [
+          { num: 1, label: 'R1 · 12:30', cls: 'vb-bp-r1' },
+          { num: 2, label: 'R2 · 12:50', cls: 'vb-bp-r2' },
+          { num: 3, label: 'R3 · 1:10', cls: 'vb-bp-r3' }
+        ];
+
+        return header +
+          '<div class="vb-event-subbar">' +
+            '<div class="vb-event-subbar-inner">' +
+              '<a href="#home" data-nav-page="home" style="font-size:12.5px;font-weight:700;color:var(--green);text-decoration:none;">← All Games</a>' +
+              '<div style="display:flex;gap:8px;align-items:center;">' +
+                (prevEv
+                  ? '<button type="button" class="btn btn-ghost btn-xs" data-action="prev-event">‹ Prev: ' + esc(prevEv.shortDate) + '</button>'
+                  : '<button type="button" class="btn btn-ghost btn-xs" disabled style="opacity:0.45;cursor:default;">‹ No Older Game</button>') +
+                (nextEv
+                  ? '<button type="button" class="btn btn-ghost btn-xs" style="color:var(--green);border-color:#b8d7cf;" data-action="next-event">Next: ' + esc(nextEv.shortDate) + ' ›</button>'
+                  : '<button type="button" class="btn btn-ghost btn-xs" disabled style="opacity:0.45;cursor:default;">No Newer Game ›</button>') +
+              '</div>' +
+            '</div>' +
+          '</div>' +
+          '<main class="vb-shell">' +
+            '<div>' +
+              renderOrganizerBar() +
+              '<div data-eye-step="b1">' +
+                eyeBadge(1, 'Ultra-compact 2-line header: Verdict + When + Where') +
+                '<div class="vb-headline-meta">' +
+                  '<span class="tag ' + (sky.soggy ? 'tag-warn' : (sky.warn || state.rainoutCalled ? 'tag-warn' : 'tag-ok')) + '" style="' + (sky.soggy ? 'background:#fef2f2;color:#b91c1c;' : '') + '"><span class="pill-dot ' + (sky.warn || state.rainoutCalled ? 'amber' : 'green') + '" style="' + (sky.soggy ? 'background:#dc2626;' : '') + '"></span>' + esc(curEv.isPast ? 'Past Game Recap' : (state.rainoutCalled ? 'Rained Out' : sky.badgeText)) + '</span>' +
+                  '<span>' + esc(curEv.dateLine) + '</span>' +
+                  '<span class="muted">·</span>' +
+                  '<span>Bushrod Park, Field 1 <a href="#map" data-action="noop">Map ↗</a></span>' +
+                '</div>' +
+                '<h1 class="vb-title">' + esc(curEv.title) + '</h1>' +
+              '</div>' +
+
+              '<section class="vb-telemetry' + (sky.soggy ? ' is-soggy' : '') + '" data-eye-step="b2">' +
+                eyeBadge(2, 'Always-visible Weather, Surface Water (ESM), 5-Day Rainfall & Hourly Rain/Sunlight') +
+                '<div class="vb-tel-grid">' +
+                  '<div class="vb-tel-cell">' +
+                    '<div class="vb-tel-label">Weather &amp; Wind</div>' +
+                    '<div class="vb-tel-val">' + esc(sky.tempHeadline) + '</div>' +
+                    '<div class="vb-tel-sub">' + esc(sky.windSub) + '</div>' +
+                  '</div>' +
+                  '<div class="vb-tel-cell">' +
+                    '<div class="vb-tel-label">Surface Water (ESM)</div>' +
+                    '<div class="vb-tel-val" style="color:' + (sky.soggy ? '#b91c1c' : (sky.fieldWarn ? 'var(--warn-ink)' : 'var(--ok-ink)')) + ';"><span class="pill-dot ' + (sky.fieldWarn ? 'amber' : 'green') + '" style="' + (sky.soggy ? 'background:#dc2626;' : '') + '"></span>' + esc(sky.fieldHeadline) + '</div>' +
+                    '<div class="vb-tel-sub">' + esc(sky.fieldSub) + '</div>' +
+                  '</div>' +
+                  '<div class="vb-tel-cell">' +
+                    '<div class="vb-tel-label">Sunlight &amp; High Sky</div>' +
+                    '<div class="vb-tel-val" style="color:' + (sky.sunLevel === 'glare' ? 'var(--orange)' : (sky.sunLevel === 'ok' ? 'var(--ok-ink)' : 'var(--ink)')) + ';"><span class="pill-dot ' + (sky.sunLevel === 'ok' ? 'green' : 'amber') + '"></span>' + esc(sky.sunHeadline) + '</div>' +
+                    '<div class="vb-tel-sub">' + esc(sky.sunSub) + '</div>' +
+                  '</div>' +
+                '</div>' +
+
+                '<div class="vb-tel-subhead">' +
+                  '<span class="vb-tel-label" style="margin:0;">Hourly Rainfall &amp; Surface Water · 5-Day Lookback</span>' +
+                  '<span class="vb-rainplot-legend">' +
+                    '<span><span class="vb-leg-swatch" style="background:' + sky.barColor + ';"></span>Hourly (in/hr)</span>' +
+                    '<span><span class="vb-leg-line" style="background:' + sky.curveColor + ';"></span>Surface water</span>' +
+                    '<strong style="color:' + (sky.soggy ? '#b91c1c' : (sky.fieldWarn ? 'var(--warn-ink)' : 'var(--ok-ink)')) + ';">' + esc(sky.fiveDayTotal) + '</strong>' +
+                  '</span>' +
+                '</div>' +
+                (function () {
+                  var W = 632, H = 78, padL = 32, padR = 4, padT = 9, padB = 6;
+                  var plotW = W - padL - padR, plotH = H - padT - padB, colW = plotW / 5;
+                  var maxRate = 0.65, maxEsm = 0.75;
+                  var gameX = padL + colW * 4 + (12 / 24) * colW;
+                  var gameW = (4 / 24) * colW;
+                  var barsSvg = sky.hourlyBars.map(function (rate, i) {
+                    if (rate <= 0) return '';
+                    var slotW = plotW / sky.hourlyBars.length;
+                    var bh = Math.max(3, Math.min(plotH, (rate / maxRate) * plotH));
+                    var bx = padL + i * slotW + 1.25;
+                    var by = padT + plotH - bh;
+                    var fill = rate >= 0.35 ? '#dc2626' : (rate >= 0.15 ? '#2563eb' : '#60a5fa');
+                    var dayIdx = Math.floor(i / 12);
+                    var hrLabel = ((i % 12) * 2);
+                    var tip = sky.fiveDays[dayIdx].day + ' ' + hrLabel + ':00 — ' + rate.toFixed(2) + ' in/hr';
+                    return '<rect x="' + bx.toFixed(1) + '" y="' + by.toFixed(1) + '" width="' + Math.max(3.5, slotW - 2.5).toFixed(1) + '" height="' + bh.toFixed(1) + '" rx="2" fill="' + fill + '" fill-opacity="0.88"><title>' + esc(tip) + '</title></rect>';
+                  }).join('');
+                  var pts = sky.esmCurve.map(function (val, idx) {
+                    var px = padL + (idx / (sky.esmCurve.length - 1)) * plotW;
+                    var py = padT + plotH * (1 - Math.min(1, val / maxEsm));
+                    return px.toFixed(1) + ',' + py.toFixed(1);
+                  }).join(' ');
+                  var gridSvg = [[0.5, '0.5"'], [0.25, '.25"'], [0, '0"']].map(function (g) {
+                    var gy = padT + plotH * (1 - g[0] / maxRate);
+                    return '<line x1="' + padL + '" y1="' + gy.toFixed(1) + '" x2="' + (W - padR) + '" y2="' + gy.toFixed(1) + '" stroke="' + (g[0] === 0 ? '#cbd5d1' : '#e8eeec') + '" stroke-width="1"/>' +
+                           '<text x="3" y="' + (gy + 3).toFixed(1) + '" font-size="8.5" fill="#789089" font-weight="600">' + g[1] + '</text>';
+                  }).join('');
+                  var divSvg = [0, 1, 2, 3, 4, 5].map(function (d) {
+                    var dx = (padL + colW * d).toFixed(1);
+                    return '<line x1="' + dx + '" y1="0" x2="' + dx + '" y2="' + H + '" stroke="#dce4e0" stroke-width="1"/>';
+                  }).join('');
+                  return (
+                    '<div class="vb-rainplot-card">' +
+                      '<svg class="vb-rainplot-svg" viewBox="0 0 ' + W + ' ' + H + '" preserveAspectRatio="none" role="img" aria-label="Hourly rainfall and surface water over 5-day lookback">' +
+                        '<rect x="' + gameX.toFixed(1) + '" y="0" width="' + gameW.toFixed(1) + '" height="' + H + '" fill="#003831" fill-opacity="0.10"/>' +
+                        '<text x="' + (gameX - 2).toFixed(1) + '" y="10" font-size="7.5" font-weight="800" fill="#003831">GAME</text>' +
+                        gridSvg + divSvg + barsSvg +
+                        '<polyline fill="none" stroke="' + sky.curveColor + '" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" points="' + pts + '"/>' +
+                      '</svg>' +
+                      '<div class="vb-4day-row">' +
+                        '<div class="vb-4day-gutter">5d</div>' +
+                        sky.fiveDays.map(function (d) {
+                          var cls = d.heavy ? 'vb-4day-col heavy' : (d.isGame ? 'vb-4day-col game' : 'vb-4day-col');
+                          var valCol = d.heavy ? '#b91c1c' : (d.wet ? '#1d4ed8' : (d.isGame ? 'var(--green)' : 'var(--muted)'));
+                          return (
+                            '<div class="' + cls + '">' +
+                              '<div class="vb-4day-top"><span style="color:' + (d.isGame ? 'var(--green)' : 'var(--ink)') + ';">' + esc(d.day) + '</span><span class="tabular" style="color:' + valCol + ';">' + esc(d.total) + '</span></div>' +
+                              '<div class="vb-4day-sub">' + esc(d.summary) + '</div>' +
+                            '</div>'
+                          );
+                        }).join('') +
+                      '</div>' +
+                    '</div>'
+                  );
+                })() +
+
+                '<div class="vb-tel-subhead">' +
+                  '<span class="vb-tel-label" style="margin:0;">Hourly Game Window · Rain &amp; Sunlight Quality</span>' +
+                  '<span class="vb-sunset-pill">Sunset ' + esc(sky.sunset) + ' · Twilight ' + esc(sky.twilight) + '</span>' +
+                '</div>' +
+                '<div class="vb-hourly-grid">' +
+                  sky.hours.map(function (h) {
+                    return (
+                      '<div class="vb-hr-cell ' + h.cls + '">' +
+                        '<div class="vb-hr-top"><strong style="color:var(--ink);">' + esc(h.hr) + '</strong><span class="tabular" style="color:' + (h.wet ? '#1d4ed8' : 'var(--muted)') + ';font-weight:600;">' + esc(h.rain) + '</span></div>' +
+                        '<div style="font-weight:700;">' + esc(h.note) + '</div>' +
+                      '</div>'
+                    );
+                  }).join('') +
+                '</div>' +
+              '</section>' +
+
+              '<section data-eye-step="b3">' +
+                eyeBadge(3, 'All 15 BP slots + afternoon flow compacted into 3 interactive lines') +
+                '<div class="vb-section-head">' +
+                  '<h2>Sunday Flow &amp; Batting Practice</h2>' +
+                  '<span class="muted" style="font-size:12px;">12:00 Warmup · 12:30 BP (' + filledBpCount() + '/15) · 1:30 Game · 3:15 Rake</span>' +
+                '</div>' +
+                '<div class="vb-bp-box">' +
+                  roundMeta.map(function (rm) {
+                    var slots = state.bpSlots.filter(function (s) { return s.group === rm.num; });
+                    return (
+                      '<div class="vb-bp-row">' +
+                        '<div class="vb-bp-rbadge ' + rm.cls + '">' + esc(rm.label) + '</div>' +
+                        slots.map(function (s) {
+                          var cls = s.mine ? 'vb-bp-slot mine' : (s.hitter ? 'vb-bp-slot' : 'vb-bp-slot open');
+                          var label = s.n + ' ' + (s.hitter ? s.hitter.split(' ')[0] : 'Open +');
+                          return '<button type="button" class="' + cls + '" data-action="toggle-bp" data-slot="' + s.n + '" title="' + (s.hitter ? esc(s.hitter) : 'Click to claim BP slot #' + s.n) + '">' + esc(label) + '</button>';
+                        }).join('') +
+                      '</div>'
+                    );
+                  }).join('') +
+                '</div>' +
+              '</section>' +
+
+              '<section class="vb-section" data-eye-step="b4">' +
+                eyeBadge(4, 'Tight 2-column Roster + 1-line Gear coverage + dense Field Notes') +
+                '<div class="vb-section-head">' +
+                  '<h2>Roster · ' + totalPlayers() + ' Players' + (totalSpectators() ? ', ' + totalSpectators() + ' Spectators' : '') + '</h2>' +
+                  '<span class="tag ' + (openDutiesCount() ? 'tag-warn' : 'tag-ok') + '">' +
+                    'Gear ' + (state.duties.length - openDutiesCount()) + '/' + state.duties.length +
+                    (openDutiesCount() ? ' · Need: ' + esc(openDutyNames.join(', ')) : ' · All covered') +
+                  '</span>' +
+                '</div>' +
+                '<div class="vb-roster-2col">' +
+                  state.roster.map(function (r) {
+                    var extra = [];
+                    if (r.players > 1) extra.push('+' + (r.players - 1) + 'p');
+                    if (r.spectators) extra.push(r.spectators + 's');
+                    return (
+                      '<div class="vb-roster-row">' +
+                        '<strong>' + esc(r.name) + (extra.length ? ' <span class="muted" style="font-weight:500;">(' + extra.join(', ') + ')</span>' : '') + '</strong>' +
+                        '<span class="muted">' + esc(r.gear || '—') + '</span>' +
+                      '</div>'
+                    );
+                  }).join('') +
+                '</div>' +
+
+                '<div class="vb-section-head" style="margin-top:16px;"><h2>Field Notes (' + state.comments.length + ')</h2></div>' +
+                state.comments.map(function (c) {
+                  return (
+                    '<div class="vb-note-row">' +
+                      '<strong>' + esc(c.author) + '</strong>' +
+                      '<span>' + esc(c.text) + '</span>' +
+                      '<span class="muted" style="font-size:11.5px;">' + esc(c.time) + '</span>' +
+                    '</div>'
+                  );
+                }).join('') +
+                '<form data-action="post-comment" style="display:flex;gap:8px;margin-top:8px;">' +
+                  '<input type="text" class="input" name="note" placeholder="Add a field update, carpool seat, or gear question..." style="padding:7px 10px;font-size:13px;" required>' +
+                  '<button type="submit" class="btn btn-ghost btn-xs">Post</button>' +
+                '</form>' +
+              '</section>' +
+            '</div>' +
+
+            '<aside class="vb-rail" data-eye-step="b-rail">' +
+              eyeBadge('→', 'Sticky right rail isolates all user actions') +
+              railContent +
+              '<div style="display:flex;justify-content:space-between;gap:8px;margin-top:10px;">' +
+                '<button type="button" class="btn btn-xs btn-ghost" style="flex:1;" data-action="toggle-cal">Calendar (.ics)</button>' +
+                '<button type="button" class="btn btn-xs btn-ghost" style="flex:1;" data-action="noop">Share Link</button>' +
+              '</div>' +
+              (state.showCalendarNote ? '<div class="muted" style="font-size:11.5px;margin-top:7px;">Subscribing keeps this game synced with rainout updates.</div>' : '') +
+            '</aside>' +
+          '</main>' + footerHtml;
+      }
+
+      /* ============================================================
+         VARIANT C: "THE GAME-DAY STRIP"
+         ============================================================ */
+      function renderVariantC() {
+        var w = weatherHeadline();
+        var p = PERSONAS[state.persona];
+        var header =
+          '<header class="vc-header">' +
+            '<a href="#home" data-nav-page="home" style="display:inline-flex;align-items:center;gap:8px;text-decoration:none;font-weight:800;font-size:14.5px;color:var(--green);">' +
+              '<span class="pbf-mark" style="width:24px;height:24px;font-size:10px;">PBF</span>' +
+              '<span>Pickup Baseball</span>' +
+            '</a>' +
+            '<nav class="vc-nav">' +
+              '<a href="#home" data-nav-page="home" class="' + (state.page === 'home' ? 'active' : '') + '">Schedule</a>' +
+              '<a href="#event" data-nav-page="event" class="' + (state.page === 'event' ? 'active' : '') + '">Sunday</a>' +
+              '<a href="#clubhouse" data-action="noop">Clubhouse</a>' +
+              (p.signedIn ? '<span style="color:var(--ink);">' + esc(p.userName) + '</span>' : '<a href="#login" data-action="noop">Log In</a>') +
+            '</nav>' +
+          '</header>';
+
+        if (state.page === 'photos') return renderVariantB();
+
+        if (state.page === 'home') {
+          return header +
+            '<main class="vc-wrap">' +
+              '<section class="vc-pass" data-eye-step="ch1">' +
+                eyeBadge(1, 'Hero IS the next game — zero marketing fluff above the fold') +
+                '<div class="vc-pass-top"><span>Next Free Pickup Game</span><span>Oakland, CA</span></div>' +
+                '<div class="vc-pass-date">Sun, Nov 29 · 12 PM</div>' +
+                '<div class="vc-pass-sub">Bushrod Park, Field 1 · All skill levels · Spare gloves available</div>' +
+                '<div class="vc-pass-stats">' +
+                  '<div><div class="vc-stat-label">Status</div><div class="vc-stat-val">' + (w.warn ? 'Damp' : 'Dry · 64°F') + '</div></div>' +
+                  '<div><div class="vc-stat-label">Roster</div><div class="vc-stat-val tabular">' + totalPlayers() + ' Going</div></div>' +
+                  '<div><div class="vc-stat-label">Gear</div><div class="vc-stat-val">' + openDutiesCount() + ' Open</div></div>' +
+                '</div>' +
+                '<div class="vc-pass-actions">' +
+                  '<button type="button" class="btn btn-primary" data-nav-page="event">Open Game &amp; RSVP</button>' +
+                  '<button type="button" class="btn btn-dark-ghost" data-action="noop">Directions</button>' +
+                '</div>' +
+              '</section>' +
+
+              '<div class="vc-ledger" data-eye-step="ch2">' +
+                eyeBadge(2, 'Everything else lives in a quiet single-column index') +
+                state.upcoming.slice(1).map(function (g) {
+                  return (
+                    '<div class="vc-acc">' +
+                      '<button type="button" class="vc-acc-btn" data-nav-page="event">' +
+                        '<div><div class="vc-acc-title">' + esc(g.date) + '</div><div class="vc-acc-summary">' + esc(g.field) + '</div></div>' +
+                        '<span class="vc-acc-summary tabular">' + g.players + ' going ›</span>' +
+                      '</button>' +
+                    '</div>'
+                  );
+                }).join('') +
+                '<div class="vc-acc">' +
+                  '<button type="button" class="vc-acc-btn" data-action="noop">' +
+                    '<div><div class="vc-acc-title">New Player Guide &amp; Privacy</div><div class="vc-acc-summary">12:00 Warmup · 12:30 BP · 1:30 Game · Name &amp; email never shared</div></div>' +
+                    '<span class="vc-acc-summary">Read ›</span>' +
+                  '</button>' +
+                '</div>' +
+              '</div>' +
+            '</main>';
+        }
+
+        // Event Detail — Variant C
+        function accItem(key, title, summary, bodyHtml) {
+          var open = !!state.openAccC[key];
+          return (
+            '<div class="vc-acc">' +
+              '<button type="button" class="vc-acc-btn" data-acc-c="' + key + '" aria-expanded="' + (open ? 'true' : 'false') + '">' +
+                '<div>' +
+                  '<div class="vc-acc-title">' + esc(title) + '</div>' +
+                  '<div class="vc-acc-summary">' + esc(summary) + '</div>' +
+                '</div>' +
+                '<span class="muted" style="font-size:18px;line-height:1;">' + (open ? '−' : '+') + '</span>' +
+              '</button>' +
+              (open ? '<div class="vc-acc-body">' + bodyHtml + '</div>' : '') +
+            '</div>'
+          );
+        }
+
+        return header +
+          '<main class="vc-wrap">' +
+            renderOrganizerBar() +
+            '<section class="vc-pass" data-eye-step="c1">' +
+              eyeBadge(1, '100% self-contained boarding pass above the fold') +
+              '<div class="vc-pass-top ' + (w.warn ? 'warn' : '') + '">' +
+                '<span>' + esc(w.status) + '</span>' +
+                '<span>Bushrod Park · Field 1</span>' +
+              '</div>' +
+              '<div class="vc-pass-date">Sun, Nov 29 · 12:00 PM</div>' +
+              '<div class="vc-pass-sub">' + esc(w.summary) + '</div>' +
+              '<div class="vc-pass-stats">' +
+                '<div><div class="vc-stat-label">Players</div><div class="vc-stat-val tabular">' + totalPlayers() + ' Going</div></div>' +
+                '<div><div class="vc-stat-label">Gear</div><div class="vc-stat-val">' + (openDutiesCount() === 0 ? 'All Set' : openDutiesCount() + ' Needed') + '</div></div>' +
+                '<div><div class="vc-stat-label">BP Order</div><div class="vc-stat-val tabular">' + filledBpCount() + ' / 15</div></div>' +
+              '</div>' +
+              '<div class="vc-pass-actions">' +
+                (state.rsvped
+                  ? '<button type="button" class="btn btn-primary" data-action="toggle-drawer-c">✓ You\'re In (' + state.players + 'p) · Edit</button>'
+                  : '<button type="button" class="btn btn-primary" data-action="toggle-drawer-c">Count Me In</button>') +
+                '<button type="button" class="btn btn-dark-ghost" data-action="noop">Directions</button>' +
+                '<button type="button" class="btn btn-dark-ghost" data-action="noop">Share</button>' +
+              '</div>' +
+            '</section>' +
+
+            (state.showDrawerC ? (
+              '<section class="vc-drawer" data-eye-step="c2">' +
+                eyeBadge(2, 'Check-in drawer appears ONLY when acting') +
+                (state.rsvped
+                  ? (
+                    '<div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;">' +
+                      '<div><strong>Confirmed: ' + esc(state.guestName || 'Your Group') + '</strong><div class="muted" style="font-size:13px;">' + state.players + ' player(s) · ' + state.spectators + ' spectator(s)</div></div>' +
+                      '<div style="display:flex;gap:8px;">' +
+                        (!myBpSlot() ? '<button type="button" class="btn btn-forest btn-sm" data-action="quick-bp">Claim BP Slot</button>' : '') +
+                        '<button type="button" class="btn btn-ghost btn-sm" data-action="cancel-rsvp">Can\'t Make It</button>' +
+                      '</div>' +
+                    '</div>'
+                  )
+                  : (
+                    '<form data-action="submit-rsvp">' +
+                      '<div style="font-weight:700;margin-bottom:10px;">Quick Check-In</div>' +
+                      '<div style="display:grid;grid-template-columns:1fr auto;gap:10px;margin-bottom:12px;">' +
+                        '<input type="text" class="input" name="name" value="' + esc(state.guestName) + '" placeholder="Your name" required>' +
+                        '<div class="stepper"><button type="button" data-action="dec-players">−</button><span>' + state.players + 'p</span><button type="button" data-action="inc-players">+</button></div>' +
+                      '</div>' +
+                      '<button type="submit" class="btn btn-primary" style="width:100%;">Confirm RSVP</button>' +
+                    '</form>'
+                  )) +
+              '</section>'
+            ) : '') +
+
+            '<section class="vc-ledger" data-eye-step="c3">' +
+              eyeBadge(3, 'Secondary features folded into calm summary rows with live counts') +
+              accItem('roster', 'Who\'s Coming', totalPlayers() + ' players' + (totalSpectators() ? ', ' + totalSpectators() + ' spectators' : ''),
+                state.roster.map(function (r) {
+                  return '<div class="va-list-row"><strong>' + esc(r.name) + (r.players > 1 ? ' (+' + (r.players - 1) + ')' : '') + '</strong><span class="muted">' + esc(r.gear || '—') + '</span></div>';
+                }).join('')
+              ) +
+              accItem('duties', 'Gear & Volunteer Tasks', openDutiesCount() === 0 ? 'All 6 covered' : openDutiesCount() + ' still needed (' + state.duties.filter(function (d) { return !d.owner; }).map(function (d) { return d.label; }).join(', ') + ')',
+                renderDutiesList()
+              ) +
+              accItem('bp', 'Batting Practice Order', '12:30 – 1:30 PM · ' + filledBpCount() + ' of 15 slots filled',
+                renderBpCompact()
+              ) +
+              accItem('weather', 'Field Weather & Drainage', w.summary,
+                renderWeatherDrawer()
+              ) +
+              accItem('notes', 'Game Discussion', state.comments.length + ' notes · Latest: ' + state.comments[0].author + ' (' + state.comments[0].time + ')',
+                renderCommentsBlock()
+              ) +
+            '</section>' +
+          '</main>';
+      }
+
+      /* ============================================================
+         RENDER & EVENT WIRING
+         ============================================================ */
+      function render() {
+        document.body.className = 'variant-' + state.variant + (state.showEyePath ? ' show-eye-path' : '');
+
+        var vObj = VARIANTS.find(function (x) { return x.key === state.variant; }) || VARIANTS[0];
+        document.getElementById('variant-label').innerHTML = '<small>' + vObj.key + '</small>' + esc(vObj.name);
+        document.getElementById('page-event-btn').classList.toggle('active', state.page === 'event');
+        document.getElementById('page-home-btn').classList.toggle('active', state.page === 'home');
+        document.getElementById('page-photos-btn').classList.toggle('active', state.page === 'photos');
+        document.getElementById('persona-select').value = state.persona;
+        document.getElementById('sky-select').value = state.sky;
+        document.getElementById('eye-path-btn').classList.toggle('active', state.showEyePath);
+
+        document.getElementById('proto-state-readout').textContent =
+          'Variant ' + state.variant + ' · ' + (state.page === 'event' ? 'Event Detail' : (state.page === 'photos' ? 'Photos & Videos' : 'Home')) +
+          ' · ' + PERSONAS[state.persona].label +
+          ' · ' + (SKY_SCENARIOS[state.sky] ? SKY_SCENARIOS[state.sky].label : '') +
+          ' · RSVP: ' + (state.rsvped ? 'Going (' + state.players + 'p)' : 'Not yet');
+
+        var html = '';
+        if (state.variant === 'A') html = renderVariantA();
+        else if (state.variant === 'B') html = renderVariantB();
+        else html = renderVariantC();
+
+        document.getElementById('app-root').innerHTML = html;
+        syncUrl();
+      }
+
+      function cycleVariant(delta) {
+        var idx = VARIANTS.findIndex(function (v) { return v.key === state.variant; });
+        var next = (idx + delta + VARIANTS.length) % VARIANTS.length;
+        state.variant = VARIANTS[next].key;
+        render();
+      }
+
+      // Floating switcher bindings
+      document.getElementById('prev-variant').addEventListener('click', function () { cycleVariant(-1); });
+      document.getElementById('next-variant').addEventListener('click', function () { cycleVariant(1); });
+      document.getElementById('page-event-btn').addEventListener('click', function () { state.page = 'event'; render(); });
+      document.getElementById('page-home-btn').addEventListener('click', function () { state.page = 'home'; render(); });
+      document.getElementById('page-photos-btn').addEventListener('click', function () { state.page = 'photos'; state.variant = 'B'; render(); });
+      document.getElementById('persona-select').addEventListener('change', function (e) {
+        applyPersonaDefaults(e.target.value, false);
+        render();
+      });
+      document.getElementById('sky-select').addEventListener('change', function (e) {
+        state.sky = e.target.value;
+        render();
+      });
+      document.getElementById('eye-path-btn').addEventListener('click', function () {
+        state.showEyePath = !state.showEyePath;
+        render();
+      });
+
+      document.addEventListener('keydown', function (e) {
+        var tag = (e.target && e.target.tagName) ? e.target.tagName.toUpperCase() : '';
+        if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || (e.target && e.target.isContentEditable)) return;
+        if (e.key === 'ArrowLeft') { e.preventDefault(); cycleVariant(-1); }
+        if (e.key === 'ArrowRight') { e.preventDefault(); cycleVariant(1); }
+      });
+
+      // Delegated clicks inside prototype viewport
+      var rootEl = document.getElementById('app-root');
+      rootEl.addEventListener('click', function (e) {
+        var target = e.target.closest('[data-nav-page], [data-tab-a], [data-acc-c], [data-action]');
+        if (!target) return;
+
+        if (target.hasAttribute('data-nav-page')) {
+          e.preventDefault();
+          state.page = target.getAttribute('data-nav-page');
+          window.scrollTo({ top: 0, behavior: 'smooth' });
+          render();
+          return;
+        }
+        if (target.hasAttribute('data-tab-a')) {
+          state.activeTabA = target.getAttribute('data-tab-a');
+          render();
+          return;
+        }
+        if (target.hasAttribute('data-acc-c')) {
+          var k = target.getAttribute('data-acc-c');
+          state.openAccC[k] = !state.openAccC[k];
+          render();
+          return;
+        }
+
+        var action = target.getAttribute('data-action');
+        if (action === 'noop') { e.preventDefault(); return; }
+        if (action === 'inc-players') { state.players = Math.min(10, state.players + 1); render(); }
+        if (action === 'dec-players') { state.players = Math.max(1, state.players - 1); render(); }
+        if (action === 'inc-spec') { state.spectators = Math.min(10, state.spectators + 1); render(); }
+        if (action === 'dec-spec') { state.spectators = Math.max(0, state.spectators - 1); render(); }
+        if (action === 'cancel-rsvp') { state.rsvped = false; render(); }
+        if (action === 'toggle-weather') { state.showWeatherDetail = !state.showWeatherDetail; render(); }
+        if (action === 'toggle-cal') { state.showCalendarNote = !state.showCalendarNote; render(); }
+        if (action === 'toggle-drawer-c') { state.showDrawerC = !state.showDrawerC; render(); }
+        if (action === 'toggle-rainout') { state.rainoutCalled = !state.rainoutCalled; render(); }
+        if (action === 'copy-invite') { target.textContent = 'Invite Copied ✓'; }
+
+        if (action === 'select-sunday') {
+          state.selectedSundayIdx = Number(target.getAttribute('data-idx'));
+          render();
+        }
+        if (action === 'prev-event') {
+          state.activeEventIdx = Math.max(0, state.activeEventIdx - 1);
+          render();
+        }
+        if (action === 'next-event') {
+          state.activeEventIdx = Math.min(2, state.activeEventIdx + 1);
+          render();
+        }
+        if (action === 'next-hero-photo') {
+          state.heroPhotoIdx = (state.heroPhotoIdx + 1) % 4;
+          render();
+        }
+        if (action === 'select-album') {
+          state.activeAlbum = target.getAttribute('data-album') || 'all';
+          state.photoPage = 0;
+          render();
+        }
+        if (action === 'photos-prev') {
+          state.photoPage = Math.max(0, state.photoPage - 1);
+          render();
+        }
+        if (action === 'photos-next') {
+          state.photoPage = Math.min(Math.max(0, state.photos.length - 3), state.photoPage + 1);
+          render();
+        }
+        if (action === 'videos-prev') {
+          state.videoPage = Math.max(0, state.videoPage - 1);
+          render();
+        }
+        if (action === 'videos-next') {
+          state.videoPage = Math.min(Math.max(0, state.videos.length - 2), state.videoPage + 1);
+          render();
+        }
+        if (action === 'set-upload-mode') {
+          state.uploadMode = target.getAttribute('data-mode') || 'upload';
+          render();
+        }
+        if (action === 'set-upload-date') {
+          state.uploadDate = target.getAttribute('data-date') || '2026-11-29';
+          render();
+        }
+        if (action === 'toggle-pending-task') {
+          var tid = target.getAttribute('data-id');
+          var idx = state.pendingTasks.indexOf(tid);
+          if (idx === -1) state.pendingTasks.push(tid);
+          else state.pendingTasks.splice(idx, 1);
+          render();
+        }
+
+        if (action === 'claim-duty') {
+          var id = target.getAttribute('data-id');
+          var d = state.duties.find(function (x) { return x.id === id; });
+          if (d) {
+            if (!d.owner) { d.owner = state.guestName || 'You'; d.mine = true; }
+            else if (d.mine) { d.owner = ''; d.mine = false; }
+          }
+          render();
+        }
+
+        if (action === 'quick-bp') {
+          var openSlot = state.bpSlots.find(function (s) { return !s.hitter; });
+          if (openSlot) {
+            openSlot.hitter = state.guestName || 'You';
+            openSlot.mine = true;
+          }
+          render();
+        }
+
+        if (action === 'toggle-bp') {
+          var slotNum = Number(target.getAttribute('data-slot'));
+          var slot = state.bpSlots.find(function (s) { return s.n === slotNum; });
+          if (slot) {
+            if (!slot.hitter) { slot.hitter = state.guestName || 'You'; slot.mine = true; }
+            else if (slot.mine) { slot.hitter = ''; slot.mine = false; }
+          }
+          render();
+        }
+      });
+
+      rootEl.addEventListener('submit', function (e) {
+        var form = e.target;
+        var action = form.getAttribute('data-action');
+        if (!action) return;
+        e.preventDefault();
+        if (action === 'submit-rsvp') {
+          var nameInput = form.querySelector('input[name="name"]');
+          if (nameInput && nameInput.value.trim()) state.guestName = nameInput.value.trim();
+          var claimer = state.guestName || 'You';
+          state.pendingTasks.forEach(function (tid) {
+            var d = state.duties.find(function (x) { return x.id === tid; });
+            if (d && !d.owner) { d.owner = claimer; d.mine = true; }
+          });
+          state.pendingTasks = [];
+          state.rsvped = true;
+          render();
+        }
+        if (action === 'post-comment') {
+          var noteInput = form.querySelector('input[name="note"]');
+          if (noteInput && noteInput.value.trim()) {
+            state.comments.unshift({
+              author: state.guestName || 'Visitor',
+              time: 'Just now',
+              text: noteInput.value.trim()
+            });
+            render();
+          }
+        }
+        if (action === 'submit-media') {
+          var titleEl = form.querySelector('input[name="title"]');
+          var creditEl = form.querySelector('input[name="credit"]');
+          var albumEl = form.querySelector('select[name="album"]');
+          var newTitle = (titleEl && titleEl.value.trim()) ? titleEl.value.trim() : 'New Sunday Pickup Moment';
+          var newCredit = (creditEl && creditEl.value.trim()) ? creditEl.value.trim() : (state.guestName || 'Community Member');
+          var newAlbum = (albumEl && albumEl.value) ? albumEl.value : 'Nov 22 Game';
+          state.photos.unshift({
+            album: newAlbum,
+            title: newTitle,
+            meta: 'Just now · ' + newCredit,
+            grad: 'linear-gradient(135deg,#003831,#c2410c)'
+          });
+          state.activeAlbum = 'all';
+          state.photoPage = 0;
+          render();
+        }
+      });
+
+      readUrlParams();
+      render();
+    })();
+  </script>
+</body>
+</html>

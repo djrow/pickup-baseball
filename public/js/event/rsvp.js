@@ -101,17 +101,27 @@
     var canViewRoster = Boolean(eventData.canViewRoster || eventData.myRsvp || canMod);
 
     if (!canViewRoster) {
+      var bpCount = eventData.bp_signups_count != null
+        ? eventData.bp_signups_count
+        : ((eventData.bp_signups && eventData.bp_signups.length) || 0);
+      var summaryCountText = confirmedParticipants + ' ' + (confirmedParticipants === 1 ? 'player' : 'players') +
+        (confirmedSpectators > 0 ? (' + ' + confirmedSpectators + ' ' + (confirmedSpectators === 1 ? 'guest' : 'guests')) : '') +
+        (isBattingPracticeEnabled() ? (' · ' + bpCount + '/15 BP filled') : '');
       container.innerHTML =
-        '<div class="roster-private-card" style="text-align: center; padding: 28px 20px; background: var(--surface-2, #f5f8f7); border: 1.5px dashed var(--border); border-radius: 12px; margin-top: 8px;">' +
-          '<div style="font-size: 2.2rem; margin-bottom: 10px;">🔒</div>' +
-          '<h3 style="margin: 0 0 8px 0; color: var(--text); font-size: 1.15rem; font-weight: 700;">' +
-            API.escapeHtml(API.t('event.roster_private_title', 'Attendee Roster is Private')) +
-          '</h3>' +
-          '<p style="margin: 0 auto 16px auto; max-width: 440px; color: var(--text-muted); font-size: 0.92rem; line-height: 1.5;">' +
-            API.escapeHtml(API.t('event.roster_private_desc', 'To protect attendee privacy, individual names, non-playing guests, and task assignments are only visible to attendees. RSVP above to see the attendee roster!')) +
-          '</p>' +
-          '<a href="#rsvp-section" class="btn btn-primary" style="display: inline-flex; align-items: center; gap: 8px; text-decoration: none; padding: 9px 18px; font-size: 0.9rem; font-weight: 600; border-radius: 8px;">' +
-            '<span>⚾</span> <span>' + API.escapeHtml(API.t('event.roster_private_cta', 'RSVP to View Attendee Roster')) + '</span>' +
+        '<div class="roster-private-card pbf-privacy-strip">' +
+          '<div class="pbf-privacy-strip-copy">' +
+            '<span class="pbf-privacy-strip-icon" aria-hidden="true">🔒</span>' +
+            '<div>' +
+              '<div class="pbf-privacy-strip-title">' +
+                API.escapeHtml(summaryCountText) + ' — ' + API.escapeHtml(API.t('event.roster_private_title', 'Attendee Roster is Private')) +
+              '</div>' +
+              '<p class="pbf-privacy-strip-desc">' +
+                API.escapeHtml(API.t('event.roster_private_desc', 'RSVP or log in to view individual names, shared gear, and task assignments.')) +
+              '</p>' +
+            '</div>' +
+          '</div>' +
+          '<a href="#rsvp-section" class="btn btn-primary btn-sm" style="text-decoration: none; white-space: nowrap;">' +
+            API.escapeHtml(API.t('event.roster_private_cta', 'RSVP to View')) +
           '</a>' +
         '</div>';
       return;

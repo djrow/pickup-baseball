@@ -678,3 +678,158 @@
 [dir="rtl"] .lightbox-prev { transform: translateY(-50%) rotate(180deg); }
 .lightbox-next { inset-inline-end: 20px; }
 
+/* ==========================================================================
+   Variant B v3 ("Dugout Split") — Gallery Redesign Styles
+   ========================================================================== */
+.pbf-sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+.pbf-gallery-head {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-bottom: 16px;
+}
+
+.pbf-gallery-title {
+  margin: 0;
+  font-size: clamp(1.35rem, 2.6vw, 1.7rem);
+  font-weight: 800;
+  letter-spacing: -0.025em;
+  color: var(--text-main);
+}
+
+.pbf-gallery-sub {
+  margin: 3px 0 0;
+  font-size: 0.85rem;
+  color: var(--text-muted);
+}
+
+.pbf-gallery-quicklinks {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.pbf-carousel-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 10px;
+}
+
+.pbf-carousel-title-row {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 4px 10px;
+}
+
+.pbf-carousel-sub {
+  font-size: 0.76rem;
+  color: var(--text-muted);
+}
+
+.pbf-carousel-paddles {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  flex-shrink: 0;
+}
+
+.pbf-paddle-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 30px;
+  height: 30px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border);
+  background: var(--bg-subtle);
+  color: var(--text-main);
+  font-size: 1rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background-color 0.14s ease, border-color 0.14s ease, color 0.14s ease;
+}
+
+.pbf-paddle-btn:hover {
+  border-color: var(--as-green);
+  color: var(--as-green);
+  background: var(--as-green-subtle);
+}
+
+.pbf-carousel-stage {
+  border-radius: var(--radius-sm);
+  overflow: hidden;
+  margin-top: 6px;
+}
+
+.pbf-carousel-stage .carousel-edge-hint {
+  display: none;
+}
+
+.pbf-upload-rail-card {
+  border-top: 3px solid var(--giants-orange);
+  padding: 16px 18px;
+}
+
+.pbf-upload-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+
+.pbf-upload-tabs {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+  margin-bottom: 12px;
+}
+
+.pbf-upload-tabs .btn {
+  justify-content: center;
+  font-size: 0.76rem;
+  padding: 6px 8px;
+}
+
+.pbf-compact-dropzone {
+  padding: 16px 12px !important;
+  text-align: center;
+}
+
+.pbf-upload-optional {
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--bg-subtle);
+  margin-top: 8px;
+}
+
+.pbf-upload-optional summary {
+  padding: 7px 10px;
+  font-size: 0.78rem;
+  font-weight: 700;
+  color: var(--text-muted);
+  cursor: pointer;
+}
+
+.pbf-upload-optional-body {
+  padding: 8px 10px 10px;
+  border-top: 1px solid var(--border);
+}
+

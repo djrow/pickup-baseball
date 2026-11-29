@@ -80,6 +80,22 @@ module.exports = function registerInviteLinksTests(ctx) {
       // Signed in uninvited member
       const detailMember = await apiReq('GET', `/api/events/${eventId}`, seedPlayerCookie);
       assert.equal(detailMember.status, 403, 'Signed-in member not in allowed_emails must receive 403');
+
+      // Adjacent Prev/Next navigation on public events must NEVER leak restricted eventId to anonymous or uninvited users
+      const publicEvents = listRes.data.events || [];
+      if (publicEvents.length > 0) {
+        const pubId = publicEvents[0].id;
+        const pubAnon = await apiReq('GET', `/api/events/${pubId}`, null);
+        assert.equal(pubAnon.status, 200);
+        assert.ok(pubAnon.data.navigation && typeof pubAnon.data.navigation === 'object', 'GET /api/events/:id must return navigation object');
+        assert.notEqual(pubAnon.data.navigation.previous && pubAnon.data.navigation.previous.id, eventId, 'Anonymous navigation.previous must never leak restricted event');
+        assert.notEqual(pubAnon.data.navigation.next && pubAnon.data.navigation.next.id, eventId, 'Anonymous navigation.next must never leak restricted event');
+
+        const pubUninvited = await apiReq('GET', `/api/events/${pubId}`, seedPlayerCookie);
+        assert.equal(pubUninvited.status, 200);
+        assert.notEqual(pubUninvited.data.navigation.previous && pubUninvited.data.navigation.previous.id, eventId, 'Uninvited member navigation.previous must never leak restricted event');
+        assert.notEqual(pubUninvited.data.navigation.next && pubUninvited.data.navigation.next.id, eventId, 'Uninvited member navigation.next must never leak restricted event');
+      }
     });
 
     // 3. Organizer toggle & fetch invite link

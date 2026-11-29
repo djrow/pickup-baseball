@@ -203,7 +203,75 @@ module.exports = async function registerWeatherGalleryTests(ctx, t9) {
     assert.equal(rPostEvent.status, 'good', 'Rain starting only at 5-6 PM must not trigger a rainout for the 12-4 PM event');
     assert.ok(rPostEvent.prognosis.includes('after 4:00 PM wrap-up'), 'Prognosis should mention late rain after 4:00 PM');
 
-    // Verify rendered widget clearly distinguishes Hourly Rainfall vs Expected Surface Water
+    // Test Drainage Heuristic: Scenario 8 - 5-Day Lookback (4.00" heavy storm on Wednesday, dry Thu-Sun -> still soggy on Sunday)
+    assert.equal(ws.HEURISTIC_CONFIG.LOOKBACK_HOURS, 120, 'Drainage lookback must span 5 days (120 hours)');
+    const fiveDayTimes = [];
+    const fiveDayPrecip = [];
+    const fiveDayTemps = [];
+    const fiveDayCodes = [];
+    const fiveDayDates = ['2026-11-04', '2026-11-05', '2026-11-06', '2026-11-07', '2026-11-08'];
+    for (let dIdx = 0; dIdx < fiveDayDates.length; dIdx++) {
+      for (let hr = 0; hr < 24; hr++) {
+        fiveDayTimes.push(`${fiveDayDates[dIdx]}T${String(hr).padStart(2, '0')}:00`);
+        // 4.00" atmospheric river across 8 hours on Wednesday (dIdx === 0, hours 8..15 -> 0.50"/hr)
+        fiveDayPrecip.push(dIdx === 0 && hr >= 8 && hr <= 15 ? 0.50 : 0);
+        fiveDayTemps.push(62);
+        fiveDayCodes.push(dIdx === 0 && hr >= 8 && hr <= 15 ? 65 : 1);
+      }
+    }
+    const rWedStorm = ws.calculateFieldDrainage({
+      time: fiveDayTimes,
+      precipitation: fiveDayPrecip,
+      temperature_2m: fiveDayTemps,
+      weathercode: fiveDayCodes
+    }, '2026-11-08T12:00');
+    assert.equal(rWedStorm.totalRain24h, 0, 'Sat-Sun 24h rain must be 0.00"');
+    assert.equal(rWedStorm.rainfall5Day, 4.00, '5-day rainfall must total 4.00" from Wednesday storm');
+    assert.ok(rWedStorm.effectiveMoisture >= 0.22, '5-day deep-soak drainage must keep Sunday ESM >= 0.22" after 4.00" Wednesday storm');
+    assert.ok(rWedStorm.status === 'alert' || rWedStorm.status === 'rainout_risk', 'Sunday must still flag wet/soggy field after 4.00" Wednesday storm');
+    assert.ok(Array.isArray(rWedStorm.hourly5DayBreakdown) && rWedStorm.hourly5DayBreakdown.length >= 100, 'hourly5DayBreakdown must span the full 5-day lookback');
+    const rWedStormNoon = rWedStorm.hourlyBreakdown.find(h => h.time === '2026-11-08T12:00');
+    assert.ok(rWedStormNoon && Math.abs(rWedStormNoon.surfaceWater - rWedStorm.effectiveMoisture) < 1e-6, 'Noon surfaceWater must match effectiveMoisture including 5-day deep soak');
+
+    // Scenario 9 - Sunlight Quality & Warmth Forecasting (overcast until 2 PM -> brightens at 2 PM, plus Golden Hour & Sunset)
+    const sunCloudLow = fiveDayTimes.map((t) => {
+      if (t === '2026-11-08T12:00' || t === '2026-11-08T13:00') return 92;
+      if (t === '2026-11-08T14:00' || t === '2026-11-08T15:00') return 10;
+      return 30;
+    });
+    const sunCloudMid = fiveDayTimes.map(() => 10);
+    const sunCloudHigh = fiveDayTimes.map(() => 15);
+    const sunDirectRad = fiveDayTimes.map((t) => {
+      if (t === '2026-11-08T12:00' || t === '2026-11-08T13:00') return 60;
+      if (t === '2026-11-08T14:00' || t === '2026-11-08T15:00') return 480;
+      return 260;
+    });
+    const rSunShift = ws.calculateFieldDrainage({
+      time: fiveDayTimes,
+      precipitation: fiveDayPrecip.map(() => 0),
+      temperature_2m: fiveDayTemps,
+      apparent_temperature: fiveDayTemps.map((v) => v + 1),
+      weathercode: fiveDayCodes.map(() => 1),
+      cloud_cover: sunCloudLow,
+      cloud_cover_low: sunCloudLow,
+      cloud_cover_mid: sunCloudMid,
+      cloud_cover_high: sunCloudHigh,
+      direct_radiation: sunDirectRad,
+      wind_speed_10m: fiveDayTimes.map(() => 9),
+      wind_direction_10m: fiveDayTimes.map(() => 270)
+    }, '2026-11-08T12:00', {
+      time: fiveDayDates,
+      sunset: fiveDayDates.map((d) => `${d}T17:02`),
+      precipitation_sum: [0, 0, 0, 0, 0]
+    });
+    assert.ok(rSunShift.sunlight, 'calculateFieldDrainage must attach sunlight forecast');
+    assert.equal(rSunShift.sunlight.headline, 'Brightens at 2 PM', 'Must detect overcast-to-bright transition at 2 PM');
+    assert.equal(rSunShift.sunlight.sunset, '5:02 PM', 'Must format sunset clock time');
+    assert.equal(rSunShift.sunlight.goldenHour, '4:02 PM', 'Must compute golden hour 60m prior to sunset');
+    assert.equal(rSunShift.sunlight.windSpeedMph, 9, 'Must compute wind speed in mph');
+    assert.equal(rSunShift.sunlight.windDir, 'W', 'Must compute wind compass direction');
+
+    // Verify rendered widget clearly distinguishes Hourly Rainfall vs Expected Surface Water AND includes 5-day plot + sunlight strip
     ws.renderAssistantWidget('smart-rainout-widget', rSat, { locationName: 'Bushrod Park Field 1' });
     const widgetHtml = mockWidgetContainer.innerHTML;
     assert.ok(widgetHtml.includes('Hourly Rainfall vs. Expected Surface Water'), 'Widget must title the dual hourly chart');
@@ -212,6 +280,8 @@ module.exports = async function registerWeatherGalleryTests(ctx, t9) {
     assert.ok(widgetHtml.includes('drainage-bar-rain') && widgetHtml.includes('drainage-bar-surface'), 'Widget must render separate bars for rainfall and expected surface water');
     assert.ok(widgetHtml.includes('💧 Rain') && widgetHtml.includes('🌊 Water'), 'Widget must label separate numeric rows for Rain and Water');
     assert.ok(widgetHtml.includes('Noon Warmup Water:'), 'Widget must call out Noon Warmup Water summary chip');
+    assert.ok(widgetHtml.includes('pbf-rainplot-svg'), 'Widget must render unified 5-day hourly rainfall + surface water SVG plot');
+    assert.ok(widgetHtml.includes('pbf-sun-hours-grid'), 'Widget must render 12 PM – 3 PM game window sunlight warmth strip');
 
     // 4. Verify UI Card & Page Integrations
     const appJs = fs.readFileSync(path.join(publicDir, 'js', 'app.js'), 'utf8');

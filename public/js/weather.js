@@ -21,12 +21,22 @@
   // HEURISTIC CONFIGURATION (Easily adjusted parameters)
   // =========================================================================
   var HEURISTIC_CONFIG = {
-    // Soil drainage half-decay rate in hours:
+    // 5-day pre-game drainage lookback window (120 hours) so mid-week storms (e.g. 4" on Wed)
+    // still register soggy ground on Sunday even when Sat/Sun are dry
+    LOOKBACK_DAYS: 5,
+    LOOKBACK_HOURS: 120,
+
+    // Soil drainage decay rate in hours for surface film moisture:
     // Water that fell t hours before game time is weighted by exp(-t / DRAINAGE_DECAY_HOURS)
     DRAINAGE_DECAY_HOURS: 14.0,
 
+    // Slower subsoil saturation decay for heavy multi-day storms (> DEEP_SOAK_TRIGGER_INCHES)
+    DEEP_SOAK_DECAY_HOURS: 60.0,
+    DEEP_SOAK_TRIGGER_INCHES: 1.0,
+    DEEP_SOAK_RETENTION_WEIGHT: 0.45,
+
     // Effective Surface Moisture (ESM) thresholds in inches:
-    // ESM = sum_{h=1}^{24} (rain_h * exp(-h / DRAINAGE_DECAY_HOURS))
+    // ESM combines 14h surface-film decay + 60h deep-soak tail across the 5-day (120h) lookback
     THRESHOLDS: {
       DRY_MAX: 0.08,    // Below 0.08": Firm & Dry infield (No puddles)
       DAMP_MAX: 0.22,   // 0.08" - 0.22": Damp / soft dirt (Playable with care)
@@ -408,9 +418,10 @@
     var url = 'https://api.open-meteo.com/v1/forecast?' +
       'latitude=' + encodeURIComponent(lat) +
       '&longitude=' + encodeURIComponent(lon) +
-      '&hourly=precipitation,weathercode,temperature_2m' +
-      '&daily=precipitation_sum,precipitation_probability_max,weathercode,temperature_2m_max,temperature_2m_min' +
+      '&hourly=precipitation,weathercode,temperature_2m,apparent_temperature,cloud_cover,cloud_cover_low,cloud_cover_mid,cloud_cover_high,direct_radiation,wind_speed_10m,wind_direction_10m' +
+      '&daily=precipitation_sum,precipitation_probability_max,weathercode,temperature_2m_max,temperature_2m_min,sunset,uv_index_max' +
       '&temperature_unit=fahrenheit' +
+      '&wind_speed_unit=mph' +
       '&precipitation_unit=inch' +
       '&timezone=America%2FLos_Angeles' +
       '&forecast_days=10' +
@@ -615,6 +626,213 @@
   }
 
   /**
+   * Helper: Convert wind degrees (0-360) to 8-point compass direction
+   */
+  function degreesToCompass(deg) {
+    if (deg == null || isNaN(Number(deg))) return '';
+    var dirs = ['N', 'NE', 'E', 'SE', 'S', 'SW', 'W', 'NW'];
+    var idx = Math.round((((Number(deg) % 360) + 360) % 360) / 45) % 8;
+    return dirs[idx];
+  }
+
+  /**
+   * Helper: Format ISO local time string (YYYY-MM-DDTHH:MM) to "4:51 PM"
+   */
+  function formatLocalClockTime(isoLocal, offsetMinutes) {
+    if (!isoLocal || String(isoLocal).indexOf('T') === -1) return '';
+    var tParts = String(isoLocal).split('T')[1].split(':');
+    var hh = parseInt(tParts[0], 10);
+    var mm = parseInt(tParts[1] || '0', 10);
+    if (isNaN(hh) || isNaN(mm)) return '';
+    var totalMin = (hh * 60 + mm + (offsetMinutes || 0) + 1440) % 1440;
+    var outH = Math.floor(totalMin / 60);
+    var outM = totalMin % 60;
+    var ampm = outH >= 12 ? 'PM' : 'AM';
+    var h12 = outH % 12;
+    if (h12 === 0) h12 = 12;
+    return h12 + ':' + (outM < 10 ? '0' : '') + outM + ' ' + ampm;
+  }
+
+  /**
+   * Estimate Sunlight Brightness & Warmth quality for the 12 PM - 4 PM game window
+   * using cloud cover (weighted by cloud altitude), direct solar radiation, golden hour & sunset.
+   */
+  function calculateSunlightForecast(hourlyData, targetIdx, dailyData, targetDateKey) {
+    var clouds = (hourlyData && Array.isArray(hourlyData.cloud_cover)) ? hourlyData.cloud_cover : null;
+    var cloudLow = (hourlyData && Array.isArray(hourlyData.cloud_cover_low)) ? hourlyData.cloud_cover_low : null;
+    var cloudMid = (hourlyData && Array.isArray(hourlyData.cloud_cover_mid)) ? hourlyData.cloud_cover_mid : null;
+    var cloudHigh = (hourlyData && Array.isArray(hourlyData.cloud_cover_high)) ? hourlyData.cloud_cover_high : null;
+    var directRad = (hourlyData && Array.isArray(hourlyData.direct_radiation)) ? hourlyData.direct_radiation : null;
+    var apparentArr = (hourlyData && Array.isArray(hourlyData.apparent_temperature)) ? hourlyData.apparent_temperature : null;
+    var windSpdArr = (hourlyData && Array.isArray(hourlyData.wind_speed_10m)) ? hourlyData.wind_speed_10m : null;
+    var windDirArr = (hourlyData && Array.isArray(hourlyData.wind_direction_10m)) ? hourlyData.wind_direction_10m : null;
+    var precipArr = (hourlyData && Array.isArray(hourlyData.precipitation)) ? hourlyData.precipitation : [];
+    var codeArr = (hourlyData && Array.isArray(hourlyData.weathercode)) ? hourlyData.weathercode : [];
+    var tempArr = (hourlyData && Array.isArray(hourlyData.temperature_2m)) ? hourlyData.temperature_2m : [];
+
+    var sunsetRaw = '';
+    var uvMax = null;
+    if (dailyData && Array.isArray(dailyData.time) && targetDateKey) {
+      var dIdx = dailyData.time.indexOf(targetDateKey);
+      if (dIdx !== -1) {
+        if (Array.isArray(dailyData.sunset) && dailyData.sunset[dIdx]) sunsetRaw = dailyData.sunset[dIdx];
+        if (Array.isArray(dailyData.uv_index_max) && dailyData.uv_index_max[dIdx] != null) {
+          uvMax = Math.round(Number(dailyData.uv_index_max[dIdx]));
+        }
+      }
+    }
+    var sunsetLabel = sunsetRaw ? formatLocalClockTime(sunsetRaw, 0) : '';
+    var goldenHourLabel = sunsetRaw ? formatLocalClockTime(sunsetRaw, -60) : '';
+    var sunsetMinutes = -1;
+    if (sunsetRaw && String(sunsetRaw).indexOf('T') !== -1) {
+      var sp = String(sunsetRaw).split('T')[1].split(':');
+      var sh = parseInt(sp[0], 10);
+      var sm = parseInt(sp[1] || '0', 10);
+      if (!isNaN(sh) && !isNaN(sm)) sunsetMinutes = sh * 60 + sm;
+    }
+
+    var hours = [];
+    var slotLabels = ['12p', '1p', '2p', '3p'];
+    var slotHours24 = [12, 13, 14, 15];
+    for (var offset = 0; offset < 4; offset++) {
+      var idx = targetIdx + offset;
+      var code = idx < codeArr.length ? (codeArr[idx] || 0) : 0;
+      var rain = idx < precipArr.length ? (Number(precipArr[idx]) || 0) : 0;
+      var temp = idx < tempArr.length && tempArr[idx] != null ? Math.round(Number(tempArr[idx])) : null;
+      var feelsLike = (apparentArr && idx < apparentArr.length && apparentArr[idx] != null)
+        ? Math.round(Number(apparentArr[idx]))
+        : temp;
+
+      // Estimate effective cloud shading (low/mid marine clouds block far more warming sun than high cirrus)
+      var effCloud;
+      if (cloudLow && cloudMid && cloudHigh && cloudLow[idx] != null && cloudMid[idx] != null && cloudHigh[idx] != null) {
+        var cL = Number(cloudLow[idx]) || 0;
+        var cM = Number(cloudMid[idx]) || 0;
+        var cH = Number(cloudHigh[idx]) || 0;
+        effCloud = Math.min(100, Math.round(cL * 0.95 + cM * 0.65 + cH * 0.30));
+      } else if (clouds && clouds[idx] != null) {
+        effCloud = Math.min(100, Math.max(0, Math.round(Number(clouds[idx]) || 0)));
+      } else {
+        // Fallback from WMO code when cloud_cover absent (e.g. minimal unit tests)
+        if (code === 0) effCloud = 5;
+        else if (code === 1) effCloud = 22;
+        else if (code === 2) effCloud = 50;
+        else if (code === 3 || code >= 45) effCloud = 90;
+        else effCloud = 40;
+      }
+
+      var cloudBright = Math.max(0, Math.min(100, 100 - effCloud));
+      var brightness = cloudBright;
+      if (directRad && directRad[idx] != null) {
+        var radNorm = Math.max(0, Math.min(100, Math.round((Number(directRad[idx]) / 520) * 100)));
+        brightness = Math.round(cloudBright * 0.55 + radNorm * 0.45);
+      }
+
+      var isGolden = sunsetMinutes > 0 && ((slotHours24[offset] * 60 + 30) >= (sunsetMinutes - 70));
+      var label;
+      var tone;
+      if (rain >= 0.04) {
+        label = 'Rain / Dim';
+        tone = 'overcast';
+      } else if (isGolden && brightness >= 45) {
+        label = 'Golden Hour';
+        tone = 'golden';
+      } else if (brightness >= 78) {
+        label = 'Full Bright Sun';
+        tone = 'bright';
+      } else if (brightness >= 58) {
+        label = 'Mostly Sunny';
+        tone = 'bright';
+      } else if (brightness >= 36) {
+        label = 'Half Sun';
+        tone = 'filtered';
+      } else if (brightness >= 18) {
+        label = 'Mostly Cloudy';
+        tone = 'cloudy';
+      } else {
+        label = 'Solid Overcast';
+        tone = 'overcast';
+      }
+
+      hours.push({
+        label: slotLabels[offset],
+        hour24: slotHours24[offset],
+        brightness: brightness,
+        cloudPct: effCloud,
+        rain: rain,
+        rainFormatted: rain.toFixed(2) + '"',
+        temp: temp,
+        feelsLike: feelsLike,
+        skyLabel: label,
+        tone: tone,
+        isGolden: isGolden
+      });
+    }
+
+    // Build human summary highlighting sun-warmth feel & transitions (e.g. overcast -> bright at 2 PM)
+    var avgBright = Math.round((hours[0].brightness + hours[1].brightness + hours[2].brightness + hours[3].brightness) / 4);
+    var earlyAvg = (hours[0].brightness + hours[1].brightness) / 2;
+    var lateAvg = (hours[2].brightness + hours[3].brightness) / 2;
+    var headline;
+    var subtext;
+    var level;
+
+    if (earlyAvg < 38 && lateAvg >= 60) {
+      var brightHr = hours[2].brightness >= 58 ? '2 PM' : '3 PM';
+      headline = 'Brightens at ' + brightHr;
+      subtext = 'Cloudy early, then warm bright sun';
+      level = 'bright';
+    } else if (earlyAvg >= 62 && lateAvg < 38) {
+      var cloudHr = hours[2].brightness < 42 ? '2 PM' : '3 PM';
+      headline = 'Clouds In at ' + cloudHr;
+      subtext = 'Bright early, cooler & dim later';
+      level = 'filtered';
+    } else if (avgBright >= 75) {
+      headline = 'Full Bright Sun';
+      subtext = 'Warm in the sun · shades & sunscreen';
+      level = 'bright';
+    } else if (avgBright >= 55) {
+      headline = 'Mostly Sunny';
+      subtext = 'Bright & warm with light cloud cover';
+      level = 'bright';
+    } else if (avgBright >= 35) {
+      headline = 'Half Sun · Filtered';
+      subtext = 'Warm in sun breaks · light layer handy';
+      level = 'filtered';
+    } else if (avgBright >= 18) {
+      headline = 'Mostly Cloudy';
+      subtext = 'Sun mostly blocked · feels cooler';
+      level = 'cloudy';
+    } else {
+      headline = 'Solid Overcast';
+      subtext = 'No direct sun · bring a warm layer';
+      level = 'overcast';
+    }
+
+    var noonWindSpeed = (windSpdArr && targetIdx < windSpdArr.length && windSpdArr[targetIdx] != null)
+      ? Math.round(Number(windSpdArr[targetIdx]))
+      : null;
+    var noonWindDir = (windDirArr && targetIdx < windDirArr.length && windDirArr[targetIdx] != null)
+      ? degreesToCompass(windDirArr[targetIdx])
+      : '';
+    var noonFeelsLike = hours[0] && hours[0].feelsLike != null ? hours[0].feelsLike : null;
+
+    return {
+      headline: headline,
+      subtext: subtext,
+      level: level,
+      avgBrightness: avgBright,
+      uvMax: uvMax,
+      goldenHour: goldenHourLabel,
+      sunset: sunsetLabel,
+      windSpeedMph: noonWindSpeed,
+      windDir: noonWindDir,
+      feelsLike: noonFeelsLike,
+      hours: hours
+    };
+  }
+
+  /**
    * Run the Field Drainage & Surface Moisture Heuristic
    */
   function calculateFieldDrainage(hourlyData, targetHourKey, dailyData) {
@@ -665,22 +883,27 @@
     var gameCode = hourlyData.weathercode[targetIdx];
     var gameWeather = getWeatherCodeInfo(gameCode);
 
-    // Slice 24 hours immediately prior to game start (e.g. Sat 12:00 PM -> Sun 12:00 PM)
+    // Slice up to 5 days (120 hours) prior to game start for full drainage lookback,
+    // while keeping the 24-hour immediate slice for hourlyBreakdown compatibility,
     // and extend through 6:00 PM on the day of the event (18:00)
-    var startIdx = targetIdx - 24;
-    if (startIdx < 0) startIdx = 0;
+    var lookbackStartIdx = targetIdx - HEURISTIC_CONFIG.LOOKBACK_HOURS;
+    if (lookbackStartIdx < 0) lookbackStartIdx = 0;
+
+    var startIdx24h = targetIdx - 24;
+    if (startIdx24h < 0) startIdx24h = 0;
 
     var target6pmKey = targetDateKey ? (targetDateKey + 'T18:00') : null;
     var idx6pm = target6pmKey ? times.indexOf(target6pmKey) : -1;
     var endIdx = (idx6pm !== -1) ? (idx6pm + 1) : Math.min(times.length, targetIdx + 7);
     if (endIdx < targetIdx) endIdx = targetIdx;
 
-    var hourlyTimes = times.slice(startIdx, endIdx);
-    var hourlyPrecip = hourlyData.precipitation.slice(startIdx, endIdx);
-    var hourlyTemps = hourlyData.temperature_2m.slice(startIdx, endIdx);
-    var hourlyCodes = hourlyData.weathercode.slice(startIdx, endIdx);
+    var hourlyTimes = times.slice(lookbackStartIdx, endIdx);
+    var hourlyPrecip = hourlyData.precipitation.slice(lookbackStartIdx, endIdx);
+    var hourlyTemps = hourlyData.temperature_2m.slice(lookbackStartIdx, endIdx);
+    var hourlyCodes = hourlyData.weathercode.slice(lookbackStartIdx, endIdx);
 
     var totalRain24h = 0;
+    var totalPreGame5DayRain = 0;
     var gameHoursRain = 0;
     var eventHoursRain = 0;
     var firstEventRainOffset = -1;
@@ -689,41 +912,61 @@
     var lastPreGameRainIdx = -1;
     var maxHourlyRain = 0;
     var maxSurfaceWater = 0;
-    var runningSurfaceWater = 0;
+    var runningSurface = 0;
+    var runningDeepSoak = 0;
+    var cumulativePreGameRain = 0;
     var hourlyDecay = Math.exp(-1 / HEURISTIC_CONFIG.DRAINAGE_DECAY_HOURS);
+    var deepSoakDecay = Math.exp(-1 / HEURISTIC_CONFIG.DEEP_SOAK_DECAY_HOURS);
+    var deepTrigger = HEURISTIC_CONFIG.DEEP_SOAK_TRIGGER_INCHES;
+    var deepWeight = HEURISTIC_CONFIG.DEEP_SOAK_RETENTION_WEIGHT;
     var hourlyBreakdown = [];
+    var hourly5DayBreakdown = [];
 
-    var preGameCount = Math.max(0, targetIdx - startIdx);
+    var preGameCount = Math.max(0, targetIdx - lookbackStartIdx);
     var count = hourlyPrecip.length;
 
     for (var i = 0; i < count; i++) {
       var r = hourlyPrecip[i] || 0;
-      var actualIdx = startIdx + i;
+      var actualIdx = lookbackStartIdx + i;
       var isGameTime = (actualIdx >= targetIdx);
+      var isIn24hWindow = (actualIdx >= startIdx24h);
 
-      runningSurfaceWater = (runningSurfaceWater * hourlyDecay) + r;
-      if (runningSurfaceWater > maxSurfaceWater) {
+      runningSurface = (runningSurface * hourlyDecay) + r;
+      runningDeepSoak = runningDeepSoak * deepSoakDecay;
+
+      if (!isGameTime) {
+        var prevCum = cumulativePreGameRain;
+        cumulativePreGameRain += r;
+        var deepExcess = Math.max(0, cumulativePreGameRain - deepTrigger) - Math.max(0, prevCum - deepTrigger);
+        if (deepExcess > 0) {
+          runningDeepSoak += (deepExcess * deepWeight);
+        }
+      }
+
+      var runningSurfaceWater = runningSurface + runningDeepSoak;
+      if (isIn24hWindow && runningSurfaceWater > maxSurfaceWater) {
         maxSurfaceWater = runningSurfaceWater;
       }
 
       if (!isGameTime) {
-        totalRain24h += r;
-        if (r > maxHourlyRain) maxHourlyRain = r;
+        totalPreGame5DayRain += r;
+        if (isIn24hWindow) {
+          totalRain24h += r;
+          if (r > maxHourlyRain) maxHourlyRain = r;
+        }
 
-        // Hours remaining before 12:00 PM warmups:
-        // i=preGameCount-1 -> 1h before game (11am-12pm)
-        // i=0              -> preGameCount hours before game (Sat 12pm-1pm)
         var hoursBeforeGame = preGameCount - i;
-
-        // Exponential drainage decay:
         var retentionFactor = Math.exp(-hoursBeforeGame / HEURISTIC_CONFIG.DRAINAGE_DECAY_HOURS);
         effectiveMoisture += (r * retentionFactor);
+        if (deepExcess > 0) {
+          effectiveMoisture += (deepExcess * deepWeight * Math.exp(-hoursBeforeGame / HEURISTIC_CONFIG.DEEP_SOAK_DECAY_HOURS));
+        }
 
         if (r >= 0.008) {
           lastPreGameRainIdx = i;
         }
 
-        hourlyBreakdown.push({
+        var preItem = {
           time: hourlyTimes[i],
           rain: r,
           surfaceWater: runningSurfaceWater,
@@ -733,7 +976,11 @@
           temp: Math.round(hourlyTemps[i]),
           code: hourlyCodes[i],
           isGameTime: false
-        });
+        };
+        hourly5DayBreakdown.push(preItem);
+        if (isIn24hWindow) {
+          hourlyBreakdown.push(preItem);
+        }
       } else {
         // Game-time hours (12:00 PM through 6:00 PM); scheduled pickup routine is 12:00 PM - 4:00 PM (offsets 0..3)
         var eventOffset = actualIdx - targetIdx;
@@ -747,7 +994,7 @@
         }
         if (r > maxHourlyRain) maxHourlyRain = r;
 
-        hourlyBreakdown.push({
+        var gameItem = {
           time: hourlyTimes[i],
           rain: r,
           surfaceWater: runningSurfaceWater,
@@ -757,17 +1004,22 @@
           temp: Math.round(hourlyTemps[i]),
           code: hourlyCodes[i],
           isGameTime: true
-        });
+        };
+        hourly5DayBreakdown.push(gameItem);
+        hourlyBreakdown.push(gameItem);
       }
     }
 
-    // Determine how long ago rain stopped prior to 12:00 PM warmups
-    var hoursSinceRain = 24;
-    var rainDryingNote = 'No measurable rain in previous 24 hours';
+    // Determine how long ago rain stopped prior to 12:00 PM warmups across the 5-day lookback
+    var hoursSinceRain = preGameCount > 0 ? preGameCount : HEURISTIC_CONFIG.LOOKBACK_HOURS;
+    var rainDryingNote = 'No measurable rain in previous 5 days';
     if (lastPreGameRainIdx !== -1) {
       hoursSinceRain = preGameCount - (lastPreGameRainIdx + 1);
       if (hoursSinceRain === 0) {
         rainDryingNote = 'Rain active right up to 12:00 PM warmups';
+      } else if (hoursSinceRain >= 24) {
+        var daysAgo = Math.round((hoursSinceRain / 24) * 10) / 10;
+        rainDryingNote = 'Rain ended ' + hoursSinceRain + ' hours (~' + daysAgo + 'd) before warmups (' + totalPreGame5DayRain.toFixed(2) + '" in 5d)';
       } else {
         rainDryingNote = 'Rain ended ' + hoursSinceRain + ' hour' + (hoursSinceRain === 1 ? '' : 's') + ' before warmups';
       }
@@ -877,6 +1129,8 @@
       prognosis += ' Rain (' + lateAfternoonRain.toFixed(2) + '") arrives after 4:00 PM wrap-up.';
     }
 
+    var sunlight = calculateSunlightForecast(hourlyData, targetIdx, dailyData, targetDateKey);
+
     return {
       available: true,
       targetHourKey: targetHourKey,
@@ -885,6 +1139,7 @@
       emoji: gameWeather.emoji,
       condition: gameWeather.condition,
       isRain: gameWeather.isRain,
+      sunlight: sunlight,
       totalRain24h: totalRain24h,
       totalRain24hFormatted: totalRain24h.toFixed(2) + '"',
       eventHoursRain: Math.round(eventHoursRain * 100) / 100,
@@ -915,7 +1170,9 @@
       statusIcon: statusIcon,
       prognosis: prognosis,
       recommendation: recommendation,
-      hourlyBreakdown: hourlyBreakdown
+      lookbackHours: HEURISTIC_CONFIG.LOOKBACK_HOURS,
+      hourlyBreakdown: hourlyBreakdown,
+      hourly5DayBreakdown: hourly5DayBreakdown
     };
   }
 
@@ -1079,21 +1336,182 @@
     var escW = (window.API && window.API.escapeHtml) ? window.API.escapeHtml : function(s) {
       return String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
     };
+    var sun = r.sunlight || {
+      headline: r.condition || 'Partly Sunny',
+      subtext: 'Check local cloud cover',
+      level: 'filtered',
+      avgBrightness: 55,
+      uvMax: null,
+      goldenHour: '',
+      sunset: '',
+      windSpeedMph: null,
+      windDir: '',
+      feelsLike: r.temperature,
+      hours: []
+    };
 
-    // Build hourly timeline (extending through 6:00 PM on event day)
+    // Build unified 5-day Hourly Rainfall + Surface Water SVG plot directly above & across the 5 daily columns
+    var fiveDayPlotHtml = '';
+    var dailyList = (r.dailyForecast && Array.isArray(r.dailyForecast)) ? r.dailyForecast : [];
+    var fiveDaySeries = (r.hourly5DayBreakdown && r.hourly5DayBreakdown.length > 0)
+      ? r.hourly5DayBreakdown
+      : (r.hourlyBreakdown || []);
+    if (dailyList.length > 0 && fiveDaySeries.length > 0) {
+      var W = 640;
+      var H = 78;
+      var padL = 32;
+      var padR = 4;
+      var padT = 10;
+      var padB = 6;
+      var plotW = W - padL - padR;
+      var plotH = H - padT - padB;
+      var numDays = dailyList.length;
+      var colW = plotW / numDays;
+
+      // Group hourly readings by date so each day's 24h slice aligns 1:1 above its column
+      var byDateMap = {};
+      var peakRate5d = 0.25;
+      var peakEsm5d = 0.35;
+      for (var si = 0; si < fiveDaySeries.length; si++) {
+        var sItem = fiveDaySeries[si];
+        var sDate = sItem.time ? sItem.time.split('T')[0] : '';
+        var sHr = sItem.time && sItem.time.indexOf('T') !== -1 ? parseInt(sItem.time.split('T')[1].split(':')[0], 10) : 0;
+        if (!byDateMap[sDate]) byDateMap[sDate] = {};
+        byDateMap[sDate][sHr] = sItem;
+        if ((Number(sItem.rain) || 0) > peakRate5d) peakRate5d = Number(sItem.rain) || 0;
+        if ((Number(sItem.surfaceWater) || 0) > peakEsm5d) peakEsm5d = Number(sItem.surfaceWater) || 0;
+      }
+      var maxScale = Math.max(peakRate5d, peakEsm5d, 0.30);
+      var midScale = maxScale / 2;
+
+      // Build 12 bi-hourly bins per day for crisp readability + continuous surface water polyline
+      var svgBars = [];
+      var curvePts = [];
+      var gameBandHtml = '';
+      var totalBins = numDays * 12;
+      var binW = plotW / totalBins;
+
+      for (var dIdx = 0; dIdx < numDays; dIdx++) {
+        var dayObj = dailyList[dIdx];
+        var dayMap = byDateMap[dayObj.date] || {};
+        if (dayObj.isGameDay) {
+          var gx = padL + dIdx * colW + (12 / 24) * colW;
+          var gw = (4 / 24) * colW;
+          gameBandHtml = '<rect x="' + gx.toFixed(1) + '" y="0" width="' + gw.toFixed(1) + '" height="' + H + '" class="pbf-rainplot-gameband"/>' +
+            '<text x="' + (gx + 1).toFixed(1) + '" y="9" class="pbf-rainplot-gamelbl">GAME</text>';
+        }
+        for (var b = 0; b < 12; b++) {
+          var h0 = b * 2;
+          var h1 = h0 + 1;
+          var it0 = dayMap[h0];
+          var it1 = dayMap[h1];
+          var rBin = ((it0 ? (Number(it0.rain) || 0) : 0) + (it1 ? (Number(it1.rain) || 0) : 0));
+          var esmBin = it1 ? (Number(it1.surfaceWater) || 0) : (it0 ? (Number(it0.surfaceWater) || 0) : null);
+          var globalBin = dIdx * 12 + b;
+          var bx = padL + globalBin * binW + 1;
+          if (rBin >= 0.005) {
+            var bh = Math.max(3, Math.min(plotH, (rBin / maxScale) * plotH));
+            var by = padT + plotH - bh;
+            var heavyCls = rBin >= 0.35 ? ' is-heavy' : '';
+            var tip = (dayObj.dayName || '') + ' ' + h0 + ':00–' + (h1 + 1) + ':00 · Rain: ' + rBin.toFixed(2) + '"';
+            svgBars.push('<rect class="pbf-rainplot-bar' + heavyCls + '" x="' + bx.toFixed(1) + '" y="' + by.toFixed(1) + '" width="' + Math.max(3, binW - 2).toFixed(1) + '" height="' + bh.toFixed(1) + '" rx="1.5"><title>' + escW(tip) + '</title></rect>');
+          }
+          if (esmBin != null) {
+            var px = padL + (globalBin + 0.5) * binW;
+            var py = padT + plotH * (1 - Math.min(1, esmBin / maxScale));
+            curvePts.push(px.toFixed(1) + ',' + py.toFixed(1));
+          }
+        }
+      }
+
+      var gridLines = [
+        { val: maxScale, lbl: maxScale.toFixed(2) + '"' },
+        { val: midScale, lbl: midScale.toFixed(2) + '"' },
+        { val: 0, lbl: '0"' }
+      ].map(function(g) {
+        var gy = padT + plotH * (1 - g.val / maxScale);
+        return '<line x1="' + padL + '" y1="' + gy.toFixed(1) + '" x2="' + (W - padR) + '" y2="' + gy.toFixed(1) + '" class="' + (g.val === 0 ? 'pbf-rainplot-base' : 'pbf-rainplot-grid') + '"/>' +
+          '<text x="2" y="' + (gy + 3).toFixed(1) + '" class="pbf-rainplot-axis">' + g.lbl + '</text>';
+      }).join('');
+
+      var vDivs = '';
+      for (var vd = 0; vd <= numDays; vd++) {
+        var vx = (padL + vd * colW).toFixed(1);
+        vDivs += '<line x1="' + vx + '" y1="0" x2="' + vx + '" y2="' + H + '" class="pbf-rainplot-daydiv"/>';
+      }
+
+      var alignedCols = dailyList.map(function(d) {
+        var colCls = 'pbf-5day-col' + (d.isGameDay ? ' is-game' : '') + (d.rain >= 1.0 ? ' is-heavy' : (d.rain >= 0.15 ? ' is-wet' : ''));
+        var tempTxt = d.tempMax != null ? (d.tempMax + '° ' + (d.condition || '')) : (d.condition || '');
+        return '<div class="' + colCls + '">' +
+          '<div class="pbf-5day-top">' +
+            '<span>' + escW(d.dayName || '') + (d.isGameDay ? ' ★' : '') + '</span>' +
+            '<span class="pbf-5day-in">' + escW(d.rainFormatted) + '</span>' +
+          '</div>' +
+          '<div class="pbf-5day-sub">' + escW(tempTxt) + '</div>' +
+        '</div>';
+      }).join('');
+
+      fiveDayPlotHtml =
+        '<div class="pbf-tel-section">' +
+          '<div class="pbf-tel-subhead">' +
+            '<span class="pbf-tel-label">Hourly Rainfall &amp; Surface Water · 5-Day Lookback</span>' +
+            '<span class="pbf-rainplot-legend">' +
+              '<span><span class="pbf-leg-bar"></span>Hourly (in/hr)</span>' +
+              '<span><span class="pbf-leg-line"></span>Surface water</span>' +
+              '<strong>5d: ' + escW(r.rainfall5DayFormatted) + '</strong>' +
+            '</span>' +
+          '</div>' +
+          '<div class="pbf-rainplot-card">' +
+            '<svg class="pbf-rainplot-svg" viewBox="0 0 ' + W + ' ' + H + '" preserveAspectRatio="none" role="img" aria-label="Hourly rainfall bars and surface water curve across the 5-day lookback ending on game day">' +
+              gameBandHtml + gridLines + vDivs + svgBars.join('') +
+              (curvePts.length > 1 ? '<polyline class="pbf-rainplot-curve" points="' + curvePts.join(' ') + '"/>' : '') +
+            '</svg>' +
+            '<div class="pbf-5day-aligned" style="grid-template-columns: 32px repeat(' + numDays + ', minmax(0, 1fr));">' +
+              '<div class="pbf-5day-gutter">5d</div>' +
+              alignedCols +
+            '</div>' +
+          '</div>' +
+        '</div>';
+    }
+
+    // Build compact Hourly Game Window (12p - 3p) Rain + Sunlight Brightness & Warmth strip
+    var sunlightHoursHtml = '';
+    if (sun.hours && sun.hours.length > 0) {
+      var sunsetPill = sun.sunset
+        ? '<span class="pbf-sunset-pill">' + (sun.goldenHour ? 'Golden ' + escW(sun.goldenHour) + ' · ' : '') + 'Sunset ' + escW(sun.sunset) + '</span>'
+        : '';
+      sunlightHoursHtml =
+        '<div class="pbf-tel-section">' +
+          '<div class="pbf-tel-subhead">' +
+            '<span class="pbf-tel-label">Game Window (12p – 4p) · Rain &amp; Sunlight Warmth</span>' +
+            sunsetPill +
+          '</div>' +
+          '<div class="pbf-sun-hours-grid">' +
+            sun.hours.map(function(h) {
+              var tempPart = h.temp != null ? (h.temp + '°') : '';
+              var rainPart = h.rain >= 0.005 ? h.rainFormatted : 'Dry';
+              return '<div class="pbf-sun-hour tone-' + escW(h.tone) + '" title="' + escW(h.label + ': ' + h.skyLabel + ' (' + h.brightness + '% sun brightness, ' + h.cloudPct + '% cloud cover), Rain ' + h.rainFormatted) + '">' +
+                '<div class="pbf-sun-hour-top"><strong>' + escW(h.label) + '</strong><span>' + escW(tempPart) + ' · ' + escW(rainPart) + '</span></div>' +
+                '<div class="pbf-sun-hour-sky">' + escW(h.skyLabel) + '</div>' +
+              '</div>';
+            }).join('') +
+          '</div>' +
+        '</div>';
+    }
+
+    // Build collapsible exact 24h numeric Rain & Surface Water breakdown (preserves power-user detail & test hooks)
     var timelineHtml = '';
     if (r.hourlyBreakdown && r.hourlyBreakdown.length > 0) {
       var startDayName = 'Sat';
       var endDayName = 'Sun';
-      if (r.hourlyBreakdown.length > 0) {
-        var firstItemDate = r.hourlyBreakdown[0].time.split('T')[0];
-        var lastItemDate = r.hourlyBreakdown[r.hourlyBreakdown.length - 1].time.split('T')[0];
-        var daysOfWeek = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
-        var d1 = new Date(firstItemDate + 'T12:00:00.000Z');
-        var d2 = new Date(lastItemDate + 'T12:00:00.000Z');
-        if (!isNaN(d1.getTime())) startDayName = daysOfWeek[d1.getUTCDay()];
-        if (!isNaN(d2.getTime())) endDayName = daysOfWeek[d2.getUTCDay()];
-      }
+      var firstItemDate = r.hourlyBreakdown[0].time.split('T')[0];
+      var lastItemDate = r.hourlyBreakdown[r.hourlyBreakdown.length - 1].time.split('T')[0];
+      var daysOfWeek = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+      var d1 = new Date(firstItemDate + 'T12:00:00.000Z');
+      var d2 = new Date(lastItemDate + 'T12:00:00.000Z');
+      if (!isNaN(d1.getTime())) startDayName = daysOfWeek[d1.getUTCDay()];
+      if (!isNaN(d2.getTime())) endDayName = daysOfWeek[d2.getUTCDay()];
       var timelineRangeLabel = startDayName + ' 12 PM → ' + endDayName + ' 6 PM';
       var scaleMax = Math.max(Number(r.maxHourlyRain) || 0, Number(r.maxSurfaceWater) || 0, 0.25);
       var puddleThreshold = HEURISTIC_CONFIG.THRESHOLDS.DAMP_MAX;
@@ -1128,7 +1546,7 @@
           ' | Temp: ' + item.temp + '°F' +
           ' | Hourly Rainfall: ' + rainVal.toFixed(2) + ' in/hr' +
           ' | Expected Surface Water: ' + surfaceVal.toFixed(2) + ' in';
-        var safeTooltip = window.API ? window.API.escapeHtml(tooltipText) : tooltipText;
+        var safeTooltip = escW(tooltipText);
 
         return `
           <div class="${colClasses}" title="${safeTooltip}">
@@ -1148,148 +1566,84 @@
       }).join('');
 
       timelineHtml = `
-        <div style="margin-top: 8px; padding-top: 8px; border-top: 1px dashed var(--border);">
-          <div class="hourly-drainage-header">
-            <span style="font-size: 0.8rem; font-weight: 700; color: var(--secondary);">
-              📊 Hourly Rainfall vs. Expected Surface Water (${escW(timelineRangeLabel)})
-            </span>
-            <div class="hourly-drainage-summary-chips">
-              <span class="hourly-metric-chip rain">💧 Peak Rain: ${(Number(r.maxHourlyRain) || 0).toFixed(2)}"/hr</span>
-              <span class="hourly-metric-chip surface">🌊 Noon Warmup Water: ${escW(r.effectiveMoistureFormatted)}</span>
+        <details class="pbf-hourly-details">
+          <summary class="pbf-hourly-summary">
+            <span>Hourly Rainfall vs. Expected Surface Water (${escW(timelineRangeLabel)})</span>
+            <span class="pbf-hourly-summary-meta">Noon Warmup Water: ${escW(r.effectiveMoistureFormatted)}</span>
+          </summary>
+          <div class="pbf-hourly-details-body">
+            <div class="hourly-drainage-header">
+              <div class="hourly-drainage-summary-chips">
+                <span class="hourly-metric-chip rain">💧 Peak Rain: ${(Number(r.maxHourlyRain) || 0).toFixed(2)}"/hr</span>
+                <span class="hourly-metric-chip surface">🌊 Noon Warmup Water: ${escW(r.effectiveMoistureFormatted)}</span>
+              </div>
             </div>
-          </div>
-          <div class="hourly-drainage-legend">
-            <span class="hourly-legend-item">
-              <span class="hourly-legend-swatch rain"></span>
-              <span>Hourly Rainfall (in/hr)</span>
-              <span class="hourly-legend-sub">· falling that hour</span>
-            </span>
-            <span class="hourly-legend-item">
-              <span class="hourly-legend-swatch surface"></span>
-              <span>Expected Surface Water (in)</span>
-              <span class="hourly-legend-sub">· left on field after τ = ${HEURISTIC_CONFIG.DRAINAGE_DECAY_HOURS}h drainage</span>
-            </span>
-            <span class="hourly-legend-item">
-              <span class="hourly-legend-swatch game-window"></span>
-              <span>Game Window (12 PM – 6 PM)</span>
-            </span>
-            ${scaleMax >= puddleThreshold ? `
+            <div class="hourly-drainage-legend">
               <span class="hourly-legend-item">
-                <span class="hourly-legend-swatch threshold-line"></span>
-                <span>Puddle Alert (${puddleThreshold.toFixed(2)}")</span>
+                <span class="hourly-legend-swatch rain"></span>
+                <span>Hourly Rainfall (in/hr)</span>
               </span>
-            ` : ''}
-          </div>
-          <div class="hourly-drainage-scroll">
-            <div class="hourly-drainage-grid">
-              <div class="hourly-axis-col">
-                <div class="hourly-axis-hour">Hour</div>
-                <div class="hourly-axis-bars">
-                  <span>${scaleMax.toFixed(2)}"</span>
-                  <span>0.00"</span>
+              <span class="hourly-legend-item">
+                <span class="hourly-legend-swatch surface"></span>
+                <span>Expected Surface Water (in)</span>
+              </span>
+              <span class="hourly-legend-item">
+                <span class="hourly-legend-swatch game-window"></span>
+                <span>Game Window (12 PM – 6 PM)</span>
+              </span>
+            </div>
+            <div class="hourly-drainage-scroll">
+              <div class="hourly-drainage-grid">
+                <div class="hourly-axis-col">
+                  <div class="hourly-axis-hour">Hour</div>
+                  <div class="hourly-axis-bars">
+                    <span>${scaleMax.toFixed(2)}"</span>
+                    <span>0.00"</span>
+                  </div>
+                  <div class="hourly-axis-val rain">💧 Rain</div>
+                  <div class="hourly-axis-val surface">🌊 Water</div>
                 </div>
-                <div class="hourly-axis-val rain">💧 Rain</div>
-                <div class="hourly-axis-val surface">🌊 Water</div>
-              </div>
-              <div class="hourly-cols-track">
-                ${guideHtml}
-                ${timelineItems}
+                <div class="hourly-cols-track">
+                  ${guideHtml}
+                  ${timelineItems}
+                </div>
               </div>
             </div>
+            <p class="pbf-model-note">${escW(r.prognosis)} <strong>${escW(r.recommendation)}</strong> (5-day lookback: &tau; = ${HEURISTIC_CONFIG.DRAINAGE_DECAY_HOURS}h surface / ${HEURISTIC_CONFIG.DEEP_SOAK_DECAY_HOURS}h deep-soak decay.)</p>
           </div>
-        </div>
+        </details>
       `;
     }
 
+    var windSub = (sun.windSpeedMph != null)
+      ? ((sun.windDir ? sun.windDir + ' ' : '') + sun.windSpeedMph + ' mph')
+      : (escW(fieldName));
+    var feelsSub = (sun.feelsLike != null && sun.feelsLike !== r.temperature)
+      ? ('Feels ' + sun.feelsLike + '° · ' + windSub)
+      : windSub;
+
     container.innerHTML = `
-      <div class="card smart-rainout-card status-${escW(r.status)}" style="margin-bottom: 14px; box-shadow: var(--shadow-sm);">
-        <!-- Top Status Bar (Badge + Title + Prognosis + Temp chip aligned cleanly) -->
-        <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; margin-bottom: 8px;">
-          <div style="flex: 1 1 360px; min-width: 0;">
-            <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">
-              <h2 style="color: var(--secondary); font-size: 1.05rem; margin: 0;">
-                🌧️ Smart Rainout &amp; Surface Drainage
-              </h2>
-              <span class="badge ${escW(r.badgeClass)}" style="font-size: 0.74rem; padding: 2px 8px; font-weight: 700;">
-                ${escW(r.statusIcon)} ${escW(r.statusLabel)}
-              </span>
-              <span style="font-size: 0.76rem; color: var(--text-muted); font-weight: 600;">
-                📍 ${escW(fieldName)}
-              </span>
-            </div>
-            <p style="font-size: 0.82rem; color: var(--text-main); margin: 4px 0 0 0; line-height: 1.35;">
-              ${escW(r.prognosis)}
-            </p>
+      <div class="card smart-rainout-card pbf-telemetry-card status-${escW(r.status)}">
+        <div class="pbf-tel-grid">
+          <div class="pbf-tel-cell">
+            <div class="pbf-tel-label">Weather &amp; Wind</div>
+            <div class="pbf-tel-val">${escW(r.temperature)}°F ${escW(r.condition)}</div>
+            <div class="pbf-tel-sub">${escW(feelsSub)}</div>
           </div>
-          <div class="weather-noon-chip">
-            <span class="weather-noon-temp">
-              <span>${escW(r.emoji)}</span> <span>${escW(r.temperature)}°F</span>
-            </span>
-            <span style="font-size: 0.74rem; color: var(--text-muted); font-weight: 600;">
-              ${escW(r.condition)} at Noon
-            </span>
+          <div class="pbf-tel-cell">
+            <div class="pbf-tel-label">Surface Water (ESM)</div>
+            <div class="pbf-tel-val weather-moisture-val">${escW(r.effectiveMoistureFormatted)} · ${escW(r.statusLabel.split('(')[0].trim())}</div>
+            <div class="pbf-tel-sub">${escW(r.rainDryingNote)}</div>
+          </div>
+          <div class="pbf-tel-cell">
+            <div class="pbf-tel-label">Sunlight &amp; Warmth</div>
+            <div class="pbf-tel-val pbf-sun-val-${escW(sun.level)}">${escW(sun.headline)}</div>
+            <div class="pbf-tel-sub">${escW(sun.subtext)}</div>
           </div>
         </div>
-
-        <!-- Compact Metrics Grid -->
-        <div class="weather-kpi-grid">
-          <div class="weather-kpi-tile">
-            <div class="weather-kpi-label">5-Day Rain</div>
-            <div class="weather-kpi-val">🌧️ ${escW(r.rainfall5DayFormatted)}</div>
-            <div class="weather-kpi-sub">Game &amp; prior 4 days</div>
-          </div>
-
-          <div class="weather-kpi-tile">
-            <div class="weather-kpi-label">24h Rain Total</div>
-            <div class="weather-kpi-val">🌧️ ${escW(r.totalRain24hFormatted)}</div>
-            <div class="weather-kpi-sub">Sat 12p – Sun 12p</div>
-          </div>
-
-          <div class="weather-kpi-tile">
-            <div class="weather-kpi-label">Drying Clearance</div>
-            <div class="weather-kpi-val">⏱️ ${r.hoursSinceRain >= 24 ? '24h+ Dry' : escW(r.hoursSinceRain) + 'h Dry'}</div>
-            <div class="weather-kpi-sub">${escW(r.rainDryingNote)}</div>
-          </div>
-
-          <div class="weather-kpi-tile">
-            <div class="weather-kpi-label">Surface Moisture</div>
-            <div class="weather-kpi-val weather-moisture-val">🌊 ${escW(r.effectiveMoistureFormatted)}</div>
-            <div class="weather-kpi-sub">Exponential drainage</div>
-          </div>
-
-          <div class="weather-kpi-tile">
-            <div class="weather-kpi-label">Recommendation</div>
-            <div class="weather-kpi-rec">${escW(r.recommendation)}</div>
-          </div>
-        </div>
-
-        <!-- 5-Day Rainfall Prediction Across the Card (Daily Breakdown) -->
-        ${(r.dailyForecast && r.dailyForecast.length > 0) ? `
-          <div style="margin-top: 8px; background: var(--bg-card); border: 1px solid var(--border); border-radius: var(--radius-sm); padding: 7px 10px;">
-            <div style="display: flex; align-items: center; justify-content: space-between; gap: 6px; flex-wrap: wrap; margin-bottom: 4px;">
-              <div style="font-size: 0.76rem; font-weight: 700; color: var(--secondary); display: inline-flex; align-items: center; gap: 6px; flex-wrap: wrap;">
-                <span>🌧️ <strong>5-Day Rainfall Prediction: ${escW(r.rainfall5DayFormatted)}</strong></span>
-                ${r.todayForecast ? `
-                  <span class="badge" style="font-size: 0.68rem; padding: 1px 7px; font-weight: 700; background: rgba(0, 56, 49, 0.09); color: var(--secondary); border: 1px solid var(--secondary); border-radius: 4px; display: inline-flex; align-items: center; gap: 4px;">
-                    📍 Today's Rain: <strong>${escW(r.todayForecast.rainFormatted)}</strong> (${escW(r.todayForecast.dayName || 'Today')})
-                  </span>
-                ` : ''}
-              </div>
-              <div style="font-size: 0.7rem; color: var(--text-muted); font-weight: 600;">
-                Event day &amp; 4 previous days
-              </div>
-            </div>
-            ${renderDailyRainTrackHtml(r.dailyForecast)}
-          </div>
-        ` : ''}
-
-        <!-- 24-Hour Drainage Breakdown Timeline -->
+        ${fiveDayPlotHtml}
+        ${sunlightHoursHtml}
         ${timelineHtml}
-
-        <!-- Heuristic Transparency Note -->
-        <div style="margin-top: 8px; font-size: 0.71rem; color: var(--text-muted); line-height: 1.35; background: var(--bg-subtle); padding: 5px 9px; border-radius: var(--radius-sm);">
-          💡 <strong>Drainage Model:</strong> Tracks prior 24h rain with &tau; = ${HEURISTIC_CONFIG.DRAINAGE_DECAY_HOURS}h percolation decay; compares hourly rain (blue, in/hr) vs. remaining surface water (amber, in).
-        </div>
       </div>
     `;
   }

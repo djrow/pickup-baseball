@@ -717,6 +717,7 @@
     var isArtPage = pathname.endsWith('art.html') || pathname === '/art';
     var isGalleryPage = pathname.endsWith('gallery.html') || pathname === '/gallery';
     var isClubhousePage = pathname.endsWith('clubhouse.html') || pathname === '/clubhouse';
+    var isSchedulePage = pathname === '/' || pathname === '' || pathname.endsWith('index.html') || pathname.endsWith('event.html') || pathname === '/event' || pathname.endsWith('archive.html') || pathname === '/archive';
 
     var authHtml;
     if (user) {
@@ -738,6 +739,16 @@
         '<a href="/login.html" class="btn-login"><span class="btn-login-icon">⚾ </span><span>' + this.escapeHtml(this.t('nav.login')) + '</span></a>';
     }
 
+    var scheduleInlineHtml = '<a href="/index.html" class="nav-inline-link' + (isSchedulePage ? ' active' : '') + '"' + (isSchedulePage ? ' aria-current="page"' : '') + '>' + this.escapeHtml(this.t('nav.schedule', 'Schedule')) + '</a>';
+    var clubhouseInlineHtml = '<a href="/clubhouse.html" class="nav-inline-link' + (isClubhousePage ? ' active' : '') + '"' + (isClubhousePage ? ' aria-current="page"' : '') + ' title="' + this.escapeHtml(this.t('nav.clubhouse_title', 'Clubhouse Chat & Voice Dugout')) + '">' + this.escapeHtml(this.t('nav.clubhouse', 'Clubhouse')) + '</a>';
+    var galleryInlineHtml = '<a href="/gallery.html" class="nav-inline-link' + (isGalleryPage || isArtPage ? ' active' : '') + '"' + (isGalleryPage || isArtPage ? ' aria-current="page"' : '') + ' title="' + this.escapeHtml(this.t('nav.gallery_title', 'Photo, Video & Art Gallery')) + '">' + this.escapeHtml(this.t('nav.photos', 'Photos')) + '</a>';
+    var aboutInlineHtml = '<a href="/about.html" class="nav-inline-link' + (isAboutPage ? ' active' : '') + '"' + (isAboutPage ? ' aria-current="page"' : '') + ' title="' + this.escapeHtml(this.t('nav.about_title', 'About Pickup Baseball Foundation')) + '">' + this.escapeHtml(this.t('nav.about', 'About')) + '</a>';
+    var donateInlineHtml = '<a href="/donate.html" class="nav-inline-link' + (isDonatePage ? ' active' : '') + '"' + (isDonatePage ? ' aria-current="page"' : '') + '>' + this.escapeHtml(this.t('nav.donate', 'Donate')) + '</a>';
+    var adminInlineHtml = (user && user.canManageEvents)
+      ? '<a href="/admin.html" class="nav-inline-link nav-inline-admin' + (isAdminPage ? ' active' : '') + '"' + (isAdminPage ? ' aria-current="page"' : '') + '>' + this.escapeHtml(user.isAdmin ? this.t('nav.admin') : this.t('nav.org')) + '</a>'
+      : '';
+
+    var scheduleDropHtml = '<a href="/index.html" role="menuitem" class="nav-dropdown-item' + (isSchedulePage ? ' active' : '') + '"><span>📅</span> <span>' + this.escapeHtml(this.t('nav.schedule', 'Schedule')) + '</span></a>';
     var clubhouseLinkHtml = '<a href="/clubhouse.html" role="menuitem" class="nav-dropdown-item nav-link-clubhouse' + (isClubhousePage ? ' active' : '') + '" title="' + this.escapeHtml(this.t('nav.clubhouse_title', 'Clubhouse Chat & Voice Dugout')) + '"><span>💬</span> <span>' + this.escapeHtml(this.t('nav.clubhouse', 'Clubhouse')) + '</span></a>';
     var galleryLinkHtml = '<a href="/gallery.html" role="menuitem" class="nav-dropdown-item nav-link-gallery' + (isGalleryPage || isArtPage ? ' active' : '') + '" title="' + this.escapeHtml(this.t('nav.gallery_title', 'Photo, Video & Art Gallery')) + '"><span class="nav-gallery-icon">📸</span> <span>' + this.escapeHtml(this.t('nav.gallery', 'Gallery & Art')) + '</span></a>';
     var aboutLinkHtml = '<a href="/about.html" role="menuitem" class="nav-dropdown-item nav-link-about' + (isAboutPage ? ' active' : '') + '" title="' + this.escapeHtml(this.t('nav.about_title', 'About Pickup Baseball Foundation')) + '"><span>ℹ️</span> <span>' + this.escapeHtml(this.t('nav.about', 'About Us')) + '</span></a>';
@@ -756,6 +767,14 @@
           '<span class="brand-short">PBF</span>' +
         '</a>' +
         '<div class="nav-links">' +
+          '<div class="nav-inline-links" role="navigation" aria-label="Primary">' +
+            scheduleInlineHtml +
+            clubhouseInlineHtml +
+            galleryInlineHtml +
+            aboutInlineHtml +
+            donateInlineHtml +
+            adminInlineHtml +
+          '</div>' +
           authHtml +
           '<div class="nav-dropdown" id="nav-menu-dropdown">' +
             '<button type="button" id="nav-menu-toggle" class="nav-menu-btn' + (menuActive ? ' has-active' : '') + '" aria-haspopup="true" aria-expanded="false" aria-controls="nav-menu-panel">' +
@@ -764,6 +783,7 @@
               '<span class="nav-menu-caret" aria-hidden="true">▾</span>' +
             '</button>' +
             '<div id="nav-menu-panel" class="nav-dropdown-menu" role="menu" aria-hidden="true">' +
+              scheduleDropHtml +
               clubhouseLinkHtml +
               galleryLinkHtml +
               aboutLinkHtml +

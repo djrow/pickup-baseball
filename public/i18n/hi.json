@@ -405,5 +405,10 @@
   "event.auto_reminders_label": "📬 Send automatic 24-hour pre-event reminder emails to confirmed attendees",
   "how.s5_title": "5. क्लबहाउस में जुड़ें",
   "how.s5_desc": "मैचों के बीच जुड़े रहने के लिए क्लबहाउस से जुड़ें—बैटिंग प्रैक्टिस के लिए अपना वॉक-अप गीत चुनें, वॉइस कॉल में शामिल हों, इमेज, GIF और वीडियो लिंक साझा करें, अपनी पसंद से पुश नोटिफिकेशन चालू करें, और जब चाहें अपनी सामग्री साथ लेकर बाहर निकलें।",
-  "how.s5_cta": "क्लबहाउस खोलें →"
+  "how.s5_cta": "क्लबहाउस खोलें →",
+  "nav.schedule": "Schedule",
+  "nav.photos": "Photos",
+  "event.join_us_heading": "Join Us This Sunday",
+  "event.prev_game": "Prev",
+  "event.next_game": "Next"
 }

@@ -405,5 +405,10 @@
   "event.auto_reminders_label": "📬 Send automatic 24-hour pre-event reminder emails to confirmed attendees",
   "how.s5_title": "5. Շփվեք Clubhouse-ում",
   "how.s5_desc": "Միացեք Clubhouse-ին՝ խաղերի միջև կապի մեջ մնալու համար. ընտրեք ձեր մուտքի երգը հարվածային մարզման համար, միացեք ձայնային զանգերին, կիսվեք պատկերների, GIF-ների և տեսանյութերի հղումներով, միացրեք կամընտիր push ծանուցումները և ցանկացած պահի դուրս եկեք՝ ձեր բովանդակությունը ձեզ հետ տանելով։",
-  "how.s5_cta": "Բացել Clubhouse-ը →"
+  "how.s5_cta": "Բացել Clubhouse-ը →",
+  "nav.schedule": "Schedule",
+  "nav.photos": "Photos",
+  "event.join_us_heading": "Join Us This Sunday",
+  "event.prev_game": "Prev",
+  "event.next_game": "Next"
 }

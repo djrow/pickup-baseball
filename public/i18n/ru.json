@@ -405,5 +405,10 @@
   "event.auto_reminders_label": "📬 Send automatic 24-hour pre-event reminder emails to confirmed attendees",
   "how.s5_title": "5. Общайтесь в Клубхаусе (Clubhouse)",
   "how.s5_desc": "Присоединяйтесь к Клубхаусу, чтобы оставаться на связи между играми: выберите музыку выхода на биту для тренировки, участвуйте в голосовых звонках, делитесь ссылками на фото, GIF и видео, включайте добровольные push-уведомления и выходите в любой момент, забирая свой контент с собой.",
-  "how.s5_cta": "Открыть Клубхаус →"
+  "how.s5_cta": "Открыть Клубхаус →",
+  "nav.schedule": "Schedule",
+  "nav.photos": "Photos",
+  "event.join_us_heading": "Join Us This Sunday",
+  "event.prev_game": "Prev",
+  "event.next_game": "Next"
 }

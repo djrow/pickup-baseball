@@ -405,5 +405,10 @@
   "event.auto_reminders_label": "📬 Send automatic 24-hour pre-event reminder emails to confirmed attendees",
   "how.s5_title": "5. 加入俱乐部 (Clubhouse)",
   "how.s5_desc": "加入俱乐部，在比赛间隙保持联系——为打击练习设置专属出场曲、加入语音通话、分享图片/GIF/视频链接、按需开启推送通知，并可随时退出并带走您发布的内容。",
-  "how.s5_cta": "进入俱乐部 →"
+  "how.s5_cta": "进入俱乐部 →",
+  "nav.schedule": "Schedule",
+  "nav.photos": "Photos",
+  "event.join_us_heading": "Join Us This Sunday",
+  "event.prev_game": "Prev",
+  "event.next_game": "Next"
 }

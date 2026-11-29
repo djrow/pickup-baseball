@@ -405,5 +405,10 @@
   "event.auto_reminders_label": "📬 Enviar correos automáticos de recordatorio 24 horas antes del evento a los asistentes confirmados",
   "how.s5_title": "5. Pasa el Rato en el Clubhouse",
   "how.s5_desc": "Únete al Clubhouse para seguir conectado entre partidos: elige tu canción de entrada para la práctica de bateo, únete a llamadas de voz, comparte enlaces de imágenes, GIFs y videos, activa notificaciones push opcionales y sal cuando quieras llevándote tu contenido.",
-  "how.s5_cta": "Abrir el Clubhouse →"
+  "how.s5_cta": "Abrir el Clubhouse →",
+  "nav.schedule": "Schedule",
+  "nav.photos": "Photos",
+  "event.join_us_heading": "Join Us This Sunday",
+  "event.prev_game": "Prev",
+  "event.next_game": "Next"
 }

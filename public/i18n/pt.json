@@ -405,5 +405,10 @@
   "event.auto_reminders_label": "📬 Send automatic 24-hour pre-event reminder emails to confirmed attendees",
   "how.s5_title": "5. Interaja no Clubhouse",
   "how.s5_desc": "Entre no Clubhouse para manter contato entre os jogos: defina sua música de entrada para o treino de rebatida, participe de chamadas de voz, compartilhe links de imagens, GIFs e vídeos, ative notificações push opcionais e saia quando quiser levando seu conteúdo.",
-  "how.s5_cta": "Abrir o Clubhouse →"
+  "how.s5_cta": "Abrir o Clubhouse →",
+  "nav.schedule": "Schedule",
+  "nav.photos": "Photos",
+  "event.join_us_heading": "Join Us This Sunday",
+  "event.prev_game": "Prev",
+  "event.next_game": "Next"
 }

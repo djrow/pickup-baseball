@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Game Details & RSVP - Sunday Pickup Baseball</title>
+  <title>Game Details &amp; RSVP - Sunday Pickup Baseball</title>
   <link rel="stylesheet" href="/css/style.css?v=189">
   <link rel="stylesheet" href="/css/dialog.css?v=189">
   <link rel="stylesheet" href="/css/weather.css?v=189">
@@ -55,17 +55,21 @@
   </header>
 
   <main class="container event-detail-main" id="main-content" style="margin-top: 14px; margin-bottom: 36px;">
-    
-    <!-- Breadcrumb -->
-    <div style="margin-bottom: 10px;">
-      <a href="/index.html" style="color: var(--secondary); text-decoration: none; font-weight: 600; font-size: 0.86rem;" data-i18n="event.back_to_games">
+
+    <!-- Top Sub-Bar: Back to Schedule + Access-Scoped Prev / Next Event -->
+    <div class="pbf-ev-subbar">
+      <a href="/index.html" class="pbf-back-link" data-i18n="event.back_to_games">
         ← Back to All Games
       </a>
+      <nav class="pbf-ev-pager" id="event-pager-nav" aria-label="Adjacent games">
+        <a href="#" id="event-nav-prev" class="pbf-pager-btn is-disabled" aria-disabled="true" tabindex="-1">‹ <span data-i18n="event.prev_game">Prev</span></a>
+        <a href="#" id="event-nav-next" class="pbf-pager-btn is-disabled" aria-disabled="true" tabindex="-1"><span data-i18n="event.next_game">Next</span> ›</a>
+      </nav>
     </div>
 
     <!-- Loading State -->
-    <div id="event-loading">
-      <p style="color: var(--text-muted);" data-i18n="event.loading">Loading game details...</p>
+    <div id="event-loading" class="pbf-card">
+      <p style="color: var(--text-muted); margin: 0;" data-i18n="event.loading">Loading game details...</p>
     </div>
 
     <!-- Error State -->
@@ -75,398 +79,372 @@
     <div id="event-container" style="display: none;">
 
       <!-- Rainout Banner (Shown when event is rained out) -->
-      <div id="rainout-banner" style="display: none; margin-bottom: 12px;"></div>
+      <div id="rainout-banner" style="display: none; margin-bottom: 14px;"></div>
 
-      <!-- Event Header Card -->
-      <div class="card event-hero-card" style="border-top: 4px solid var(--secondary);">
-        <div class="card-header" style="margin-bottom: 10px;">
-          <div style="display: flex; align-items: center; gap: 10px; flex-wrap: wrap;">
-            <span class="badge badge-green" id="event-status-badge" data-i18n="event.upcoming_badge">Upcoming Game</span>
-            <h1 id="event-title" style="color: var(--secondary); font-size: 1.45rem; margin: 0;"></h1>
+      <!-- Quiet Collapsible Organizer Bar (Shown only to organizers/admins, collapsed by default) -->
+      <details id="organizer-toolbar-details" class="pbf-organizer-bar" style="display: none;">
+        <summary class="pbf-organizer-summary">
+          <span class="pbf-organizer-title">⚙️ Organizer Controls</span>
+          <span class="pbf-organizer-hint">Edit · Invite · Attendance · Rainout</span>
+        </summary>
+        <div class="pbf-organizer-body">
+          <div id="admin-actions-container" style="display: none; gap: 6px; flex-wrap: wrap; margin-bottom: 10px;"></div>
+          <div id="edit-event-panel" style="display: none; margin-bottom: 10px;"></div>
+          <div id="organizer-invite-panel" style="display: none; margin-bottom: 10px;"></div>
+          <div class="organizer-controls-grid">
+            <div id="organizer-attendance-panel" style="display: none;"></div>
+            <div id="organizer-rainout-panel" style="display: none;"></div>
           </div>
-          <div id="admin-actions-container" style="display: none; gap: 6px; flex-wrap: wrap;"></div>
         </div>
+      </details>
 
-        <div id="edit-event-panel" style="display: none; margin-bottom: 10px;"></div>
-        <div id="organizer-invite-panel" style="display: none; margin-bottom: 10px;"></div>
-        <div class="organizer-controls-grid">
-          <div id="organizer-attendance-panel" style="display: none;"></div>
-          <div id="organizer-rainout-panel" style="display: none;"></div>
-        </div>
+      <!-- Dugout Split Two-Column Layout -->
+      <div class="pbf-split pbf-split-event">
 
-        <div class="event-meta-grid">
-          <div class="meta-item">
-            <span class="meta-icon">
-              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
-            </span>
-            <div>
-              <div class="meta-label" data-i18n="home.date_time">Date &amp; Time</div>
-              <div class="meta-value" id="event-datetime"></div>
-            </div>
-          </div>
-          <div class="meta-item">
-            <span class="meta-icon orange">
-              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>
-            </span>
-            <div>
-              <div class="meta-label" data-i18n="home.field_location">Field Location</div>
-              <div class="meta-value">
+        <!-- LEFT MAIN COLUMN: Header -> Weather/5d/Sunlight -> BP & Roster -> Field Notes -->
+        <div class="pbf-split-main">
+
+          <!-- 1. Compact 2-Line Event Header -->
+          <section class="pbf-card pbf-ev-header pbf-ev-order-1">
+            <div class="pbf-ev-eyebrow-row">
+              <span class="badge badge-green" id="event-status-badge" data-i18n="event.upcoming_badge">Upcoming Game</span>
+              <span class="pbf-ev-meta-sep" aria-hidden="true">·</span>
+              <span id="event-datetime" class="pbf-ev-meta-item pbf-num"></span>
+              <span class="pbf-ev-meta-sep" aria-hidden="true">·</span>
+              <span class="pbf-ev-meta-item">
                 <span id="event-location"></span>
                 <span id="event-map-link"></span>
-              </div>
-            </div>
-          </div>
-          <div class="meta-item" id="event-weather-meta-item">
-            <span class="meta-icon orange">
-              <span id="event-weather-icon" style="font-size: 1.25rem; line-height: 1;">⛅</span>
-            </span>
-            <div>
-              <div class="meta-label">Weather &amp; Forecast</div>
-              <div class="meta-value" id="event-weather-display">
-                <span style="color: var(--text-muted); font-size: 0.88rem;">Checking forecast...</span>
-              </div>
-            </div>
-          </div>
-          <div class="meta-item">
-            <span class="meta-icon">
-              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
-            </span>
-            <div>
-              <div class="meta-label" data-i18n="event.roster_count">Roster Count</div>
-              <div class="meta-value" id="event-attendee-count" style="color: var(--primary); font-size: 1.15rem; font-weight: 700;">
-                0 Players
-              </div>
-            </div>
-          </div>
-          <div class="meta-item">
-            <span class="meta-icon orange">
-              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
-            </span>
-            <div style="flex: 1;">
-              <div class="meta-label" data-i18n="event.duties_status">Tasks Status</div>
-              <div class="meta-value" id="event-duties-status"></div>
-            </div>
-          </div>
-          <div class="meta-item" id="event-bp-meta-item">
-            <span class="meta-icon orange">
-              <span style="font-size: 1.25rem; line-height: 1;">⚾</span>
-            </span>
-            <div style="flex: 1;">
-              <div class="meta-label">Batting Practice (BP)</div>
-              <div class="meta-value">
-                <span id="event-bp-summary" style="font-size: 0.95rem; font-weight: 700; color: var(--primary);">12:30 PM – 1:30 PM</span>
-                <a href="#bp-order-section" style="display: inline-flex; align-items: center; min-height: 26px; padding: 2px 4px; margin-left: 6px; font-size: 0.78rem; text-decoration: underline; color: var(--secondary); font-weight: 700;">View Lineup Sheet ↓</a>
-              </div>
-            </div>
-          </div>
-          <div class="meta-item" id="event-calendar-meta-item">
-            <span class="meta-icon">
-              <span style="font-size: 1.2rem; line-height: 1;">🔄</span>
-            </span>
-            <div style="flex: 1; min-width: 0;">
-              <div class="meta-label" data-i18n="event.calendar_label">Game Calendar</div>
-              <div class="meta-value" id="event-calendar-actions" style="margin-top: 3px;">
-                <button type="button" id="event-subscribe-ics-btn" class="btn btn-outline btn-sm" aria-expanded="false" aria-controls="event-subscribe-panel" data-i18n="calendar.subscribe_game_btn" title="Subscribe to live updates for this game or add to Google Calendar">
-                  🔄 Subscribe Game (.ics)
-                </button>
-                <button type="button" id="event-share-btn" class="btn btn-outline btn-sm" style="margin-left: 4px;" data-i18n="event.share_btn" title="Share this game link">
-                  🔗 Share Event
-                </button>
-              </div>
-            </div>
-          </div>
-        </div>
-
-        <div id="event-subscribe-panel" class="calendar-subscribe-panel" style="display: none; margin-bottom: 10px;"></div>
-
-        <p id="event-description" style="color: var(--text-main); font-size: 0.88rem; margin: 4px 0 0 0; white-space: pre-wrap;"></p>
-      </div>
-
-      <!-- Smart Rainout Assistant & Field Surface Accumulation Widget -->
-      <div id="smart-rainout-widget" style="margin-bottom: 14px;"></div>
-
-      <!-- Simplified Group RSVP & Volunteer Tasks Section -->
-      <section class="card" id="rsvp-section" style="border: 2px solid var(--primary); background: var(--bg-card);">
-        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; flex-wrap: wrap; gap: 8px;">
-          <div style="display: flex; align-items: baseline; flex-wrap: wrap; gap: 4px 10px;">
-            <h2 style="font-size: 1.18rem; color: var(--secondary); margin: 0;" data-i18n="event.rsvp_heading">
-              RSVP &amp; Volunteer Tasks
-            </h2>
-            <p style="font-size: 0.8rem; color: var(--text-muted); margin: 0;" data-i18n="event.rsvp_subheading">
-              Sign up players, spectators, and group tasks in one step.
-            </p>
-          </div>
-          <div id="rsvp-badge-container"></div>
-        </div>
-
-        <div id="rsvp-alert"></div>
-        <div id="rsvp-rainout-notice" style="display: none; margin-bottom: 10px;"></div>
-
-        <!-- Registered User Login Prompt -->
-        <div id="rsvp-login-prompt" style="background: var(--bg-subtle); border: 1px solid var(--border); border-radius: var(--radius-sm); padding: 8px 12px; margin-bottom: 10px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px;">
-          <div>
-            <strong style="color: var(--primary); font-size: 0.86rem;" data-i18n="event.already_account">Already have an account?</strong>
-            <span style="font-size: 0.78rem; color: var(--text-muted); margin-left: 6px;" data-i18n="event.login_autofill">Log in to save your group RSVP and manage tasks anytime.</span>
-          </div>
-          <a href="/login.html" class="btn btn-primary btn-sm" style="font-weight: 700; text-decoration: none;">
-            ⚾ <span data-i18n="nav.login">Log In</span>
-          </a>
-        </div>
-
-        <!-- Visitor Fresh Edit Link Request (shown when signed out) -->
-        <div id="rsvp-edit-link-box" style="display: none; background: var(--bg-subtle); border: 1px solid var(--border); border-radius: var(--radius-sm); padding: 8px 12px; margin-bottom: 10px;">
-          <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px;">
-            <span style="font-size: 0.8rem; color: var(--text-muted);" data-i18n="event.edit_link_prompt">Already RSVPed as a visitor?</span>
-            <button type="button" id="rsvp-edit-link-toggle-btn" class="btn btn-outline btn-sm" aria-expanded="false" aria-controls="rsvp-edit-link-form" data-i18n="event.edit_link_btn">
-              🔗 Email me a fresh edit link
-            </button>
-          </div>
-          <form id="rsvp-edit-link-form" style="display: none; margin-top: 8px; gap: 8px; flex-wrap: wrap; align-items: center;">
-            <input type="email" id="rsvp-edit-link-email" aria-label="Email address used for your RSVP" placeholder="Enter the email used for your RSVP" data-i18n-placeholder="event.edit_link_email_placeholder" style="flex: 1 1 220px; min-width: 180px;" required>
-            <button type="submit" id="rsvp-edit-link-submit-btn" class="btn btn-primary btn-sm" data-i18n="event.edit_link_send_btn">Send Edit Link</button>
-          </form>
-          <div id="rsvp-edit-link-status" style="margin-top: 6px;"></div>
-        </div>
-
-        <form id="rsvp-form">
-          <div id="rsvp-interactive-top">
-            <!-- Guest Name & Email Fields (hidden when signed in) -->
-            <div id="guest-fields" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 12px; margin-bottom: 14px;">
-              <div class="form-group" style="margin-bottom: 0;">
-                <label for="rsvp-name" data-i18n="event.name_label">Name *</label>
-                <input type="text" id="rsvp-name" placeholder="Your name or group name" data-i18n-placeholder="event.name_placeholder" required>
-              </div>
-              <div class="form-group" style="margin-bottom: 0;">
-                <label for="rsvp-email" data-i18n="event.email_label">Email Address (Optional)</label>
-                <input type="email" id="rsvp-email" placeholder="Optional — only for email confirmations &amp; reminders" data-i18n-placeholder="event.email_placeholder">
-              </div>
-            </div>
-
-            <!-- Group Headcount Steppers: Players & Spectators -->
-            <div class="rsvp-counters-grid">
-              <div class="rsvp-counter-card is-active" id="players-counter-card">
-                <div class="rsvp-counter-info">
-                  <div class="rsvp-counter-title" data-i18n="event.players_counter_title">⚾ Players</div>
-                  <div class="rsvp-counter-sub" data-i18n="event.players_counter_sub">Playing on the field</div>
-                </div>
-                <div class="rsvp-stepper" role="group" aria-label="Players in your group">
-                  <button type="button" class="stepper-btn" id="players-dec-btn" aria-label="Decrease players">−</button>
-                  <input type="number" id="rsvp-players-count" class="stepper-input" value="1" min="0" max="25" aria-label="Number of players">
-                  <button type="button" class="stepper-btn" id="players-inc-btn" aria-label="Increase players">+</button>
-                </div>
-              </div>
-
-              <div class="rsvp-counter-card" id="spectators-counter-card">
-                <div class="rsvp-counter-info">
-                  <div class="rsvp-counter-title" data-i18n="event.spectators_counter_title">👏 Spectators</div>
-                  <div class="rsvp-counter-sub" data-i18n="event.spectators_counter_sub">Watching or helping off-field</div>
-                </div>
-                <div class="rsvp-stepper" role="group" aria-label="Spectators in your group">
-                  <button type="button" class="stepper-btn" id="spectators-dec-btn" aria-label="Decrease spectators">−</button>
-                  <input type="number" id="rsvp-spectators-count" class="stepper-input" value="0" min="0" max="25" aria-label="Number of spectators">
-                  <button type="button" class="stepper-btn" id="spectators-inc-btn" aria-label="Increase spectators">+</button>
-                </div>
-              </div>
-            </div>
-
-            <div id="rsvp-group-summary" class="rsvp-group-summary"></div>
-          </div>
-
-          <!-- Unified Group Volunteer Tasks Checklist (Single source of truth on page) -->
-          <div class="form-group" id="duties-selection-group" style="margin-bottom: 8px;">
-            <div style="display: flex; justify-content: space-between; align-items: baseline; flex-wrap: wrap; gap: 6px; margin-bottom: 6px;">
-              <span id="rsvp-duties-label" style="font-weight: 600; margin-bottom: 0; font-size: 0.86rem; color: var(--as-green);" data-i18n="event.duties_label">🛡️ Group Volunteer Tasks</span>
-              <span style="font-size: 0.74rem; color: var(--text-muted);" data-i18n="event.duties_help">Your group covers checked tasks together</span>
-            </div>
-            <div id="rsvp-duties-list" class="rsvp-tasks-checklist" role="group" aria-labelledby="rsvp-duties-label">
-              <!-- Populated dynamically -->
-            </div>
-          </div>
-
-          <div id="rsvp-interactive-bottom">
-            <!-- Collapsible Optional Details: Group Names & Shared Gear -->
-            <details id="rsvp-optional-details" class="rsvp-optional-details">
-              <summary data-i18n="event.optional_details_summary">Add group names or shared gear (optional)</summary>
-              <div class="rsvp-optional-body">
-                <div class="form-group" style="margin-bottom: 0;">
-                  <label for="rsvp-guest-names" style="font-size: 0.8rem;" data-i18n="event.group_names_label">Group / Guest Names</label>
-                  <input type="text" id="rsvp-guest-names" placeholder="e.g. Alex, Jordan, Sam" data-i18n-placeholder="event.guest_names_placeholder">
-                </div>
-                <div class="form-group" style="margin-bottom: 0;">
-                  <label for="rsvp-gear" style="font-size: 0.8rem;" data-i18n="event.gear_label">Shared Gear Your Group Can Bring</label>
-                  <input type="text" id="rsvp-gear" placeholder="e.g. 2 wood bats, catcher's helmet, spare glove" data-i18n-placeholder="event.gear_placeholder">
-                </div>
-              </div>
-            </details>
-
-            <div class="form-group" id="rsvp-bp-signup-wrap" style="margin-top: 6px; margin-bottom: 8px; background: var(--bg-subtle); padding: 7px 10px; border-radius: var(--radius-sm); border: 1px solid var(--border);">
-              <label style="display: inline-flex; align-items: center; gap: 8px; cursor: pointer; font-size: 0.83rem; font-weight: 600; color: var(--secondary); margin-bottom: 0;">
-                <input type="checkbox" id="rsvp-bp-signup" style="width: 16px; height: 16px; accent-color: var(--primary);">
-                <span data-i18n="event.bp_rsvp_checkbox">⚾ Sign me up for Batting Practice (BP) order (12:30 PM warmup)</span>
-              </label>
-            </div>
-
-            <!-- Visitor Privacy Consent & Notification Preferences (unchecked by default, shown only when signed out) -->
-            <div id="visitor-consent-wrap" style="display: none; margin-top: 8px; margin-bottom: 10px; background: var(--bg-subtle); padding: 10px 12px; border-radius: var(--radius-sm); border: 1px solid var(--border);">
-              <div style="font-size: 0.82rem; font-weight: 700; color: var(--secondary); margin-bottom: 6px;" data-i18n="event.visitor_privacy_title">🔒 Privacy &amp; Notification Choices (Optional)</div>
-              <div style="display: flex; flex-direction: column; gap: 6px;">
-                <label style="display: flex; align-items: flex-start; gap: 8px; cursor: pointer; font-size: 0.81rem; color: var(--text-main); margin-bottom: 0;">
-                  <input type="checkbox" id="rsvp-roster-consent" style="width: 16px; height: 16px; margin-top: 2px; accent-color: var(--primary);">
-                  <span data-i18n="event.visitor_roster_consent_label">Show my full name, shared gear, and companion names to signed-in members on the roster (otherwise shown as "First L.")</span>
-                </label>
-                <label style="display: flex; align-items: flex-start; gap: 8px; cursor: pointer; font-size: 0.81rem; color: var(--text-main); margin-bottom: 0;">
-                  <input type="checkbox" id="rsvp-notify-emails" style="width: 16px; height: 16px; margin-top: 2px; accent-color: var(--primary);">
-                  <span data-i18n="event.visitor_notify_emails_label">Send me event reminder and rainout notification emails for this event (if email provided)</span>
-                </label>
-              </div>
-            </div>
-
-            <div class="rsvp-actions-bar">
-              <div style="display: flex; align-items: center; gap: 10px; flex-wrap: wrap;">
-                <button type="submit" id="rsvp-submit-btn" class="btn btn-primary" data-i18n="event.submit_rsvp_btn">
-                  Confirm RSVP
-                </button>
-                <button type="button" id="rsvp-cancel-btn" class="btn btn-outline rsvp-cancel-btn" style="display: none;" data-i18n="event.cancel_rsvp_btn">
-                  Can't Make It
-                </button>
-              </div>
-              <span style="font-size: 0.78rem; color: var(--text-muted);" data-i18n="event.rsvp_email_note">
-                📬 Email confirmation &amp; reminders sent if an email is provided
               </span>
             </div>
-          </div>
-        </form>
-      </section>
+            <h1 id="event-title" class="pbf-ev-title"></h1>
+            <p id="event-description" class="pbf-ev-desc"></p>
 
-      <!-- Combined Attendee Roster & Batting Practice (BP) Order Card -->
-      <section class="card roster-bp-card" id="roster-bp-card" style="border-top: 4px solid var(--secondary);">
-        <div class="card-header" style="margin-bottom: 6px;">
-          <div style="display: flex; align-items: baseline; flex-wrap: wrap; gap: 4px 10px;">
-            <h2 class="card-title" style="font-size: 1.18rem; margin: 0;" data-i18n="event.roster_title">👥 Attendee Roster</h2>
-            <p style="font-size: 0.78rem; color: var(--text-muted); margin: 0;" data-i18n="event.roster_desc">
-              Players, non-playing guests, shared gear, and group tasks.
-            </p>
-          </div>
-          <div id="roster-badges-wrap" style="display: flex; gap: 6px; align-items: center; flex-wrap: wrap;">
-            <span id="roster-badge" class="badge badge-green"></span>
-            <span id="spectators-badge" class="badge badge-spectator" style="display: none;"></span>
-          </div>
-        </div>
-
-        <div id="attendees-container">
-          <!-- Populated dynamically -->
-        </div>
-
-        <!-- Integrated Batting Practice (BP) Order Signup Sheet -->
-        <div class="roster-bp-divider bp-order-section" id="bp-order-section">
-          <div class="card-header" style="flex-wrap: wrap; gap: 8px; margin-bottom: 8px;">
-            <div style="display: flex; align-items: baseline; flex-wrap: wrap; gap: 4px 10px;">
-              <h3 class="card-title" style="font-size: 1.08rem; margin: 0; display: inline-flex; align-items: center; gap: 6px;">
-                <span>⚾</span>
-                <span data-i18n="event.bp_title">Batting Practice (BP) Order</span>
-              </h3>
-              <p style="font-size: 0.78rem; color: var(--text-muted); margin: 0;" data-i18n="event.bp_subtitle">
-                12:30 PM – 1:30 PM machine-pitch warmup • Shag outfield fly balls while other rounds hit!
-              </p>
+            <!-- Compact 4-Chip Telemetry Strip (Zero Card-Soup) -->
+            <div class="pbf-ev-chips-row">
+              <div class="pbf-ev-chip" id="event-weather-meta-item">
+                <span id="event-weather-icon" aria-hidden="true">⛅</span>
+                <div id="event-weather-display" class="pbf-ev-chip-val">
+                  <span style="color: var(--text-muted);">Checking forecast...</span>
+                </div>
+              </div>
+              <div class="pbf-ev-chip">
+                <span class="pbf-ev-chip-k" data-i18n="event.roster_count">Roster</span>
+                <div id="event-attendee-count" class="pbf-ev-chip-val pbf-num">0 Players</div>
+              </div>
+              <div class="pbf-ev-chip">
+                <span class="pbf-ev-chip-k" data-i18n="event.duties_status">Tasks</span>
+                <div id="event-duties-status" class="pbf-ev-chip-val pbf-num"></div>
+              </div>
+              <div class="pbf-ev-chip" id="event-bp-meta-item">
+                <span class="pbf-ev-chip-k">BP</span>
+                <div class="pbf-ev-chip-val">
+                  <span id="event-bp-summary">12:30 PM</span>
+                  <a href="#bp-order-section" class="pbf-ev-chip-link">Lineup ↓</a>
+                </div>
+              </div>
             </div>
-            <div style="display: flex; gap: 6px; align-items: center; flex-wrap: wrap;">
-              <span id="bp-slots-badge" class="badge badge-green">0/15 Slots</span>
-              <button type="button" id="bp-quick-claim-btn" class="btn btn-primary btn-sm" style="display: inline-flex; align-items: center; gap: 4px;">
-                ⚡ <span data-i18n="event.bp_quick_claim">Claim Next Slot</span>
+          </section>
+
+          <!-- 2. Field Telemetry: Weather + 5-Day Hourly Rainfall Plot + Sunlight Warmth -->
+          <div id="smart-rainout-widget" class="pbf-ev-order-2"></div>
+
+          <!-- 3. Combined Attendee Roster & Batting Practice (BP) Order Card -->
+          <section class="pbf-card roster-bp-card pbf-ev-order-4" id="roster-bp-card">
+            <!-- Batting Practice (BP) Order -->
+            <div class="bp-order-section pbf-bp-block" id="bp-order-section">
+              <div class="pbf-section-head">
+                <div>
+                  <h2 class="pbf-section-title" style="display: inline-flex; align-items: center; gap: 6px;">
+                    <span>⚾</span>
+                    <span data-i18n="event.bp_title">Batting Practice (BP) Order</span>
+                  </h2>
+                  <p style="font-size: 0.78rem; color: var(--text-muted); margin: 2px 0 0;" data-i18n="event.bp_subtitle">
+                    12:30 PM – 1:30 PM machine-pitch warmup • Shag outfield fly balls while other rounds hit!
+                  </p>
+                </div>
+                <div style="display: flex; gap: 6px; align-items: center; flex-wrap: wrap;">
+                  <span id="bp-slots-badge" class="badge badge-green">0/15 Slots</span>
+                  <button type="button" id="bp-quick-claim-btn" class="btn btn-primary btn-sm" style="display: inline-flex; align-items: center; gap: 4px;">
+                    ⚡ <span data-i18n="event.bp_quick_claim">Claim Next Slot</span>
+                  </button>
+                  <div id="bp-organizer-controls" style="display: none; gap: 6px;">
+                    <button type="button" id="bp-clear-btn" class="btn btn-outline btn-sm" style="color: var(--danger); font-size: 0.74rem;" title="Clear entire batting practice order">
+                      🗑️ Clear Order
+                    </button>
+                  </div>
+                </div>
+              </div>
+
+              <div id="bp-alert"></div>
+
+              <div class="bp-groups-legend">
+                <div class="bp-group-tag group-1"><strong>Group 1 (1–5):</strong> Hits 1st • Shags 2 &amp; 3</div>
+                <div class="bp-group-tag group-2"><strong>Group 2 (6–10):</strong> Shags 1 • Hits 2nd</div>
+                <div class="bp-group-tag group-3"><strong>Group 3 (11–15):</strong> Shags 1 &amp; 2 • Hits 3rd</div>
+              </div>
+
+              <div id="bp-slots-grid" class="bp-slots-grid">
+                <!-- Populated dynamically -->
+              </div>
+            </div>
+
+            <!-- Attendee Roster -->
+            <div class="roster-bp-divider">
+              <div class="pbf-section-head">
+                <div>
+                  <h2 class="pbf-section-title" data-i18n="event.roster_title">👥 Attendee Roster</h2>
+                  <p style="font-size: 0.78rem; color: var(--text-muted); margin: 2px 0 0;" data-i18n="event.roster_desc">
+                    Players, non-playing guests, shared gear, and group tasks.
+                  </p>
+                </div>
+                <div id="roster-badges-wrap" style="display: flex; gap: 6px; align-items: center; flex-wrap: wrap;">
+                  <span id="roster-badge" class="badge badge-green"></span>
+                  <span id="spectators-badge" class="badge badge-spectator" style="display: none;"></span>
+                </div>
+              </div>
+
+              <div id="attendees-container">
+                <!-- Populated dynamically -->
+              </div>
+            </div>
+
+            <!-- Modal Dialog for BP Claim / Edit -->
+            <div id="bp-signup-modal" class="bp-modal" style="display: none;" role="dialog" aria-modal="true" aria-labelledby="bp-modal-title">
+              <div class="bp-modal-content card">
+                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px;">
+                  <h3 id="bp-modal-title" style="margin: 0; font-size: 1.1rem; color: var(--secondary);">Sign Up for Batting Practice</h3>
+                  <button type="button" id="bp-modal-close" class="bp-modal-close-btn" aria-label="Close">✕</button>
+                </div>
+                <form id="bp-signup-form">
+                  <input type="hidden" id="bp-form-signup-id" value="">
+                  <div class="form-group">
+                    <label for="bp-player-name" data-i18n="event.name_label">Hitter Name *</label>
+                    <input type="text" id="bp-player-name" required placeholder="Your name or player name" maxlength="100">
+                  </div>
+                  <div class="form-group">
+                    <label for="bp-slot-select">BP Order Slot *</label>
+                    <select id="bp-slot-select" required>
+                      <!-- Populated dynamically -->
+                    </select>
+                  </div>
+                  <div class="form-group">
+                    <label for="bp-player-notes">Batting Stance / Notes (Optional)</label>
+                    <input type="text" id="bp-player-notes" placeholder="e.g. Hits Righty, Switch, Needs 1st round" maxlength="200">
+                  </div>
+                  <div style="display: flex; gap: 8px; justify-content: flex-end; margin-top: 14px;">
+                    <button type="button" id="bp-modal-cancel" class="btn btn-outline btn-sm">Cancel</button>
+                    <button type="submit" id="bp-modal-submit" class="btn btn-primary btn-sm">Confirm BP Slot</button>
+                  </div>
+                </form>
+              </div>
+            </div>
+          </section>
+
+          <!-- 4. Field Notes & Game Discussion -->
+          <section class="pbf-card pbf-ev-order-5">
+            <div class="pbf-section-head">
+              <div>
+                <h2 class="pbf-section-title" data-i18n="event.discussion_title">💬 Field Notes &amp; Discussion</h2>
+                <p style="font-size: 0.78rem; color: var(--text-muted); margin: 2px 0 0;" data-i18n="event.discussion_desc">
+                  Coordinate carpools, ask about gear, discuss weather, or post post-game highlights!
+                </p>
+              </div>
+            </div>
+
+            <div id="comments-container" class="comments-list">
+              <!-- Populated dynamically -->
+            </div>
+
+            <form id="comment-form" style="border-top: 1px solid var(--border); padding-top: 12px; margin-top: 10px;">
+              <div id="comment-guest-fields" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 8px; margin-bottom: 8px;">
+                <div class="form-group" style="margin-bottom: 0;">
+                  <label for="comment-author-name" style="font-size: 0.8rem;" data-i18n="event.name_label">Name *</label>
+                  <input type="text" id="comment-author-name" placeholder="Your name" data-i18n-placeholder="event.name_placeholder" required>
+                </div>
+                <div class="form-group" style="margin-bottom: 0;">
+                  <label for="comment-author-email" style="font-size: 0.8rem;" data-i18n="event.email_optional">Email (Optional)</label>
+                  <input type="email" id="comment-author-email" placeholder="you@example.com">
+                </div>
+              </div>
+
+              <div class="form-group" style="margin-bottom: 8px;">
+                <label for="comment-content" style="font-size: 0.8rem;" data-i18n="event.leave_message">Leave a Message</label>
+                <textarea id="comment-content" rows="2" placeholder="Field update, gear questions, or post-game shoutouts..." data-i18n-placeholder="event.message_placeholder" required></textarea>
+              </div>
+
+              <button type="submit" id="comment-submit-btn" class="btn btn-secondary btn-sm" data-i18n="event.post_comment_btn">
+                Post to Discussion
               </button>
-              <div id="bp-organizer-controls" style="display: none; gap: 6px;">
-                <button type="button" id="bp-clear-btn" class="btn btn-outline btn-sm" style="color: var(--danger); font-size: 0.74rem;" title="Clear entire batting practice order">
-                  🗑️ Clear Order
+            </form>
+          </section>
+
+        </div>
+
+        <!-- RIGHT STICKY ACTION RAIL: "Join Us This Sunday" RSVP + Inline Volunteer Tasks + Calendar/Share -->
+        <aside class="pbf-split-rail" aria-label="Game RSVP and tasks">
+
+          <section class="pbf-card pbf-rsvp-rail-card" id="rsvp-section">
+            <div class="pbf-rsvp-rail-head">
+              <div>
+                <h2 class="pbf-rsvp-rail-title" data-i18n="event.join_us_heading">Join Us This Sunday</h2>
+                <p class="pbf-rsvp-rail-sub" data-i18n="event.rsvp_subheading">Sign up players, spectators, and volunteer tasks in one step.</p>
+              </div>
+              <div id="rsvp-badge-container"></div>
+            </div>
+
+            <div id="rsvp-alert"></div>
+            <div id="rsvp-rainout-notice" style="display: none; margin-bottom: 10px;"></div>
+
+            <!-- Registered User Login Prompt -->
+            <div id="rsvp-login-prompt" class="pbf-rail-prompt">
+              <div style="min-width: 0;">
+                <strong style="color: var(--text-main); font-size: 0.8rem; display: block;" data-i18n="event.already_account">Already have an account?</strong>
+                <span style="font-size: 0.74rem; color: var(--text-muted);" data-i18n="event.login_autofill">Log in to save your RSVP &amp; tasks.</span>
+              </div>
+              <a href="/login.html" class="btn btn-outline btn-sm" style="text-decoration: none; white-space: nowrap;">
+                <span data-i18n="nav.login">Log In</span>
+              </a>
+            </div>
+
+            <!-- Visitor Fresh Edit Link Request (shown when signed out) -->
+            <div id="rsvp-edit-link-box" style="display: none;" class="pbf-rail-prompt-stack">
+              <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 6px;">
+                <span style="font-size: 0.76rem; color: var(--text-muted);" data-i18n="event.edit_link_prompt">Already RSVPed as a visitor?</span>
+                <button type="button" id="rsvp-edit-link-toggle-btn" class="btn btn-outline btn-sm" aria-expanded="false" aria-controls="rsvp-edit-link-form" data-i18n="event.edit_link_btn">
+                  🔗 Edit link
                 </button>
               </div>
+              <form id="rsvp-edit-link-form" style="display: none; margin-top: 8px; gap: 6px; flex-direction: column;">
+                <input type="email" id="rsvp-edit-link-email" aria-label="Email address used for your RSVP" placeholder="Email used for your RSVP" data-i18n-placeholder="event.edit_link_email_placeholder" required>
+                <button type="submit" id="rsvp-edit-link-submit-btn" class="btn btn-primary btn-sm" data-i18n="event.edit_link_send_btn">Send Edit Link</button>
+              </form>
+              <div id="rsvp-edit-link-status" style="margin-top: 4px;"></div>
             </div>
-          </div>
 
-          <div id="bp-alert"></div>
+            <form id="rsvp-form">
+              <div id="rsvp-interactive-top">
+                <!-- Guest Name & Email Fields (hidden when signed in) -->
+                <div id="guest-fields" class="pbf-rail-fields">
+                  <div class="form-group" style="margin-bottom: 0;">
+                    <label for="rsvp-name" data-i18n="event.name_label">Name *</label>
+                    <input type="text" id="rsvp-name" placeholder="Your name or group name" data-i18n-placeholder="event.name_placeholder" required>
+                  </div>
+                  <div class="form-group" style="margin-bottom: 0;">
+                    <label for="rsvp-email" data-i18n="event.email_label">Email Address (Optional)</label>
+                    <input type="email" id="rsvp-email" placeholder="For confirmations &amp; reminders" data-i18n-placeholder="event.email_placeholder">
+                  </div>
+                </div>
 
-          <!-- Rounds Navigation / Group Legend -->
-          <div class="bp-groups-legend">
-            <div class="bp-group-tag group-1"><strong>Group 1 (1–5):</strong> Hits 1st • Shags 2 &amp; 3</div>
-            <div class="bp-group-tag group-2"><strong>Group 2 (6–10):</strong> Shags 1 • Hits 2nd</div>
-            <div class="bp-group-tag group-3"><strong>Group 3 (11–15):</strong> Shags 1 &amp; 2 • Hits 3rd</div>
-          </div>
+                <!-- Group Headcount Steppers: Players & Spectators -->
+                <div class="rsvp-counters-grid pbf-rail-counters">
+                  <div class="rsvp-counter-card is-active" id="players-counter-card">
+                    <div class="rsvp-counter-info">
+                      <div class="rsvp-counter-title" data-i18n="event.players_counter_title">⚾ Players</div>
+                      <div class="rsvp-counter-sub" data-i18n="event.players_counter_sub">On the field</div>
+                    </div>
+                    <div class="rsvp-stepper" role="group" aria-label="Players in your group">
+                      <button type="button" class="stepper-btn" id="players-dec-btn" aria-label="Decrease players">−</button>
+                      <input type="number" id="rsvp-players-count" class="stepper-input" value="1" min="0" max="25" aria-label="Number of players">
+                      <button type="button" class="stepper-btn" id="players-inc-btn" aria-label="Increase players">+</button>
+                    </div>
+                  </div>
 
-          <!-- BP Slots Lineup Sheet Grid -->
-          <div id="bp-slots-grid" class="bp-slots-grid">
-            <!-- Populated dynamically -->
-          </div>
-        </div>
+                  <div class="rsvp-counter-card" id="spectators-counter-card">
+                    <div class="rsvp-counter-info">
+                      <div class="rsvp-counter-title" data-i18n="event.spectators_counter_title">👏 Spectators</div>
+                      <div class="rsvp-counter-sub" data-i18n="event.spectators_counter_sub">Off-field</div>
+                    </div>
+                    <div class="rsvp-stepper" role="group" aria-label="Spectators in your group">
+                      <button type="button" class="stepper-btn" id="spectators-dec-btn" aria-label="Decrease spectators">−</button>
+                      <input type="number" id="rsvp-spectators-count" class="stepper-input" value="0" min="0" max="25" aria-label="Number of spectators">
+                      <button type="button" class="stepper-btn" id="spectators-inc-btn" aria-label="Increase spectators">+</button>
+                    </div>
+                  </div>
+                </div>
 
-        <!-- Modal Dialog for BP Claim / Edit -->
-        <div id="bp-signup-modal" class="bp-modal" style="display: none;" role="dialog" aria-modal="true" aria-labelledby="bp-modal-title">
-          <div class="bp-modal-content card">
-            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px;">
-              <h3 id="bp-modal-title" style="margin: 0; font-size: 1.1rem; color: var(--secondary);">Sign Up for Batting Practice</h3>
-              <button type="button" id="bp-modal-close" class="bp-modal-close-btn" aria-label="Close">✕</button>
-            </div>
-            <form id="bp-signup-form">
-              <input type="hidden" id="bp-form-signup-id" value="">
-              <div class="form-group">
-                <label for="bp-player-name" data-i18n="event.name_label">Hitter Name *</label>
-                <input type="text" id="bp-player-name" required placeholder="Your name or player name" maxlength="100">
+                <div id="rsvp-group-summary" class="rsvp-group-summary"></div>
               </div>
-              <div class="form-group">
-                <label for="bp-slot-select">BP Order Slot *</label>
-                <select id="bp-slot-select" required>
+
+              <!-- Unified Group Volunteer Tasks Checklist (Selectable before & after RSVP) -->
+              <div class="form-group" id="duties-selection-group" style="margin-bottom: 10px;">
+                <div style="display: flex; justify-content: space-between; align-items: baseline; flex-wrap: wrap; gap: 4px; margin-bottom: 6px;">
+                  <span id="rsvp-duties-label" style="font-weight: 700; font-size: 0.82rem; color: var(--as-green);" data-i18n="event.duties_label">🛡️ Volunteer Tasks (Optional)</span>
+                  <span style="font-size: 0.72rem; color: var(--text-muted);" data-i18n="event.duties_help">Pick any you can help with</span>
+                </div>
+                <div id="rsvp-duties-list" class="rsvp-tasks-checklist pbf-rail-tasks" role="group" aria-labelledby="rsvp-duties-label">
                   <!-- Populated dynamically -->
-                </select>
+                </div>
               </div>
-              <div class="form-group">
-                <label for="bp-player-notes">Batting Stance / Notes (Optional)</label>
-                <input type="text" id="bp-player-notes" placeholder="e.g. Hits Righty, Switch, Needs 1st round" maxlength="200">
-              </div>
-              <div style="display: flex; gap: 8px; justify-content: flex-end; margin-top: 14px;">
-                <button type="button" id="bp-modal-cancel" class="btn btn-outline btn-sm">Cancel</button>
-                <button type="submit" id="bp-modal-submit" class="btn btn-primary btn-sm">Confirm BP Slot</button>
+
+              <div id="rsvp-interactive-bottom">
+                <!-- Collapsible Optional Details: Group Names & Shared Gear -->
+                <details id="rsvp-optional-details" class="rsvp-optional-details">
+                  <summary data-i18n="event.optional_details_summary">Add group names or shared gear</summary>
+                  <div class="rsvp-optional-body">
+                    <div class="form-group" style="margin-bottom: 0;">
+                      <label for="rsvp-guest-names" style="font-size: 0.78rem;" data-i18n="event.group_names_label">Group / Guest Names</label>
+                      <input type="text" id="rsvp-guest-names" placeholder="e.g. Alex, Jordan, Sam" data-i18n-placeholder="event.guest_names_placeholder">
+                    </div>
+                    <div class="form-group" style="margin-bottom: 0;">
+                      <label for="rsvp-gear" style="font-size: 0.78rem;" data-i18n="event.gear_label">Shared Gear You Can Bring</label>
+                      <input type="text" id="rsvp-gear" placeholder="e.g. 2 wood bats, spare glove" data-i18n-placeholder="event.gear_placeholder">
+                    </div>
+                  </div>
+                </details>
+
+                <div class="form-group" id="rsvp-bp-signup-wrap" style="margin-top: 6px; margin-bottom: 8px; background: var(--bg-subtle); padding: 7px 10px; border-radius: var(--radius-sm); border: 1px solid var(--border);">
+                  <label style="display: flex; align-items: flex-start; gap: 8px; cursor: pointer; font-size: 0.8rem; font-weight: 600; color: var(--text-main); margin-bottom: 0;">
+                    <input type="checkbox" id="rsvp-bp-signup" style="width: 15px; height: 15px; margin-top: 2px; accent-color: var(--primary);">
+                    <span data-i18n="event.bp_rsvp_checkbox">⚾ Join Batting Practice order (12:30 PM warmup)</span>
+                  </label>
+                </div>
+
+                <!-- Visitor Privacy Consent & Notification Preferences (unchecked by default, shown only when signed out) -->
+                <div id="visitor-consent-wrap" style="display: none; margin-top: 6px; margin-bottom: 10px; background: var(--bg-subtle); padding: 9px 10px; border-radius: var(--radius-sm); border: 1px solid var(--border);">
+                  <div style="font-size: 0.78rem; font-weight: 700; color: var(--secondary); margin-bottom: 5px;" data-i18n="event.visitor_privacy_title">🔒 Privacy &amp; Notifications (Optional)</div>
+                  <div style="display: flex; flex-direction: column; gap: 6px;">
+                    <label style="display: flex; align-items: flex-start; gap: 7px; cursor: pointer; font-size: 0.76rem; color: var(--text-main); margin-bottom: 0;">
+                      <input type="checkbox" id="rsvp-roster-consent" style="width: 15px; height: 15px; margin-top: 2px; accent-color: var(--primary);">
+                      <span data-i18n="event.visitor_roster_consent_label">Show my full name, gear, and companions to signed-in members (otherwise "First L.")</span>
+                    </label>
+                    <label style="display: flex; align-items: flex-start; gap: 7px; cursor: pointer; font-size: 0.76rem; color: var(--text-main); margin-bottom: 0;">
+                      <input type="checkbox" id="rsvp-notify-emails" style="width: 15px; height: 15px; margin-top: 2px; accent-color: var(--primary);">
+                      <span data-i18n="event.visitor_notify_emails_label">Send reminder &amp; rainout emails for this game</span>
+                    </label>
+                  </div>
+                </div>
+
+                <div class="rsvp-actions-bar pbf-rail-submit-bar">
+                  <button type="submit" id="rsvp-submit-btn" class="btn btn-primary pbf-rail-submit-btn" data-i18n="event.submit_rsvp_btn">
+                    Confirm RSVP
+                  </button>
+                  <button type="button" id="rsvp-cancel-btn" class="btn btn-outline rsvp-cancel-btn pbf-rail-cancel-btn" style="display: none;" data-i18n="event.cancel_rsvp_btn">
+                    Can't Make It
+                  </button>
+                  <span class="pbf-rail-email-note" data-i18n="event.rsvp_email_note">
+                    📬 Email confirmation sent if an email is provided
+                  </span>
+                </div>
               </div>
             </form>
-          </div>
-        </div>
-      </section>
 
-      <!-- Event Discussion Board -->
-      <section class="card">
-        <div class="card-header" style="margin-bottom: 8px;">
-          <div style="display: flex; align-items: baseline; flex-wrap: wrap; gap: 4px 10px;">
-            <h2 class="card-title" style="font-size: 1.18rem; margin: 0;" data-i18n="event.discussion_title">💬 Game Discussion Board</h2>
-            <p style="font-size: 0.78rem; color: var(--text-muted); margin: 0;" data-i18n="event.discussion_desc">
-              Coordinate carpools, ask about gear, discuss weather, or post post-game highlights!
-            </p>
-          </div>
-        </div>
-
-        <div id="comments-container" class="comments-list">
-          <!-- Populated dynamically -->
-        </div>
-
-        <!-- Add Comment Form -->
-        <form id="comment-form" style="border-top: 1px solid var(--border); padding-top: 10px; margin-top: 10px;">
-          <div id="comment-guest-fields" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 8px; margin-bottom: 8px;">
-            <div class="form-group" style="margin-bottom: 0;">
-              <label for="comment-author-name" style="font-size: 0.8rem;" data-i18n="event.name_label">Name *</label>
-              <input type="text" id="comment-author-name" placeholder="Your name" data-i18n-placeholder="event.name_placeholder" required>
+            <!-- Compact Calendar & Share Footer inside Rail -->
+            <div class="pbf-rail-utilities" id="event-calendar-meta-item">
+              <div id="event-calendar-actions" class="pbf-rail-util-row">
+                <button type="button" id="event-subscribe-ics-btn" class="btn btn-outline btn-sm" aria-expanded="false" aria-controls="event-subscribe-panel" data-i18n="calendar.subscribe_game_btn" title="Subscribe to live updates for this game or add to Google Calendar">
+                  📅 Calendar (.ics)
+                </button>
+                <button type="button" id="event-share-btn" class="btn btn-outline btn-sm" data-i18n="event.share_btn" title="Share this game link">
+                  🔗 Share
+                </button>
+              </div>
+              <div id="event-subscribe-panel" class="calendar-subscribe-panel" style="display: none; margin-top: 8px;"></div>
             </div>
-            <div class="form-group" style="margin-bottom: 0;">
-              <label for="comment-author-email" style="font-size: 0.8rem;" data-i18n="event.email_optional">Email (Optional)</label>
-              <input type="email" id="comment-author-email" placeholder="you@example.com">
-            </div>
-          </div>
+          </section>
 
-          <div class="form-group" style="margin-bottom: 8px;">
-            <label for="comment-content" style="font-size: 0.8rem;" data-i18n="event.leave_message">Leave a Message</label>
-            <textarea id="comment-content" rows="2" placeholder="Field update, gear questions, or post-game shoutouts..." data-i18n-placeholder="event.message_placeholder" required></textarea>
-          </div>
+        </aside>
 
-          <button type="submit" id="comment-submit-btn" class="btn btn-secondary btn-sm" data-i18n="event.post_comment_btn">
-            Post to Discussion
-          </button>
-        </form>
-      </section>
+      </div>
 
     </div>
 

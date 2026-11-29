@@ -405,5 +405,10 @@
   "event.auto_reminders_label": "📬 Send automatic 24-hour pre-event reminder emails to confirmed attendees",
   "how.s5_title": "5. Retrouvez l'équipe au Clubhouse",
   "how.s5_desc": "Rejoignez le Clubhouse pour rester en lien entre les matchs : choisissez votre musique d'entrée pour l'entraînement au bâton, participez aux appels vocaux, partagez des liens d'images, de GIF et de vidéos, activez les notifications push à la carte et partez à tout moment en emportant vos contenus.",
-  "how.s5_cta": "Ouvrir le Clubhouse →"
+  "how.s5_cta": "Ouvrir le Clubhouse →",
+  "nav.schedule": "Schedule",
+  "nav.photos": "Photos",
+  "event.join_us_heading": "Join Us This Sunday",
+  "event.prev_game": "Prev",
+  "event.next_game": "Next"
 }

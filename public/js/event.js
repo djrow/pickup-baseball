@@ -99,6 +99,12 @@
     if (typeof EventUI.renderOrganizerAttendancePanel === 'function') EventUI.renderOrganizerAttendancePanel();
     if (typeof EventUI.renderOrganizerAdminActions === 'function') EventUI.renderOrganizerAdminActions();
 
+    var orgBar = /** @type {HTMLDetailsElement|null} */ (el('organizer-toolbar-details'));
+    if (orgBar) {
+      var canManage = Boolean(API.currentUser && (API.currentUser.canManageEvents || API.currentUser.isAdmin));
+      orgBar.style.display = canManage ? 'block' : 'none';
+    }
+
     var loadingEl = el('event-loading');
     if (loadingEl) loadingEl.style.display = 'none';
     var containerEl = el('event-container');
@@ -190,10 +196,41 @@
     }
   }
 
+  function renderEventPager() {
+    var prevBtn = /** @type {HTMLAnchorElement|null} */ (el('event-nav-prev'));
+    var nextBtn = /** @type {HTMLAnchorElement|null} */ (el('event-nav-next'));
+    if (!prevBtn && !nextBtn) return;
+    var nav = (state.eventData && state.eventData.navigation) || {};
+
+    var applyLink = function (anchor, target, labelHtml) {
+      if (!anchor) return;
+      if (target && target.id) {
+        anchor.href = '/event.html?id=' + encodeURIComponent(String(target.id));
+        anchor.classList.remove('is-disabled');
+        anchor.removeAttribute('aria-disabled');
+        anchor.removeAttribute('tabindex');
+        var shortDt = target.event_date ? API.formatDateTime(target.event_date) : '';
+        anchor.title = (target.title || 'Game') + (shortDt ? ' (' + shortDt + ')' : '');
+        anchor.innerHTML = labelHtml;
+      } else {
+        anchor.href = '#';
+        anchor.classList.add('is-disabled');
+        anchor.setAttribute('aria-disabled', 'true');
+        anchor.setAttribute('tabindex', '-1');
+        anchor.removeAttribute('title');
+        anchor.innerHTML = labelHtml;
+      }
+    };
+
+    applyLink(prevBtn, nav.previous || null, '‹ <span>' + API.escapeHtml(API.t('event.prev_game', 'Prev')) + '</span>');
+    applyLink(nextBtn, nav.next || null, '<span>' + API.escapeHtml(API.t('event.next_game', 'Next')) + '</span> ›');
+  }
+
   function renderEventDetails() {
     var eventData = state.eventData;
     if (!eventData || !eventData.event) return;
     var ev = eventData.event;
+    renderEventPager();
     var titleEl = el('event-title');
     if (titleEl) titleEl.textContent = API.translateEventTitle(ev);
     var dtEl = el('event-datetime');

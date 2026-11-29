@@ -18,6 +18,8 @@
    * Canonical English i18n dictionary.
    */
   var EN_DICT = {
+      "nav.schedule": "Schedule",
+      "nav.photos": "Photos",
       "nav.gallery": "Gallery & Art",
       "nav.gallery_title": "Photo, Video & Art Gallery",
       "nav.clubhouse": "Clubhouse",
@@ -66,6 +68,9 @@
       "calendar.subscribe_copied": "✓ Copied!",
       "calendar.subscribe_snapshot_btn": "📥 Download One-Time .ics File",
       "event.calendar_label": "Game Calendar",
+      "event.join_us_heading": "Join Us This Sunday",
+      "event.prev_game": "Prev",
+      "event.next_game": "Next",
       "calendar.legend_game": "Confirmed Game (12:00 PM)",
       "calendar.legend_prospective": "Prospective (TBA)",
       "calendar.legend_rainout": "Rainout",

@@ -405,5 +405,10 @@
   "event.auto_reminders_label": "📬 Send automatic 24-hour pre-event reminder emails to confirmed attendees",
   "how.s5_title": "5. Hang Out in the Clubhouse",
   "how.s5_desc": "Join the Clubhouse to stay connected between games—set a walk-up song for batting practice, hop on voice calls, share image, GIF, and video links, turn on opt-in push notifications, and leave anytime while taking your content with you.",
-  "how.s5_cta": "Open the Clubhouse →"
+  "how.s5_cta": "Open the Clubhouse →",
+  "nav.schedule": "Schedule",
+  "nav.photos": "Photos",
+  "event.join_us_heading": "Join Us This Sunday",
+  "event.prev_game": "Prev",
+  "event.next_game": "Next"
 }

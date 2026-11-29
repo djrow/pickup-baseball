@@ -477,6 +477,9 @@ async function runPublicShellAndDiagnosticsSmoke(browser, session, server, track
   assert(overflowDesktop, 'desktop index has no horizontal overflow');
   record('index.html renders seeded games, footer version, and zero horizontal overflow (1280x900)');
 
+  await session.waitFor('document.querySelectorAll(".nav-inline-links a").length >= 4');
+  // Switch to mobile viewport to verify ☰ Menu dropdown open + Escape close
+  await session.setViewport(390, 844);
   await session.waitFor('document.getElementById("nav-menu-toggle")');
   await clickEl(session, '#nav-menu-toggle');
   try {
@@ -488,7 +491,8 @@ async function runPublicShellAndDiagnosticsSmoke(browser, session, server, track
   }
   await session.evaluate('document.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true }))');
   await session.waitFor('document.getElementById("nav-menu-toggle") && document.getElementById("nav-menu-toggle").getAttribute("aria-expanded") === "false"', 3000);
-  record('☰ Menu dropdown opens on click and closes on Escape');
+  await session.setViewport(1280, 900);
+  record('Desktop inline nav + mobile ☰ Menu dropdown open on click and close on Escape');
 
   await session.evaluate(`
     window.__confirmPromise = window.PBFDialog.confirm("Confirm test action?");
