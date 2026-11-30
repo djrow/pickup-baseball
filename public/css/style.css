@@ -70,6 +70,7 @@
   --bg-subtle: #f7faf9;
   --bg-input: #ffffff;
   --border: #dbe4e0;
+  --border-control: #627770;
   --border-focus: var(--giants-orange);
 
   /* Typography Colors */
@@ -89,9 +90,9 @@
 
   --danger: #dc2626;
   --danger-light: #fee2e2;
-  --success: var(--as-green);
-  --success-bg: var(--as-green-subtle);
-  --success-border: var(--as-green-border);
+  --success: #00544a;
+  --success-bg: #e6f0ed;
+  --success-border: #8ec2b5;
   --surface-2: var(--bg-subtle);
   --text-primary: var(--text-main);
 
@@ -138,9 +139,10 @@
   --bg-subtle: #162b26;           /* Inset surface / table headers */
   --bg-input: #0d1b18;            /* Form input dark background */
   --border: #23423b;
+  --border-control: #5e7f78;
 
   --text-main: #ecfdf5;           /* Crisp stadium floodlight white */
-  --text-muted: #94b8af;          /* Muted night-field sage */
+  --text-muted: #9cc0b7;          /* Muted night-field sage (APCA Lc -62 on card) */
   --text-inverted: #ffffff;
 
   --secondary: var(--as-green);
@@ -149,6 +151,9 @@
 
   --danger: #f87171;
   --danger-light: rgba(239, 68, 68, 0.16);
+  --success: #34d399;
+  --success-bg: rgba(16, 185, 129, 0.14);
+  --success-border: rgba(52, 211, 153, 0.35);
 
   --shadow-sm: 0 1px 4px rgba(0, 0, 0, 0.35);
   --shadow-md: 0 4px 16px -2px rgba(0, 0, 0, 0.45), 0 2px 6px -1px rgba(0, 0, 0, 0.3);
@@ -1143,7 +1148,7 @@ textarea,
 select {
   width: 100%;
   padding: 11px 14px;
-  border: 1.5px solid var(--border);
+  border: 1.5px solid var(--border-control, var(--border));
   border-radius: var(--radius-sm);
   font-size: 16px; /* 16px prevents iOS Safari from auto-zooming on focus */
   font-family: inherit;
@@ -1560,9 +1565,9 @@ select:focus-visible {
 }
 
 .alert-success {
-  background-color: var(--as-green-subtle);
-  color: var(--as-green);
-  border: 1px solid var(--as-green-border);
+  background-color: var(--success-bg);
+  color: var(--success);
+  border: 1px solid var(--success-border);
 }
 
 .alert-info {
@@ -1646,6 +1651,7 @@ footer.site-footer strong {
 
 [data-theme="dark"] .btn-secondary:hover {
   background-color: var(--as-green);
+  color: var(--on-secondary, #06211a);
 }
 
 [data-theme="dark"] .btn-outline:hover,

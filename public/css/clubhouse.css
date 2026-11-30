@@ -15,24 +15,25 @@
   --giants-orange-border: #fed3c4;
   --bg-page: #f5f8f7;
   --bg-card: #ffffff;
-  --bg-subtle: #eaf1ee;
+  --bg-subtle: #f7faf9;
   --bg-input: #e2ebe7;
-  --border: #d0ddd8;
+  --border: #dbe4e0;
+  --border-control: #627770;
   --text-main: #0c1f1a;
-  --text-muted: #4b655d;
+  --text-muted: #546e66;
 
   /* Clubhouse semantic tokens */
   --ch-bg-rail: var(--bg-input, #e2ebe7);
-  --ch-bg-sidebar: var(--bg-subtle, #eaf1ee);
+  --ch-bg-sidebar: #eaf1ee;
   --ch-bg-stage: var(--bg-card, #ffffff);
-  --ch-bg-elevated: var(--bg-subtle, #eaf1ee);
+  --ch-bg-elevated: #eaf1ee;
   --ch-bg-surface: rgba(0, 0, 0, 0.035);
   --ch-bg-hover: rgba(0, 0, 0, 0.055);
   --ch-bg-active: var(--giants-orange-light, rgba(184, 55, 8, 0.12));
-  --ch-border: var(--border, #d0ddd8);
+  --ch-border: var(--border, #dbe4e0);
   --ch-text-primary: var(--text-main, #0c1f1a);
-  --ch-text-secondary: var(--text-muted, #4b655d);
-  --ch-text-muted: var(--text-muted, #4b655d);
+  --ch-text-secondary: var(--text-muted, #546e66);
+  --ch-text-muted: var(--text-muted, #546e66);
   --ch-accent: var(--giants-orange, #b83708);
   --ch-accent-hover: var(--giants-orange-hover, #9a2d06);
   --ch-on-accent: #ffffff;
@@ -55,31 +56,32 @@
   --giants-orange-hover: #ffa07a;
   --giants-orange-light: rgba(255, 138, 91, 0.16);
   --giants-orange-border: rgba(255, 138, 91, 0.42);
-  --bg-page: #0b1916;
-  --bg-card: #132a25;
-  --bg-subtle: #1b3b34;
-  --bg-input: #07120f;
-  --border: rgba(255, 255, 255, 0.1);
-  --text-main: #f5f7f6;
-  --text-muted: #8ea8a1;
+  --bg-page: #0a1412;
+  --bg-card: #11221e;
+  --bg-subtle: #162b26;
+  --bg-input: #0d1b18;
+  --border: #23423b;
+  --border-control: #5e7f78;
+  --text-main: #ecfdf5;
+  --text-muted: #9cc0b7;
 
-  --ch-bg-rail: var(--bg-input, #07120f);
-  --ch-bg-sidebar: var(--bg-page, #0b1916);
-  --ch-bg-stage: var(--bg-card, #132a25);
-  --ch-bg-elevated: var(--bg-subtle, #1b3b34);
+  --ch-bg-rail: var(--bg-input, #0d1b18);
+  --ch-bg-sidebar: var(--bg-page, #0a1412);
+  --ch-bg-stage: var(--bg-card, #11221e);
+  --ch-bg-elevated: var(--bg-subtle, #162b26);
   --ch-bg-surface: rgba(255, 255, 255, 0.04);
   --ch-bg-hover: rgba(255, 255, 255, 0.06);
   --ch-bg-active: var(--giants-orange-light, rgba(255, 138, 91, 0.16));
-  --ch-border: var(--border, rgba(255, 255, 255, 0.1));
-  --ch-text-primary: var(--text-main, #f5f7f6);
-  --ch-text-secondary: var(--text-muted, #b4c6c1);
-  --ch-text-muted: var(--text-muted, #7f9992);
+  --ch-border: var(--border, #23423b);
+  --ch-text-primary: var(--text-main, #ecfdf5);
+  --ch-text-secondary: var(--text-muted, #9cc0b7);
+  --ch-text-muted: var(--text-muted, #9cc0b7);
   --ch-accent: var(--giants-orange, #ff8a5b);
   --ch-accent-hover: var(--giants-orange-hover, #ffa07a);
   --ch-on-accent: #091311;
   --ch-green: #2ecc71;
   --ch-gold: #f1c40f;
-  --ch-danger: #e74c3c;
+  --ch-danger: #f87171;
   --ch-toast-err-bg: #3a1816;
   --ch-toast-err-text: var(--ch-text-primary);
   --ch-shadow-float: 0 20px 44px rgba(0, 0, 0, 0.55);
@@ -107,7 +109,7 @@
 }
 
 [data-color-theme="fenway-red"][data-theme="dark"] {
-  --ch-on-accent: #ffffff;
+  --ch-on-accent: #0f0709;
 }
 
 * {

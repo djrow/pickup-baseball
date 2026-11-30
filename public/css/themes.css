@@ -27,7 +27,7 @@
 [data-color-theme="dodger-blue"][data-theme="dark"] {
   --hero-bg: linear-gradient(140deg, #030a14 0%, #071a33 55%, #0d2e57 100%); --hero-glow: radial-gradient(circle at 50% 0%, rgba(56, 189, 248, 0.35) 0%, transparent 62%); --hero-border: #38bdf8; --hero-subtitle-bg: rgba(56, 189, 248, 0.22); --hero-subtitle-text: #f0f9ff;
   --as-green: #93c5fd; --as-green-hover: #bfdbfe; --as-green-light: #1e3a8a; --as-green-subtle: rgba(59, 130, 246, 0.14); --as-green-border: rgba(147, 197, 253, 0.32); --giants-orange: #38bdf8; --giants-orange-hover: #60a5fa; --giants-orange-light: rgba(56, 189, 248, 0.16); --giants-orange-border: rgba(56, 189, 248, 0.38); --giants-orange-glow: rgba(56, 189, 248, 0.35);
-  --bg-page: #070f1a; --bg-card: #0d1b2e; --bg-subtle: #13263f; --bg-input: #091322; --border: #1d3759; --text-main: #f0f7ff; --text-muted: #8da6c4;
+  --bg-page: #070f1a; --bg-card: #0d1b2e; --bg-subtle: #13263f; --bg-input: #091322; --border: #1d3759; --text-main: #f0f7ff; --text-muted: #a1bad9;
 }
 /* 2. Pinstripe Navy & Silver (New York Yankees) */
 [data-color-theme="pinstripe-navy"] {
@@ -38,7 +38,7 @@
 [data-color-theme="pinstripe-navy"][data-theme="dark"] {
   --hero-bg: linear-gradient(140deg, #04080e 0%, #091728 60%, #122842 100%); --hero-glow: radial-gradient(circle at 50% 0%, rgba(96, 165, 250, 0.3) 0%, transparent 62%); --hero-border: #60a5fa; --hero-subtitle-bg: rgba(96, 165, 250, 0.22); --hero-subtitle-text: #f8fafc;
   --as-green: #cbd5e1; --as-green-hover: #e2e8f0; --as-green-light: #334155; --as-green-subtle: rgba(148, 163, 184, 0.14); --as-green-border: rgba(203, 213, 225, 0.32); --giants-orange: #60a5fa; --giants-orange-hover: #93c5fd; --giants-orange-light: rgba(96, 165, 250, 0.16); --giants-orange-border: rgba(96, 165, 250, 0.38); --giants-orange-glow: rgba(96, 165, 250, 0.35);
-  --bg-page: #070c14; --bg-card: #0f1826; --bg-subtle: #162235; --bg-input: #0a111c; --border: #22344d; --text-main: #f8fafc; --text-muted: #94a3b8;
+  --bg-page: #070c14; --bg-card: #0f1826; --bg-subtle: #162235; --bg-input: #0a111c; --border: #22344d; --text-main: #f8fafc; --text-muted: #aab9ce;
 }
 /* 3. Fenway Crimson & Navy (Boston Red Sox) */
 [data-color-theme="fenway-red"] {
@@ -47,10 +47,10 @@
   --bg-page: #faf6f7; --bg-card: #ffffff; --bg-subtle: #fbf8f9; --border: #e2d9dc; --text-main: #160a0d; --text-muted: #5e4c51;
 }
 [data-color-theme="fenway-red"][data-theme="dark"] {
-  --on-primary: #ffffff;
-  --hero-bg: linear-gradient(140deg, #050b14 0%, #0d1e36 50%, #3d0c15 100%); --hero-glow: radial-gradient(circle at 50% 0%, rgba(230, 25, 60, 0.38) 0%, transparent 62%); --hero-border: #E6193C; --hero-subtitle-bg: rgba(230, 25, 60, 0.24); --hero-subtitle-text: #ffe4e8;
-  --as-green: #7aa2f7; --as-green-hover: #9bbbf9; --as-green-light: #1e3a8a; --as-green-subtle: rgba(122, 162, 247, 0.14); --as-green-border: rgba(122, 162, 247, 0.32); --giants-orange: #E6193C; --giants-orange-hover: #ff2d55; --giants-orange-light: rgba(230, 25, 60, 0.18); --giants-orange-border: rgba(230, 25, 60, 0.42); --giants-orange-glow: rgba(230, 25, 60, 0.38);
-  --bg-page: #0f0709; --bg-card: #1a0e12; --bg-subtle: #25141a; --bg-input: #12090c; --border: #3d1c25; --text-main: #fff0f3; --text-muted: #c2a3ab;
+  --on-primary: #0f0709;
+  --hero-bg: linear-gradient(140deg, #050b14 0%, #0d1e36 50%, #3d0c15 100%); --hero-glow: radial-gradient(circle at 50% 0%, rgba(255, 107, 129, 0.38) 0%, transparent 62%); --hero-border: #ff6b81; --hero-subtitle-bg: rgba(255, 107, 129, 0.24); --hero-subtitle-text: #ffe4e8;
+  --as-green: #7aa2f7; --as-green-hover: #9bbbf9; --as-green-light: #1e3a8a; --as-green-subtle: rgba(122, 162, 247, 0.14); --as-green-border: rgba(122, 162, 247, 0.32); --giants-orange: #ff6b81; --giants-orange-hover: #ff8fa0; --giants-orange-light: rgba(255, 107, 129, 0.16); --giants-orange-border: rgba(255, 107, 129, 0.40); --giants-orange-glow: rgba(255, 107, 129, 0.35);
+  --bg-page: #0f0709; --bg-card: #1a0e12; --bg-subtle: #25141a; --bg-input: #12090c; --border: #3d1c25; --text-main: #fff0f3; --text-muted: #cdaeb6;
 }
 /* 4. Wrigley Royal & Red (Chicago Cubs) */
 [data-color-theme="wrigley-royal"] {
@@ -61,7 +61,7 @@
 [data-color-theme="wrigley-royal"][data-theme="dark"] {
   --hero-bg: linear-gradient(140deg, #030814 0%, #091c47 60%, #3b1010 100%); --hero-glow: radial-gradient(circle at 50% 0%, rgba(96, 165, 250, 0.32) 0%, transparent 62%); --hero-border: #60a5fa; --hero-subtitle-bg: rgba(96, 165, 250, 0.22); --hero-subtitle-text: #f0f5ff;
   --as-green: #f87171; --as-green-hover: #fca5a5; --as-green-light: #991b1b; --as-green-subtle: rgba(248, 113, 113, 0.14); --as-green-border: rgba(248, 113, 113, 0.32); --giants-orange: #60a5fa; --giants-orange-hover: #93c5fd; --giants-orange-light: rgba(96, 165, 250, 0.16); --giants-orange-border: rgba(96, 165, 250, 0.38); --giants-orange-glow: rgba(96, 165, 250, 0.35);
-  --bg-page: #070b14; --bg-card: #0e1626; --bg-subtle: #142036; --bg-input: #09101c; --border: #1f3150; --text-main: #f0f5ff; --text-muted: #8fa4c7;
+  --bg-page: #070b14; --bg-card: #0e1626; --bg-subtle: #142036; --bg-input: #09101c; --border: #1f3150; --text-main: #f0f5ff; --text-muted: #a3b8dc;
 }
 /* 5. Northwest Green & Navy (Seattle Mariners) */
 [data-color-theme="seattle-mariners"], [data-color-theme="pacific-teal"] {
@@ -71,8 +71,8 @@
 }
 [data-color-theme="seattle-mariners"][data-theme="dark"], [data-color-theme="pacific-teal"][data-theme="dark"] {
   --hero-bg: linear-gradient(140deg, #02090b 0%, #061e21 50%, #004848 100%); --hero-glow: radial-gradient(circle at 50% 0%, rgba(45, 212, 191, 0.35) 0%, transparent 62%); --hero-border: #2dd4bf; --hero-subtitle-bg: rgba(45, 212, 191, 0.22); --hero-subtitle-text: #f0fdfa;
-  --as-green: #38bdf8; --as-green-hover: #7dd3fc; --as-green-light: #0284c7; --as-green-subtle: rgba(56, 189, 248, 0.14); --as-green-border: rgba(56, 189, 248, 0.32); --giants-orange: #2dd4bf; --giants-orange-hover: #5eead4; --giants-orange-light: rgba(45, 212, 191, 0.16); --giants-orange-border: rgba(45, 212, 191, 0.38); --giants-orange-glow: rgba(45, 212, 191, 0.35);
-  --bg-page: #061214; --bg-card: #0c1d21; --bg-subtle: #11282d; --bg-input: #081619; --border: #193d45; --text-main: #f0fdfa; --text-muted: #82a8ab;
+  --as-green: #38bdf8; --as-green-hover: #7dd3fc; --as-green-light: #0369a1; --as-green-subtle: rgba(56, 189, 248, 0.14); --as-green-border: rgba(56, 189, 248, 0.32); --giants-orange: #2dd4bf; --giants-orange-hover: #5eead4; --giants-orange-light: rgba(45, 212, 191, 0.16); --giants-orange-border: rgba(45, 212, 191, 0.38); --giants-orange-glow: rgba(45, 212, 191, 0.35);
+  --bg-page: #061214; --bg-card: #0c1d21; --bg-subtle: #11282d; --bg-input: #081619; --border: #193d45; --text-main: #f0fdfa; --text-muted: #97bec1;
 }
 /* 6. South Side Black & Silver (Chicago White Sox) */
 [data-color-theme="white-sox"] {
@@ -83,7 +83,7 @@
 [data-color-theme="white-sox"][data-theme="dark"] {
   --hero-bg: linear-gradient(140deg, #050607 0%, #0d1012 50%, #1a1e22 100%); --hero-glow: radial-gradient(circle at 50% 0%, rgba(248, 250, 252, 0.28) 0%, transparent 62%); --hero-border: #f1f5f9; --hero-subtitle-bg: rgba(255, 255, 255, 0.12); --hero-subtitle-text: #f8fafc;
   --as-green: #94a3b8; --as-green-hover: #cbd5e1; --as-green-light: #334155; --as-green-subtle: rgba(148, 163, 184, 0.14); --as-green-border: rgba(148, 163, 184, 0.32); --giants-orange: #f1f5f9; --giants-orange-hover: #ffffff; --giants-orange-light: rgba(241, 245, 249, 0.16); --giants-orange-border: rgba(241, 245, 249, 0.4); --giants-orange-glow: rgba(241, 245, 249, 0.35);
-  --bg-page: #090b0d; --bg-card: #13161a; --bg-subtle: #1a1e23; --bg-input: #0a0c0e; --border: #2e343d; --text-main: #f8fafc; --text-muted: #94a3b8;
+  --bg-page: #090b0d; --bg-card: #13161a; --bg-subtle: #1a1e23; --bg-input: #0a0c0e; --border: #2e343d; --text-main: #f8fafc; --text-muted: #aab9ce;
 }
 /* White Sox Dark Mode Button Readability */
 [data-color-theme="white-sox"][data-theme="dark"] .btn-primary, [data-color-theme="white-sox"][data-theme="dark"] .btn-login { background-color: #262b32 !important; color: #ffffff !important; border: 1.5px solid #64748b !important; box-shadow: 0 2px 8px rgba(0, 0, 0, 0.45) !important; }
@@ -93,36 +93,36 @@
 [data-color-theme="white-sox"][data-theme="dark"] #hero-actions .btn-outline:hover { background: #2b333e !important; border-color: #cbd5e1 !important; color: #ffffff !important; }
 /* 7. Glove Navy & Harvest Gold (Milwaukee Brewers) */
 [data-color-theme="milwaukee-brewers"] {
-  --hero-bg: linear-gradient(140deg, #060e18 0%, #0f2240 50%, #1a3866 100%); --hero-glow: radial-gradient(circle at 50% 0%, rgba(250, 204, 21, 0.3) 0%, transparent 62%); --hero-border: #B6891A; --hero-subtitle-bg: rgba(182, 137, 26, 0.28); --hero-subtitle-text: #fffbeb;
-  --as-green: #12284C; --as-green-hover: #091830; --as-green-light: #1a3b6f; --as-green-subtle: #ebf2fc; --as-green-border: #b9d0f2; --giants-orange: #B6891A; --giants-orange-hover: #8f6b10; --giants-orange-light: #fdf9eb; --giants-orange-border: #fae5a7; --giants-orange-glow: rgba(182, 137, 26, 0.22);
+  --hero-bg: linear-gradient(140deg, #060e18 0%, #0f2240 50%, #1a3866 100%); --hero-glow: radial-gradient(circle at 50% 0%, rgba(250, 204, 21, 0.3) 0%, transparent 62%); --hero-border: #8c6709; --hero-subtitle-bg: rgba(140, 103, 9, 0.28); --hero-subtitle-text: #fffbeb;
+  --as-green: #12284C; --as-green-hover: #091830; --as-green-light: #1a3b6f; --as-green-subtle: #ebf2fc; --as-green-border: #b9d0f2; --giants-orange: #8c6709; --giants-orange-hover: #735406; --giants-orange-light: #fdf9eb; --giants-orange-border: #fae5a7; --giants-orange-glow: rgba(140, 103, 9, 0.22);
   --bg-page: #f5f7fb; --bg-card: #ffffff; --bg-subtle: #f8fafd; --border: #d2dfec; --text-main: #0a1626; --text-muted: #4a5f78;
 }
 [data-color-theme="milwaukee-brewers"][data-theme="dark"] {
   --hero-bg: linear-gradient(140deg, #030810 0%, #09172c 50%, #112847 100%); --hero-glow: radial-gradient(circle at 50% 0%, rgba(250, 204, 21, 0.35) 0%, transparent 62%); --hero-border: #facc15; --hero-subtitle-bg: rgba(250, 204, 21, 0.22); --hero-subtitle-text: #fef08a;
   --as-green: #60a5fa; --as-green-hover: #93c5fd; --as-green-light: #1e40af; --as-green-subtle: rgba(96, 165, 250, 0.14); --as-green-border: rgba(96, 165, 250, 0.32); --giants-orange: #facc15; --giants-orange-hover: #fde047; --giants-orange-light: rgba(250, 204, 21, 0.16); --giants-orange-border: rgba(250, 204, 21, 0.38); --giants-orange-glow: rgba(250, 204, 21, 0.35);
-  --bg-page: #070e18; --bg-card: #0d1a2d; --bg-subtle: #13253d; --bg-input: #070d17; --border: #1d3759; --text-main: #f0f7ff; --text-muted: #8da6c4;
+  --bg-page: #070e18; --bg-card: #0d1a2d; --bg-subtle: #13253d; --bg-input: #070d17; --border: #1d3759; --text-main: #f0f7ff; --text-muted: #a1bad9;
 }
 /* 8. Camden Orange & Black (Baltimore Orioles) */
 [data-color-theme="camden-orange"] {
-  --hero-bg: linear-gradient(140deg, #0d0e0d 0%, #1a1a1a 50%, #4a1d08 100%); --hero-glow: radial-gradient(circle at 50% 0%, rgba(223, 70, 1, 0.3) 0%, transparent 62%); --hero-border: #DF4601; --hero-subtitle-bg: rgba(223, 70, 1, 0.32); --hero-subtitle-text: #ffedd5;
-  --as-green: #212322; --as-green-hover: #111211; --as-green-light: #393b3a; --as-green-subtle: #f0f1f0; --as-green-border: #cfd1cf; --giants-orange: #DF4601; --giants-orange-hover: #ba3900; --giants-orange-light: #fef2ec; --giants-orange-border: #fbcbb4; --giants-orange-glow: rgba(223, 70, 1, 0.22);
+  --hero-bg: linear-gradient(140deg, #0d0e0d 0%, #1a1a1a 50%, #4a1d08 100%); --hero-glow: radial-gradient(circle at 50% 0%, rgba(200, 61, 0, 0.3) 0%, transparent 62%); --hero-border: #c83d00; --hero-subtitle-bg: rgba(200, 61, 0, 0.32); --hero-subtitle-text: #ffedd5;
+  --as-green: #212322; --as-green-hover: #111211; --as-green-light: #393b3a; --as-green-subtle: #f0f1f0; --as-green-border: #cfd1cf; --giants-orange: #c83d00; --giants-orange-hover: #a33100; --giants-orange-light: #fef2ec; --giants-orange-border: #fbcbb4; --giants-orange-glow: rgba(200, 61, 0, 0.22);
   --bg-page: #faf7f5; --bg-card: #ffffff; --bg-subtle: #fcfaf8; --border: #e3deda; --text-main: #191411; --text-muted: #665c56;
 }
 [data-color-theme="camden-orange"][data-theme="dark"] {
   --hero-bg: linear-gradient(140deg, #080706 0%, #141210 50%, #2e1305 100%); --hero-glow: radial-gradient(circle at 50% 0%, rgba(251, 146, 60, 0.35) 0%, transparent 62%); --hero-border: #fb923c; --hero-subtitle-bg: rgba(251, 146, 60, 0.22); --hero-subtitle-text: #fff7ed;
   --as-green: #fef08a; --as-green-hover: #fef9c3; --as-green-light: #854d0e; --as-green-subtle: rgba(254, 240, 138, 0.14); --as-green-border: rgba(254, 240, 138, 0.32); --giants-orange: #fb923c; --giants-orange-hover: #fdba74; --giants-orange-light: rgba(251, 146, 60, 0.16); --giants-orange-border: rgba(251, 146, 60, 0.38); --giants-orange-glow: rgba(251, 146, 60, 0.35);
-  --bg-page: #0f0e0d; --bg-card: #191715; --bg-subtle: #23201d; --bg-input: #12100f; --border: #38332d; --text-main: #fff7ed; --text-muted: #b3a598;
+  --bg-page: #0f0e0d; --bg-card: #191715; --bg-subtle: #23201d; --bg-input: #12100f; --border: #38332d; --text-main: #fff7ed; --text-muted: #c3b5a7;
 }
 /* 9. Friar Brown & Sungold (San Diego Padres) */
 [data-color-theme="friar-gold"] {
-  --hero-bg: linear-gradient(140deg, #120d0a 0%, #2F241D 60%, #523b28 100%); --hero-glow: radial-gradient(circle at 50% 0%, rgba(196, 130, 0, 0.3) 0%, transparent 62%); --hero-border: #C48200; --hero-subtitle-bg: rgba(196, 130, 0, 0.3); --hero-subtitle-text: #fef9c3;
-  --as-green: #2F241D; --as-green-hover: #1e1712; --as-green-light: #4a3a30; --as-green-subtle: #f5f2ef; --as-green-border: #dad1ca; --giants-orange: #C48200; --giants-orange-hover: #a36c00; --giants-orange-light: #fef8e7; --giants-orange-border: #fae3a1; --giants-orange-glow: rgba(196, 130, 0, 0.22);
+  --hero-bg: linear-gradient(140deg, #120d0a 0%, #2F241D 60%, #523b28 100%); --hero-glow: radial-gradient(circle at 50% 0%, rgba(150, 98, 0, 0.3) 0%, transparent 62%); --hero-border: #966200; --hero-subtitle-bg: rgba(150, 98, 0, 0.3); --hero-subtitle-text: #fef9c3;
+  --as-green: #2F241D; --as-green-hover: #1e1712; --as-green-light: #4a3a30; --as-green-subtle: #f5f2ef; --as-green-border: #dad1ca; --giants-orange: #966200; --giants-orange-hover: #7a4f00; --giants-orange-light: #fef8e7; --giants-orange-border: #fae3a1; --giants-orange-glow: rgba(150, 98, 0, 0.22);
   --bg-page: #f9f7f4; --bg-card: #ffffff; --bg-subtle: #fcfaf8; --border: #e3ded7; --text-main: #1a1410; --text-muted: #685950;
 }
 [data-color-theme="friar-gold"][data-theme="dark"] {
   --hero-bg: linear-gradient(140deg, #0a0705 0%, #17110e 60%, #291d14 100%); --hero-glow: radial-gradient(circle at 50% 0%, rgba(234, 179, 8, 0.35) 0%, transparent 62%); --hero-border: #eab308; --hero-subtitle-bg: rgba(234, 179, 8, 0.22); --hero-subtitle-text: #fefce8;
   --as-green: #fde047; --as-green-hover: #fef08a; --as-green-light: #854d0e; --as-green-subtle: rgba(253, 224, 71, 0.14); --as-green-border: rgba(253, 224, 71, 0.32); --giants-orange: #eab308; --giants-orange-hover: #facc15; --giants-orange-light: rgba(234, 179, 8, 0.16); --giants-orange-border: rgba(234, 179, 8, 0.38); --giants-orange-glow: rgba(234, 179, 8, 0.35);
-  --bg-page: #120e0b; --bg-card: #1d1612; --bg-subtle: #271e19; --bg-input: #140f0c; --border: #3d2f26; --text-main: #fefce8; --text-muted: #b3a496;
+  --bg-page: #120e0b; --bg-card: #1d1612; --bg-subtle: #271e19; --bg-input: #140f0c; --border: #3d2f26; --text-main: #fefce8; --text-muted: #c3b4a5;
 }
 /* 10. Sedona Red & Desert Teal (Arizona Diamondbacks) */
 [data-color-theme="sedona-red"] {
@@ -133,18 +133,18 @@
 [data-color-theme="sedona-red"][data-theme="dark"] {
   --hero-bg: linear-gradient(140deg, #090506 0%, #170b0e 50%, #2c0e14 100%); --hero-glow: radial-gradient(circle at 50% 0%, rgba(251, 113, 133, 0.35) 0%, transparent 62%); --hero-border: #fb7185; --hero-subtitle-bg: rgba(251, 113, 133, 0.22); --hero-subtitle-text: #fff1f2;
   --as-green: #2dd4bf; --as-green-hover: #5eead4; --as-green-light: #0f766e; --as-green-subtle: rgba(45, 212, 191, 0.14); --as-green-border: rgba(45, 212, 191, 0.32); --giants-orange: #fb7185; --giants-orange-hover: #fda4af; --giants-orange-light: rgba(251, 113, 133, 0.16); --giants-orange-border: rgba(251, 113, 133, 0.38); --giants-orange-glow: rgba(251, 113, 133, 0.35);
-  --bg-page: #12090c; --bg-card: #1e0f14; --bg-subtle: #2b151d; --bg-input: #150a0d; --border: #3f202b; --text-main: #fff1f2; --text-muted: #b59da1;
+  --bg-page: #12090c; --bg-card: #1e0f14; --bg-subtle: #2b151d; --bg-input: #150a0d; --border: #3f202b; --text-main: #fff1f2; --text-muted: #c8b0b4;
 }
 /* 11. Powder Blue & Royal (Classic 1980s Retro) */
 [data-color-theme="powder-blue"] {
-  --hero-bg: linear-gradient(140deg, #021426 0%, #002f59 50%, #004687 100%); --hero-glow: radial-gradient(circle at 50% 0%, rgba(56, 189, 248, 0.3) 0%, transparent 62%); --hero-border: #0284c7; --hero-subtitle-bg: rgba(2, 132, 199, 0.32); --hero-subtitle-text: #e0f2fe;
-  --as-green: #004687; --as-green-hover: #00315e; --as-green-light: #1463ab; --as-green-subtle: #e8f2fc; --as-green-border: #b6d7f7; --giants-orange: #0284c7; --giants-orange-hover: #0369a1; --giants-orange-light: #edf8fd; --giants-orange-border: #bce5f8; --giants-orange-glow: rgba(2, 132, 199, 0.22);
+  --hero-bg: linear-gradient(140deg, #021426 0%, #002f59 50%, #004687 100%); --hero-glow: radial-gradient(circle at 50% 0%, rgba(56, 189, 248, 0.3) 0%, transparent 62%); --hero-border: #0369a1; --hero-subtitle-bg: rgba(3, 105, 161, 0.32); --hero-subtitle-text: #e0f2fe;
+  --as-green: #004687; --as-green-hover: #00315e; --as-green-light: #1463ab; --as-green-subtle: #e8f2fc; --as-green-border: #b6d7f7; --giants-orange: #0369a1; --giants-orange-hover: #075985; --giants-orange-light: #edf8fd; --giants-orange-border: #bce5f8; --giants-orange-glow: rgba(3, 105, 161, 0.22);
   --bg-page: #f3f8fc; --bg-card: #ffffff; --bg-subtle: #f7fbfe; --border: #cfdfec; --text-main: #081726; --text-muted: #4a637a;
 }
 [data-color-theme="powder-blue"][data-theme="dark"] {
   --hero-bg: linear-gradient(140deg, #020912 0%, #05162b 50%, #092647 100%); --hero-glow: radial-gradient(circle at 50% 0%, rgba(56, 189, 248, 0.35) 0%, transparent 62%); --hero-border: #38bdf8; --hero-subtitle-bg: rgba(56, 189, 248, 0.22); --hero-subtitle-text: #f0f9ff;
   --as-green: #7dd3fc; --as-green-hover: #bae6fd; --as-green-light: #0369a1; --as-green-subtle: rgba(125, 211, 252, 0.14); --as-green-border: rgba(125, 211, 252, 0.32); --giants-orange: #38bdf8; --giants-orange-hover: #60a5fa; --giants-orange-light: rgba(56, 189, 248, 0.16); --giants-orange-border: rgba(56, 189, 248, 0.38); --giants-orange-glow: rgba(56, 189, 248, 0.35);
-  --bg-page: #070e17; --bg-card: #0d1a29; --bg-subtle: #13253a; --bg-input: #08121e; --border: #1c3654; --text-main: #f0f9ff; --text-muted: #88a2bc;
+  --bg-page: #070e17; --bg-card: #0d1a29; --bg-subtle: #13253a; --bg-input: #08121e; --border: #1c3654; --text-main: #f0f9ff; --text-muted: #9fbad4;
 }
 
 /* 12. Aurora Drift (Smooth Hue-Cycling Background) */
@@ -159,7 +159,7 @@
   --hero-bg: linear-gradient(140deg, #070b1a 0%, #131d3b 52%, #0c3535 100%); --hero-glow: radial-gradient(circle at 50% 0%, rgba(129, 140, 248, 0.35) 0%, transparent 62%); --hero-border: #818cf8; --hero-subtitle-bg: rgba(129, 140, 248, 0.22); --hero-subtitle-text: #eef2ff;
   --as-green: #6ee7b7; --as-green-hover: #a7f3d0; --as-green-light: #047857; --as-green-subtle: rgba(110, 231, 183, 0.14); --as-green-border: rgba(110, 231, 183, 0.32); --giants-orange: #818cf8; --giants-orange-hover: #a5b4fc; --giants-orange-light: rgba(129, 140, 248, 0.16); --giants-orange-border: rgba(129, 140, 248, 0.40); --giants-orange-glow: rgba(129, 140, 248, 0.35);
   --on-primary: #07111a; --on-secondary: #06211a;
-  --bg-page: #0f172b; --bg-card: #121829; --bg-subtle: #192136; --bg-input: #0a1020; --border: rgba(255, 255, 255, 0.12); --text-main: #f3f6ff; --text-muted: #a6b4cc;
+  --bg-page: #0f172b; --bg-card: #121829; --bg-subtle: #192136; --bg-input: #0a1020; --border: rgba(255, 255, 255, 0.12); --text-main: #f3f6ff; --text-muted: #abb9d1;
   --ch-border: rgba(255, 255, 255, 0.12); --ch-bg-surface: rgba(255, 255, 255, 0.05); --ch-bg-hover: rgba(255, 255, 255, 0.08);
 }
 
@@ -284,7 +284,7 @@
   --hero-bg: linear-gradient(140deg, hsl(350 50% 6%) 0%, hsl(346 40% 14%) 55%, hsl(330 45% 15%) 100%); --hero-glow: radial-gradient(circle at 50% 0%, hsl(346 90% 70% / 0.35) 0%, transparent 62%); --hero-border: hsl(346 85% 72%); --hero-subtitle-bg: hsl(346 85% 72% / 0.22); --hero-subtitle-text: #ffffff;
   --as-green: hsl(330 80% 72%); --as-green-hover: hsl(330 80% 82%); --as-green-light: hsl(330 70% 28%); --as-green-subtle: hsl(330 80% 72% / 0.14); --as-green-border: hsl(330 80% 72% / 0.32); --giants-orange: hsl(346 90% 72%); --giants-orange-hover: hsl(346 90% 80%); --giants-orange-light: hsl(346 90% 72% / 0.16); --giants-orange-border: hsl(346 90% 72% / 0.4); --giants-orange-glow: hsl(346 90% 72% / 0.35);
   --on-primary: #07111a; --on-secondary: #06211a;
-  --bg-page: hsl(350 39% 11%); --bg-card: hsl(350 39% 13%); --bg-subtle: hsl(350 39% 17%); --bg-input: hsl(350 39% 8%); --border: rgba(255, 255, 255, 0.12); --text-main: #f6f7ff; --text-muted: #a9b4c8;
+  --bg-page: hsl(350 39% 11%); --bg-card: hsl(350 39% 13%); --bg-subtle: hsl(350 39% 17%); --bg-input: hsl(350 39% 8%); --border: rgba(255, 255, 255, 0.12); --text-main: #f6f7ff; --text-muted: #aeb9cd;
   --ch-border: rgba(255, 255, 255, 0.12); --ch-bg-surface: rgba(255, 255, 255, 0.05); --ch-bg-hover: rgba(255, 255, 255, 0.08);
 }
 [data-color-theme="sunset-drift"] body, [data-color-theme="sunset-drift"] .ch-stage, [data-color-theme="sunset-drift"] .ch-composer-wrap { animation: pbf-sunset-drift-light 36s linear infinite; }
@@ -334,7 +334,7 @@
   --hero-bg: linear-gradient(140deg, hsl(205 50% 6%) 0%, hsl(212 40% 14%) 55%, hsl(172 45% 15%) 100%); --hero-glow: radial-gradient(circle at 50% 0%, hsl(212 90% 70% / 0.35) 0%, transparent 62%); --hero-border: hsl(212 85% 72%); --hero-subtitle-bg: hsl(212 85% 72% / 0.22); --hero-subtitle-text: #ffffff;
   --as-green: hsl(172 80% 72%); --as-green-hover: hsl(172 80% 82%); --as-green-light: hsl(172 70% 28%); --as-green-subtle: hsl(172 80% 72% / 0.14); --as-green-border: hsl(172 80% 72% / 0.32); --giants-orange: hsl(212 90% 72%); --giants-orange-hover: hsl(212 90% 80%); --giants-orange-light: hsl(212 90% 72% / 0.16); --giants-orange-border: hsl(212 90% 72% / 0.4); --giants-orange-glow: hsl(212 90% 72% / 0.35);
   --on-primary: #07111a; --on-secondary: #06211a;
-  --bg-page: hsl(205 35% 11%); --bg-card: hsl(205 35% 13%); --bg-subtle: hsl(205 35% 17%); --bg-input: hsl(205 35% 8%); --border: rgba(255, 255, 255, 0.12); --text-main: #f6f7ff; --text-muted: #a9b4c8;
+  --bg-page: hsl(205 35% 11%); --bg-card: hsl(205 35% 13%); --bg-subtle: hsl(205 35% 17%); --bg-input: hsl(205 35% 8%); --border: rgba(255, 255, 255, 0.12); --text-main: #f6f7ff; --text-muted: #afbace;
   --ch-border: rgba(255, 255, 255, 0.12); --ch-bg-surface: rgba(255, 255, 255, 0.05); --ch-bg-hover: rgba(255, 255, 255, 0.08);
 }
 [data-color-theme="ocean-tide"] body, [data-color-theme="ocean-tide"] .ch-stage, [data-color-theme="ocean-tide"] .ch-composer-wrap { animation: pbf-ocean-tide-light 44s linear infinite; }
@@ -388,7 +388,7 @@
   --hero-bg: linear-gradient(140deg, hsl(0 50% 6%) 0%, hsl(285 40% 14%) 55%, hsl(170 45% 15%) 100%); --hero-glow: radial-gradient(circle at 50% 0%, hsl(285 90% 70% / 0.35) 0%, transparent 62%); --hero-border: hsl(285 85% 72%); --hero-subtitle-bg: hsl(285 85% 72% / 0.22); --hero-subtitle-text: #ffffff;
   --as-green: hsl(170 80% 72%); --as-green-hover: hsl(170 80% 82%); --as-green-light: hsl(170 70% 28%); --as-green-subtle: hsl(170 80% 72% / 0.14); --as-green-border: hsl(170 80% 72% / 0.32); --giants-orange: hsl(285 90% 72%); --giants-orange-hover: hsl(285 90% 80%); --giants-orange-light: hsl(285 90% 72% / 0.16); --giants-orange-border: hsl(285 90% 72% / 0.4); --giants-orange-glow: hsl(285 90% 72% / 0.35);
   --on-primary: #07111a; --on-secondary: #06211a;
-  --bg-page: hsl(0 48% 11%); --bg-card: hsl(0 48% 13%); --bg-subtle: hsl(0 48% 17%); --bg-input: hsl(0 48% 8%); --border: rgba(255, 255, 255, 0.12); --text-main: #f6f7ff; --text-muted: #a9b4c8;
+  --bg-page: hsl(0 48% 11%); --bg-card: hsl(0 48% 13%); --bg-subtle: hsl(0 48% 17%); --bg-input: hsl(0 48% 8%); --border: rgba(255, 255, 255, 0.12); --text-main: #f6f7ff; --text-muted: #aeb9cd;
   --ch-border: rgba(255, 255, 255, 0.12); --ch-bg-surface: rgba(255, 255, 255, 0.05); --ch-bg-hover: rgba(255, 255, 255, 0.08);
 }
 [data-color-theme="neon-pulse"] body, [data-color-theme="neon-pulse"] .ch-stage, [data-color-theme="neon-pulse"] .ch-composer-wrap { animation: pbf-neon-pulse-light 20s linear infinite; }
@@ -412,7 +412,7 @@
   --hero-bg: linear-gradient(140deg, #080808 0%, #1a1a1a 55%, #2e2e2e 100%); --hero-glow: radial-gradient(circle at 50% 0%, rgba(255, 255, 255, 0.24) 0%, transparent 62%); --hero-border: #bdbdbd; --hero-subtitle-bg: rgba(255, 255, 255, 0.14); --hero-subtitle-text: #f5f5f5;
   --as-green: #c8c8c8; --as-green-hover: #e0e0e0; --as-green-light: #444444; --as-green-subtle: rgba(200, 200, 200, 0.12); --as-green-border: rgba(200, 200, 200, 0.3); --giants-orange: #d0d0d0; --giants-orange-hover: #ececec; --giants-orange-light: rgba(208, 208, 208, 0.14); --giants-orange-border: rgba(208, 208, 208, 0.38); --giants-orange-glow: rgba(208, 208, 208, 0.3);
   --on-primary: #111111; --on-secondary: #111111;
-  --bg-page: #121212; --bg-card: #1b1b1b; --bg-subtle: #242424; --bg-input: #0e0e0e; --border: #343434; --text-main: #f2f2f2; --text-muted: #a3a3a3;
+  --bg-page: #121212; --bg-card: #1b1b1b; --bg-subtle: #242424; --bg-input: #0e0e0e; --border: #343434; --text-main: #f2f2f2; --text-muted: #b7b7b7;
   --ch-border: rgba(255, 255, 255, 0.12); --ch-bg-surface: rgba(255, 255, 255, 0.05); --ch-bg-hover: rgba(255, 255, 255, 0.08);
 }
 /* Monochrome Contrast (high-contrast black and white) */
@@ -420,13 +420,13 @@
   --hero-bg: linear-gradient(140deg, #000000 0%, #111111 55%, #222222 100%); --hero-glow: radial-gradient(circle at 50% 0%, rgba(255, 255, 255, 0.18) 0%, transparent 62%); --hero-border: #000000; --hero-subtitle-bg: rgba(255, 255, 255, 0.2); --hero-subtitle-text: #ffffff;
   --as-green: #000000; --as-green-hover: #1a1a1a; --as-green-light: #333333; --as-green-subtle: #f0f0f0; --as-green-border: #000000; --giants-orange: #000000; --giants-orange-hover: #262626; --giants-orange-light: rgba(0, 0, 0, 0.08); --giants-orange-border: rgba(0, 0, 0, 0.55); --giants-orange-glow: rgba(0, 0, 0, 0.25);
   --on-primary: #ffffff; --on-secondary: #ffffff;
-  --bg-page: #ffffff; --bg-card: #ffffff; --bg-subtle: #f0f0f0; --bg-input: #ffffff; --border: #000000; --text-main: #000000; --text-muted: #3d3d3d;
+  --bg-page: #ffffff; --bg-card: #ffffff; --bg-subtle: #f0f0f0; --bg-input: #ffffff; --border: #000000; --border-control: #000000; --text-main: #000000; --text-muted: #3d3d3d;
   --ch-border: rgba(0, 0, 0, 0.55); --ch-bg-surface: rgba(0, 0, 0, 0.05); --ch-bg-hover: rgba(0, 0, 0, 0.1);
 }
 [data-color-theme="mono-contrast"][data-theme="dark"] {
   --hero-bg: linear-gradient(140deg, #000000 0%, #0d0d0d 55%, #1c1c1c 100%); --hero-glow: radial-gradient(circle at 50% 0%, rgba(255, 255, 255, 0.28) 0%, transparent 62%); --hero-border: #ffffff; --hero-subtitle-bg: rgba(255, 255, 255, 0.18); --hero-subtitle-text: #ffffff;
   --as-green: #ffffff; --as-green-hover: #e0e0e0; --as-green-light: #3a3a3a; --as-green-subtle: rgba(255, 255, 255, 0.12); --as-green-border: #ffffff; --giants-orange: #ffffff; --giants-orange-hover: #dcdcdc; --giants-orange-light: rgba(255, 255, 255, 0.14); --giants-orange-border: rgba(255, 255, 255, 0.6); --giants-orange-glow: rgba(255, 255, 255, 0.35);
   --on-primary: #000000; --on-secondary: #000000;
-  --bg-page: #000000; --bg-card: #0a0a0a; --bg-subtle: #171717; --bg-input: #000000; --border: #ffffff; --text-main: #ffffff; --text-muted: #c4c4c4;
+  --bg-page: #000000; --bg-card: #0a0a0a; --bg-subtle: #171717; --bg-input: #000000; --border: #ffffff; --border-control: #ffffff; --text-main: #ffffff; --text-muted: #c4c4c4;
   --ch-border: rgba(255, 255, 255, 0.6); --ch-bg-surface: rgba(255, 255, 255, 0.07); --ch-bg-hover: rgba(255, 255, 255, 0.12);
 }

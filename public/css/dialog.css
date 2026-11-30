@@ -30,8 +30,8 @@
 }
 
 .pbf-toast-success {
-  border-color: var(--as-green-border);
-  background: var(--as-green-subtle);
+  border-color: var(--success-border, var(--as-green-border));
+  background: var(--success-bg, var(--as-green-subtle));
 }
 
 .pbf-toast-error {
@@ -153,7 +153,7 @@
   width: 100%;
   box-sizing: border-box;
   padding: 0.55rem 0.7rem;
-  border: 1.5px solid var(--border);
+  border: 1.5px solid var(--border-control, var(--border));
   border-radius: var(--radius-sm);
   background: var(--bg-input);
   color: var(--text-main);
@@ -209,7 +209,7 @@
 .pbf-dialog-btn-primary {
   background: var(--giants-orange);
   border-color: var(--giants-orange);
-  color: #ffffff;
+  color: var(--on-primary, #ffffff);
 }
 
 .pbf-dialog-btn-primary:hover {
@@ -244,7 +244,7 @@
 [data-theme="dark"] .pbf-dialog-input {
   background: var(--ch-bg-rail, var(--bg-input));
   color: var(--ch-text-primary, var(--text-main));
-  border-color: var(--ch-border, var(--border));
+  border-color: var(--border-control, var(--ch-border, var(--border)));
 }
 
 [data-theme="dark"] .pbf-dialog-btn-secondary {
@@ -256,7 +256,18 @@
 [data-theme="dark"] .pbf-dialog-btn-primary {
   background: var(--ch-accent, var(--giants-orange));
   border-color: var(--ch-accent, var(--giants-orange));
-  color: var(--ch-on-accent, #ffffff);
+  color: var(--on-primary, var(--ch-on-accent, #091311));
+}
+
+[data-theme="dark"] .pbf-dialog-btn-danger {
+  background: #dc2626;
+  border-color: #dc2626;
+  color: #ffffff;
+}
+
+[data-theme="dark"] .pbf-dialog-btn-danger:hover {
+  background: #b91c1c;
+  border-color: #b91c1c;
 }
 
 [data-theme="dark"] .pbf-toast {
