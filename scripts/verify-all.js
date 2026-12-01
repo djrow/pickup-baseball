@@ -36,7 +36,26 @@ const testChatDbPath = process.env.TEST_CHAT_DB_PATH || path.join(
 );
 process.env.CHAT_DB_PATH = testChatDbPath;
 process.env.NODE_ENV = 'test';
-process.env.COMMUNITY_PRESET = process.env.COMMUNITY_PRESET || 'pickup-baseball';
+// Isolate test run from ambient developer shell env vars (e.g. sourced .env / .dev.vars)
+for (const leakedKey of [
+  'ADMIN_EMAIL',
+  'ADMIN_NAME',
+  'COMMUNITY_NAME',
+  'APP_NAME',
+  'PUBLIC_ORIGIN',
+  'LOCK_PREVIEW_ORIGIN',
+  'MAIL_PROVIDER',
+  'STORAGE_PROVIDER',
+  'FROM_EMAIL',
+  'REPLY_TO_EMAIL',
+  'HANDBOOK_URL',
+  'FEATURE_BATTING_PRACTICE',
+  'FEATURE_CERTIFIED_SHIFTS',
+  'FEATURE_SUNDAY_PRIORITY'
+]) {
+  delete process.env[leakedKey];
+}
+process.env.COMMUNITY_PRESET = 'pickup-baseball';
 
 const testDataDir = path.join(os.tmpdir(), `pickup_verify_data_${Date.now()}`);
 process.env.DATA_DIR = testDataDir;
@@ -324,6 +343,14 @@ function normalizeSuiteToken(token) {
     .replace(/\/index$/, '');
 }
 
+const TOOLING_SUITES = new Set([
+  'agent-map',
+  'token-tooling',
+  'test-impact',
+  'typecheck',
+  'lint'
+]);
+
 function parseRequestedSuites() {
   const rawTokens = [];
   if (process.env.VERIFY_SUITES) {
@@ -332,7 +359,9 @@ function parseRequestedSuites() {
   const argv = process.argv.slice(2);
   for (let i = 0; i < argv.length; i++) {
     const arg = argv[i];
-    if (arg.startsWith('--suite=') || arg.startsWith('--suites=')) {
+    if (arg === '--tooling') {
+      rawTokens.push(...TOOLING_SUITES);
+    } else if (arg.startsWith('--suite=') || arg.startsWith('--suites=')) {
       rawTokens.push(...arg.slice(arg.indexOf('=') + 1).split(','));
     } else if ((arg === '--suite' || arg === '--suites') && argv[i + 1]) {
       rawTokens.push(...argv[++i].split(','));
@@ -343,7 +372,7 @@ function parseRequestedSuites() {
 }
 
 const selectedSuites = parseRequestedSuites();
-const shouldRunSuite = (id) => !selectedSuites || selectedSuites.has(id);
+const shouldRunSuite = (id) => (selectedSuites ? selectedSuites.has(id) : !TOOLING_SUITES.has(id));
 
 const MODULAR_SUITES = [
   ['auth-rbac', () => require('../tests/core/auth-rbac.test.js')(ctx)],

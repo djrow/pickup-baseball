@@ -21,6 +21,7 @@
     "lint": "eslint . --cache --cache-location .eslintcache",
     "test": "node scripts/verify-all.js",
     "test:quiet": "node --test --test-reporter=dot scripts/verify-all.js",
+    "test:tooling": "node scripts/verify-all.js --tooling",
     "test:workerd": "node --test tests/workerd/*.test.js",
     "test:workerd:quiet": "node --test --test-reporter=dot tests/workerd/*.test.js",
     "test:browser": "node scripts/browser-smoke.js",
