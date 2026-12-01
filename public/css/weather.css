@@ -974,3 +974,66 @@
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
+
+/* Loading skeleton for Smart Rainout Assistant so slow weather fetches never look blank */
+.smart-rainout-skeleton {
+  border-top-color: var(--border);
+}
+
+.pbf-weather-loading-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 0.82rem;
+  font-weight: 600;
+  color: var(--text-muted);
+  margin-bottom: 10px;
+}
+
+.pbf-weather-spinner {
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  border: 2px solid var(--border);
+  border-top-color: var(--primary, #003831);
+  animation: pbfWeatherSpin 0.8s linear infinite;
+  flex-shrink: 0;
+}
+
+.pbf-skel-bar {
+  height: 10px;
+  border-radius: 4px;
+  background: var(--border);
+  opacity: 0.55;
+  animation: pbfWeatherPulse 1.4s ease-in-out infinite;
+}
+
+.pbf-skel-bar.is-sm { width: 42%; height: 9px; margin-bottom: 6px; }
+.pbf-skel-bar.is-lg { width: 78%; height: 15px; margin-bottom: 6px; }
+.pbf-skel-bar.is-md { width: 60%; height: 10px; }
+
+.pbf-skel-plot {
+  margin-top: 12px;
+  height: 76px;
+  border-radius: 8px;
+  background: var(--border);
+  opacity: 0.35;
+  animation: pbfWeatherPulse 1.4s ease-in-out infinite;
+}
+
+@keyframes pbfWeatherSpin {
+  to { transform: rotate(360deg); }
+}
+
+@keyframes pbfWeatherPulse {
+  0%, 100% { opacity: 0.32; }
+  50% { opacity: 0.65; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pbf-weather-spinner,
+  .pbf-skel-bar,
+  .pbf-skel-plot {
+    animation: none;
+  }
+}

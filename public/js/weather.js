@@ -47,8 +47,9 @@
     // Minimum dry hours required after heavy rain (>0.30") to drain puddles
     MIN_DRY_HOURS_FOR_HEAVY_RAIN: 5,
 
-    // Client-side cache TTL in milliseconds (30 minutes)
-    CACHE_TTL_MS: 30 * 60 * 1000
+    // Client-side cache TTL in milliseconds (30 minutes fresh, 24h stale-while-revalidate)
+    CACHE_TTL_MS: 30 * 60 * 1000,
+    STALE_MAX_AGE_MS: 24 * 60 * 60 * 1000
   };
 
   // Known field coordinates across the SF Bay Area (Default: Bushrod Park, Oakland)
@@ -154,13 +155,14 @@
 
   var GEOCODE_CACHE = {};
 
-  async function fetchWithTimeout(url, timeoutMs) {
-    var ms = timeoutMs || 12000;
+  async function fetchWithTimeout(url, timeoutMs, maxAttempts) {
+    var ms = timeoutMs || 5000;
+    var attempts = maxAttempts || 2;
     if (typeof AbortController === 'undefined') {
       return fetch(url);
     }
     var lastErr = null;
-    for (var attempt = 0; attempt < 2; attempt++) {
+    for (var attempt = 0; attempt < attempts; attempt++) {
       var controller = new AbortController();
       var timer = setTimeout(function() { controller.abort(); }, ms);
       try {
@@ -189,14 +191,29 @@
     if (!query || query.length < 2 || !/[a-zA-Z0-9]/.test(query)) return null;
 
     var cacheKey = query.toLowerCase();
-    if (GEOCODE_CACHE[cacheKey]) {
-      return GEOCODE_CACHE[cacheKey];
+    if (Object.prototype.hasOwnProperty.call(GEOCODE_CACHE, cacheKey)) {
+      return GEOCODE_CACHE[cacheKey] || null;
     }
+
+    var ssKey = 'pbf_geocode_' + cacheKey;
+    try {
+      if (typeof sessionStorage !== 'undefined') {
+        var stored = sessionStorage.getItem(ssKey);
+        if (stored) {
+          var parsedGeo = JSON.parse(stored);
+          GEOCODE_CACHE[cacheKey] = parsedGeo;
+          return parsedGeo || null;
+        }
+      }
+    } catch (e) { /* sessionStorage unavailable */ }
 
     try {
       var url = 'https://geocoding-api.open-meteo.com/v1/search?name=' + encodeURIComponent(query) + '&count=1&language=en&format=json';
-      var res = await fetchWithTimeout(url, 8000);
-      if (!res.ok) return null;
+      var res = await fetchWithTimeout(url, 3500, 1);
+      if (!res.ok) {
+        GEOCODE_CACHE[cacheKey] = null;
+        return null;
+      }
       var data = await res.json();
       if (data && data.results && data.results.length > 0) {
         var first = data.results[0];
@@ -207,8 +224,15 @@
           name: nameStr
         };
         GEOCODE_CACHE[cacheKey] = result;
+        try {
+          if (typeof sessionStorage !== 'undefined') sessionStorage.setItem(ssKey, JSON.stringify(result));
+        } catch (e) { /* ignore */ }
         return result;
       }
+      GEOCODE_CACHE[cacheKey] = null;
+      try {
+        if (typeof sessionStorage !== 'undefined') sessionStorage.setItem(ssKey, 'null');
+      } catch (e) { /* ignore */ }
     } catch (err) {
       // Return null on network error to allow fallback
     }
@@ -359,14 +383,18 @@
     var coordSuffix = Number(lat).toFixed(4) + '_' + Number(lon).toFixed(4);
     var key = 'pbf_weather_cache_' + coordSuffix;
     var staleFallback = null;
+    var staleFallbackAge = Infinity;
+    var now = Date.now();
 
     // 1. Check in-memory cache
     var mem = inMemoryCache[key];
     if (mem && mem.data) {
-      if (Date.now() - mem.timestamp < HEURISTIC_CONFIG.CACHE_TTL_MS) {
+      var memAge = now - (mem.timestamp || 0);
+      if (memAge < HEURISTIC_CONFIG.CACHE_TTL_MS) {
         return mem.data;
       }
       staleFallback = mem.data;
+      staleFallbackAge = memAge;
     }
 
     // 2. Check persistent localStorage, then sessionStorage (including any previous versioned key)
@@ -385,11 +413,15 @@
         if (rawLocal) {
           var parsedLocal = JSON.parse(rawLocal);
           if (parsedLocal && parsedLocal.data) {
-            if (Date.now() - parsedLocal.timestamp < HEURISTIC_CONFIG.CACHE_TTL_MS) {
+            var localAge = now - (parsedLocal.timestamp || 0);
+            if (localAge < HEURISTIC_CONFIG.CACHE_TTL_MS) {
               inMemoryCache[key] = parsedLocal;
               return parsedLocal.data;
             }
-            staleFallback = parsedLocal.data;
+            if (localAge < staleFallbackAge) {
+              staleFallback = parsedLocal.data;
+              staleFallbackAge = localAge;
+            }
           }
         }
       }
@@ -401,68 +433,90 @@
         if (raw) {
           var parsed = JSON.parse(raw);
           if (parsed && parsed.data) {
-            if (Date.now() - parsed.timestamp < HEURISTIC_CONFIG.CACHE_TTL_MS) {
+            var ssAge = now - (parsed.timestamp || 0);
+            if (ssAge < HEURISTIC_CONFIG.CACHE_TTL_MS) {
               inMemoryCache[key] = parsed;
               return parsed.data;
             }
-            if (!staleFallback) staleFallback = parsed.data;
+            if (ssAge < staleFallbackAge) {
+              staleFallback = parsed.data;
+              staleFallbackAge = ssAge;
+            }
           }
         }
       }
     } catch (e) { /* sessionStorage cache unavailable or invalid JSON */ }
 
-    if (inFlightForecasts[key]) {
-      return inFlightForecasts[key];
+    var startNetworkFetch = function() {
+      if (inFlightForecasts[key]) {
+        return inFlightForecasts[key];
+      }
+
+      var url = 'https://api.open-meteo.com/v1/forecast?' +
+        'latitude=' + encodeURIComponent(lat) +
+        '&longitude=' + encodeURIComponent(lon) +
+        '&hourly=precipitation,weathercode,temperature_2m,apparent_temperature,cloud_cover,cloud_cover_low,cloud_cover_mid,cloud_cover_high,direct_radiation,wind_speed_10m,wind_direction_10m' +
+        '&daily=precipitation_sum,precipitation_probability_max,weathercode,temperature_2m_max,temperature_2m_min,sunset,uv_index_max' +
+        '&temperature_unit=fahrenheit' +
+        '&wind_speed_unit=mph' +
+        '&precipitation_unit=inch' +
+        '&timezone=America%2FLos_Angeles' +
+        '&forecast_days=10' +
+        '&past_days=6';
+
+      var reqPromise = (async function() {
+        try {
+          var res = await fetchWithTimeout(url, 5000, 2);
+          if (!res.ok) {
+            throw new Error('Open-Meteo request failed with HTTP ' + res.status);
+          }
+          var data = await res.json();
+
+          var cacheEntry = { timestamp: Date.now(), data: data };
+          inMemoryCache[key] = cacheEntry;
+          var serializedEntry = null;
+          try {
+            serializedEntry = JSON.stringify(cacheEntry);
+          } catch (e) { /* skip storage persistence if forecast payload cannot be serialized */ }
+          if (serializedEntry) {
+            try {
+              if (typeof localStorage !== 'undefined') localStorage.setItem(key, serializedEntry);
+            } catch (e) { /* localStorage quota / private mode */ }
+            try {
+              if (typeof sessionStorage !== 'undefined') sessionStorage.setItem(key, serializedEntry);
+            } catch (e) { /* sessionStorage quota / private mode */ }
+          }
+
+          return data;
+        } catch (err) {
+          if (staleFallback) {
+            return staleFallback;
+          }
+          throw err;
+        } finally {
+          delete inFlightForecasts[key];
+        }
+      })();
+
+      inFlightForecasts[key] = reqPromise;
+      return reqPromise;
+    };
+
+    // Stale-while-revalidate: serve recent (<24h) cached forecast immediately and refresh in background
+    if (staleFallback && staleFallbackAge < HEURISTIC_CONFIG.STALE_MAX_AGE_MS) {
+      startNetworkFetch().catch(function() { /* background refresh best-effort */ });
+      return staleFallback;
     }
 
-    var url = 'https://api.open-meteo.com/v1/forecast?' +
-      'latitude=' + encodeURIComponent(lat) +
-      '&longitude=' + encodeURIComponent(lon) +
-      '&hourly=precipitation,weathercode,temperature_2m,apparent_temperature,cloud_cover,cloud_cover_low,cloud_cover_mid,cloud_cover_high,direct_radiation,wind_speed_10m,wind_direction_10m' +
-      '&daily=precipitation_sum,precipitation_probability_max,weathercode,temperature_2m_max,temperature_2m_min,sunset,uv_index_max' +
-      '&temperature_unit=fahrenheit' +
-      '&wind_speed_unit=mph' +
-      '&precipitation_unit=inch' +
-      '&timezone=America%2FLos_Angeles' +
-      '&forecast_days=10' +
-      '&past_days=10';
+    return startNetworkFetch();
+  }
 
-    var reqPromise = (async function() {
-      try {
-        var res = await fetchWithTimeout(url, 12000);
-        if (!res.ok) {
-          throw new Error('Open-Meteo request failed with HTTP ' + res.status);
-        }
-        var data = await res.json();
-
-        var cacheEntry = { timestamp: Date.now(), data: data };
-        inMemoryCache[key] = cacheEntry;
-        var serializedEntry = null;
-        try {
-          serializedEntry = JSON.stringify(cacheEntry);
-        } catch (e) { /* skip storage persistence if forecast payload cannot be serialized */ }
-        if (serializedEntry) {
-          try {
-            if (typeof localStorage !== 'undefined') localStorage.setItem(key, serializedEntry);
-          } catch (e) { /* localStorage quota / private mode */ }
-          try {
-            if (typeof sessionStorage !== 'undefined') sessionStorage.setItem(key, serializedEntry);
-          } catch (e) { /* sessionStorage quota / private mode */ }
-        }
-
-        return data;
-      } catch (err) {
-        if (staleFallback) {
-          return staleFallback;
-        }
-        throw err;
-      } finally {
-        delete inFlightForecasts[key];
-      }
-    })();
-
-    inFlightForecasts[key] = reqPromise;
-    return reqPromise;
+  /**
+   * Warm the default field (Bushrod Park) forecast in parallel with page API calls
+   */
+  function prefetchDefault() {
+    if (typeof fetch !== 'function') return;
+    fetchForecast(DEFAULT_COORDS.latitude, DEFAULT_COORDS.longitude).catch(function() { /* non-blocking warmup */ });
   }
 
   /**
@@ -1480,6 +1534,27 @@
   }
 
   /**
+   * Render an immediate animated loading skeleton so the weather panel never looks blank or broken
+   */
+  function renderLoadingWidget(containerId) {
+    var container = document.getElementById(containerId);
+    if (!container) return;
+    container.innerHTML =
+      '<div class="card smart-rainout-card pbf-telemetry-card smart-rainout-skeleton" role="status" aria-live="polite">' +
+        '<div class="pbf-weather-loading-head">' +
+          '<span class="pbf-weather-spinner" aria-hidden="true"></span>' +
+          '<span>Loading live weather &amp; field drainage forecast…</span>' +
+        '</div>' +
+        '<div class="pbf-tel-grid">' +
+          '<div class="pbf-tel-cell"><div class="pbf-skel-bar is-sm"></div><div class="pbf-skel-bar is-lg"></div><div class="pbf-skel-bar is-md"></div></div>' +
+          '<div class="pbf-tel-cell"><div class="pbf-skel-bar is-sm"></div><div class="pbf-skel-bar is-lg"></div><div class="pbf-skel-bar is-md"></div></div>' +
+          '<div class="pbf-tel-cell"><div class="pbf-skel-bar is-sm"></div><div class="pbf-skel-bar is-lg"></div><div class="pbf-skel-bar is-md"></div></div>' +
+        '</div>' +
+        '<div class="pbf-skel-plot"></div>' +
+      '</div>';
+  }
+
+  /**
    * Render the Smart Rainout Assistant Widget HTML
    */
   function renderAssistantWidget(containerId, forecastResult, options) {
@@ -1759,12 +1834,14 @@
     getPacificDateParts: getPacificDateParts,
     getPacificTodayDateKey: getPacificTodayDateKey,
     fetchForecast: fetchForecast,
+    prefetchDefault: prefetchDefault,
     calculateFieldDrainage: calculateFieldDrainage,
     buildDailyForecast: buildDailyForecast,
     renderDailyRainTrackHtml: renderDailyRainTrackHtml,
     renderFiveDayLinePlotHtml: renderFiveDayLinePlotHtml,
     renderMiniDailyRainRowHtml: renderMiniDailyRainRowHtml,
     getForecastForGame: getForecastForGame,
+    renderLoadingWidget: renderLoadingWidget,
     renderAssistantWidget: renderAssistantWidget,
     populateCardWeatherBadges: populateCardWeatherBadges
   };

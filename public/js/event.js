@@ -442,7 +442,11 @@
     // Asynchronously load weather and Smart Rainout Assistant
     var weatherIcon = el('event-weather-icon');
     var weatherDisplay = el('event-weather-display');
+    var rainoutWidgetEl = el('smart-rainout-widget');
     if (weatherDisplay && root.WeatherService && typeof root.WeatherService.getForecastForGame === 'function') {
+      if (rainoutWidgetEl && !rainoutWidgetEl.querySelector('.smart-rainout-card:not(.smart-rainout-skeleton)') && typeof root.WeatherService.renderLoadingWidget === 'function') {
+        root.WeatherService.renderLoadingWidget('smart-rainout-widget');
+      }
       root.WeatherService.getForecastForGame(ev.event_date, ev.location).then(function (fc) {
         if (!fc || !fc.available) {
           if (weatherDisplay) {
@@ -650,6 +654,9 @@
     if (typeof EventUI.setupEditLinkForm === 'function') EventUI.setupEditLinkForm();
     setupCommentForm();
     if (typeof EventUI.setupBpOrderUi === 'function') EventUI.setupBpOrderUi();
+    if (root.WeatherService && typeof root.WeatherService.prefetchDefault === 'function') {
+      root.WeatherService.prefetchDefault();
+    }
     var configPromise = typeof API.getPublicConfig === 'function'
       ? API.getPublicConfig().then(function (cfg) {
           state.eventPublicConfig = cfg;

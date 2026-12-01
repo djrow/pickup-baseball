@@ -162,6 +162,9 @@
     setupFilters();
     setupCalendarControls();
     setupCloudSyncLifecycle();
+    if (window.WeatherService && typeof window.WeatherService.prefetchDefault === 'function') {
+      window.WeatherService.prefetchDefault();
+    }
     if (typeof API.getPublicConfig === 'function') {
       API.getPublicConfig().then(function (cfg) {
         appPublicConfig = cfg;
