@@ -1,3 +1,4 @@
+// @ts-check
 /* Accessible in-app dialogs and toast notifications (strict ES6, CSP-safe) */
 (function () {
   'use strict';

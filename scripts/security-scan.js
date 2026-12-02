@@ -348,44 +348,44 @@ const PUBLIC_OR_TOKEN_ROUTE_MANIFEST = [
     reason: 'Public Media RSS 2.0 XML syndication feed'
   },
 
-  // Authentication & session bootstrap endpoints in src/app/routes/auth.js
+  // Authentication & session bootstrap endpoints in src/app/routes/auth/{login-sessions,export-erasure}.js
   {
-    ast: 'auth.js:POST:/send-code',
+    ast: 'login-sessions.js:POST:/send-code',
     route: 'POST /api/auth/send-code',
     reason: 'Public email OTP login code request (Turnstile + IP/email rate limited)'
   },
   {
-    ast: 'auth.js:POST:/request-code',
+    ast: 'login-sessions.js:POST:/request-code',
     route: 'POST /api/auth/request-code',
     reason: 'Alias of /send-code (Turnstile + IP/email rate limited)'
   },
   {
-    ast: 'auth.js:POST:/verify-code',
+    ast: 'login-sessions.js:POST:/verify-code',
     route: 'POST /api/auth/verify-code',
     reason: 'Public 6-digit OTP verification (rate limited + constant-time SHA-256 comparison)'
   },
   {
-    ast: 'auth.js:GET:/verify-magic',
+    ast: 'login-sessions.js:GET:/verify-magic',
     route: 'GET /api/auth/verify-magic',
     reason: 'Public magic-link login consumption (rate limited + one-time SHA-256 token)'
   },
   {
-    ast: 'auth.js:GET:/me',
+    ast: 'login-sessions.js:GET:/me',
     route: 'GET /api/auth/me',
     reason: 'Public session bootstrap probe returning { user: null } when signed out'
   },
   {
-    ast: 'auth.js:POST:/logout',
+    ast: 'login-sessions.js:POST:/logout',
     route: 'POST /api/auth/logout',
     reason: 'Clears caller session cookie and revokes hashed server session row'
   },
   {
-    ast: 'auth.js:POST:/erasure/request',
+    ast: 'export-erasure.js:POST:/erasure/request',
     route: 'POST /api/auth/erasure/request',
     reason: 'Public Visitor/Member self-service erasure OTP request (Turnstile + HMAC IP/email rate limited + non-disclosing)'
   },
   {
-    ast: 'auth.js:POST:/erasure/confirm',
+    ast: 'export-erasure.js:POST:/erasure/confirm',
     route: 'POST /api/auth/erasure/confirm',
     reason: 'Public Visitor/Member self-service erasure OTP confirmation (HMAC IP/email rate limited + constant-time SHA-256 OTP + non-disclosing)'
   },
@@ -630,7 +630,7 @@ function inferRequiredRoleTier(method, fullPath, localPath = '', fileName = '') 
     /(?:^|\/)admin(?:\/|$)/i.test(local) ||
     /^\/api\/auth\/users(?:\/|$)/.test(full) ||
     /^\/api\/auth\/banned-emails(?:\/|$)/.test(full) ||
-    (fileName === 'auth.js' && (/^\/users(?:\/|$)/.test(local) || /^\/banned-emails(?:\/|$)/.test(local))) ||
+    ((fileName === 'auth.js' || fileName === 'admin.js') && (/^\/users(?:\/|$)/.test(local) || /^\/banned-emails(?:\/|$)/.test(local))) ||
     (full === '/api/settings' && m !== 'GET') ||
     full.startsWith('/api/settings/') ||
     (full === '/api/events/default-duties' && m !== 'GET') ||

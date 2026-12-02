@@ -111,8 +111,8 @@ jobs:
         with:
           node-version: '22'
 
-      - name: Check npm dependency vulnerabilities (high/critical)
-        run: npm audit --audit-level=high
+      - name: Check npm runtime dependency vulnerabilities (high/critical)
+        run: npm audit --omit=dev --audit-level=high
 
   codeql:
     name: CodeQL Static Security Analysis

@@ -1,3 +1,4 @@
+// @ts-check
 /**
  * Pickup Baseball Clubhouse — WebRTC P2P Voice, Video, Screen-Share & Ephemeral DataChannel Engine (WP-5)
  * - Supports up to 8 peers per voice lounge (Dugout Voice Huddle, Organizers War Room)

@@ -1,3 +1,4 @@
+// @ts-check
 /**
  * @fileoverview Pickup Baseball Clubhouse — Zero-Knowledge Client-Side Cryptography Engine (WP-5).
  * Uses native Web Crypto API (`window.crypto.subtle`):

@@ -822,7 +822,7 @@ function registerPeerBlockUiTests() {
 
       // Verify Glossary Member/Event terminology in newly added Wave 1b copy
       const keysRouteSrc = fs.readFileSync(path.join(ROOT_DIR, 'src/app/routes/keys.js'), 'utf8');
-      const authRouteSrc = fs.readFileSync(path.join(ROOT_DIR, 'src/app/routes/auth.js'), 'utf8');
+      const authRouteSrc = fs.readFileSync(path.join(ROOT_DIR, 'src/app/routes/auth/export-erasure.js'), 'utf8');
       assert.ok(keysRouteSrc.includes('`Member #${user.id}`'), 'keys.js key-rotation audit fallback name must use Member');
       assert.ok(!keysRouteSrc.includes('Player #'), 'keys.js must not use Player # fallback');
       assert.ok(authRouteSrc.includes("recordInfo.name || 'Member'"), 'auth.js erasure code email fallback name must use Member');

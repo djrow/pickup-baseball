@@ -1,3 +1,4 @@
+// @ts-check
 /**
  * @fileoverview Community Photo & Video Gallery with Full-Width Chronological Carousels.
  * Strict ES6 compatible (no optional chaining or nullish coalescing).

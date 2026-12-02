@@ -1,3 +1,4 @@
+// @ts-check
 /**
  * @fileoverview Client-Side Weather Engine & Smart Rainout Assistant.
  * Powered by Open-Meteo (100% free, zero API keys, client-side browser fetch).
@@ -1342,42 +1343,6 @@
   }
 
   /**
-   * Render mini horizontal 5-day rainfall bar row for calendar cards
-   */
-  function renderMiniDailyRainRowHtml(dailyList) {
-    if (!dailyList || !Array.isArray(dailyList) || dailyList.length === 0) return '';
-    var maxRain = 0;
-    for (var m = 0; m < dailyList.length; m++) {
-      if (dailyList[m].rain > maxRain) maxRain = dailyList[m].rain;
-    }
-    var bars = dailyList.map(function(d) {
-      var isGame = Boolean(d.isGameDay);
-      var isToday = Boolean(d.isToday);
-      var hasRain = d.rain > 0;
-      var hasChance = !hasRain && d.prob != null && d.prob >= 35;
-      var heightPx = 3;
-      if (hasRain) {
-        heightPx = Math.max(5, Math.min(14, Math.round((d.rain / (maxRain || 1)) * 14)));
-      } else if (hasChance) {
-        heightPx = 5;
-      }
-      var barColor = isGame ? 'var(--primary)' : (isToday ? 'var(--secondary)' : (hasRain ? '#0284c7' : (hasChance ? '#7dd3fc' : 'var(--border)')));
-      var tags = [];
-      if (isToday) tags.push('Today');
-      if (isGame) tags.push('Game Day');
-      var tagSuffix = tags.length > 0 ? ' (' + tags.join(' & ') + ')' : '';
-      var probSuffix = (d.prob != null && d.prob > 0) ? ' [' + d.prob + '% rain chance]' : '';
-      var title = (d.dayName || '') + ' ' + (d.dayMonth || '') + ': ' + d.rainFormatted + probSuffix + tagSuffix;
-      var letter = d.dayName ? d.dayName.charAt(0) : '';
-      return '<div class="mini-rain-day' + (isToday ? ' mini-today' : '') + '" title="' + (window.API ? window.API.escapeHtml(title) : title) + '" style="flex: 1; min-width: 0; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; gap: 2px;">' +
-        '<span class="mini-rain-bar" style="display: block; width: 100%; max-width: 8px; height: ' + heightPx + 'px; background: ' + barColor + '; border-radius: 2px;"></span>' +
-        '<span class="mini-rain-label" style="font-size: 0.6rem; line-height: 1; color: ' + (isGame ? 'var(--primary)' : (isToday ? 'var(--secondary)' : 'var(--text-muted)')) + '; font-weight: ' + (isGame || isToday ? '800' : '600') + ';">' + letter + '</span>' +
-      '</div>';
-    });
-    return '<div class="card-5day-rain-row" style="display: flex; gap: 2px; align-items: flex-end; width: 100%; padding-top: 3px; border-top: 1px dashed var(--border); margin-top: 3px;">' + bars.join('') + '</div>';
-  }
-
-  /**
    * Render unified 5-day 1-hour resolution dual-line SVG plot (Hourly Rainfall line + Surface Water line)
    * aligned directly above the 5 daily columns. Used by both Event Detail and Homepage Calendar Drawer.
    */
@@ -1824,7 +1789,6 @@
     buildDailyForecast: buildDailyForecast,
     renderDailyRainTrackHtml: renderDailyRainTrackHtml,
     renderFiveDayLinePlotHtml: renderFiveDayLinePlotHtml,
-    renderMiniDailyRainRowHtml: renderMiniDailyRainRowHtml,
     getForecastForGame: getForecastForGame,
     renderLoadingWidget: renderLoadingWidget,
     renderAssistantWidget: renderAssistantWidget,

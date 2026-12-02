@@ -1,3 +1,4 @@
+// @ts-check
 /**
  * Pickup Baseball Foundation - Community Art Studio Engine
  * Drives:

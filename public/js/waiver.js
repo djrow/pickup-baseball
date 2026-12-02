@@ -1,3 +1,4 @@
+// @ts-check
 /**
  * waiver.js — Client-Side Digital Signature Pad & Provenance Viewer
  * Form 41335\14760738.1 — CONSENT, WAIVER AND INDEMNITY

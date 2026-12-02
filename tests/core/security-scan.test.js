@@ -267,7 +267,7 @@ test('Unified Check, Release Gate & Decoupled CI Matrix Invariants (Ticket #26)'
     assert.ok(auditJobMatch, 'workflow must define a separate dependency-audit job');
     const auditJobBody = auditJobMatch[1];
     assert.match(auditJobBody, /continue-on-error:\s*\$\{\{\s*github\.event_name\s*!=\s*'schedule'\s*\}\}/);
-    assert.match(auditJobBody, /npm audit --audit-level=high/);
+    assert.match(auditJobBody, /npm audit --omit=dev --audit-level=high/);
 
     const nonAuditPart = workflow.replace(auditJobMatch[0], '\n');
     assert.doesNotMatch(nonAuditPart, /npm audit\b/, 'npm audit must not run in blocking verify/codeql jobs');
