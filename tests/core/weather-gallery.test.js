@@ -271,15 +271,18 @@ module.exports = async function registerWeatherGalleryTests(ctx, t9) {
     assert.equal(rSunShift.sunlight.windSpeedMph, 9, 'Must compute wind speed in mph');
     assert.equal(rSunShift.sunlight.windDir, 'W', 'Must compute wind compass direction');
 
-    // Verify rendered widget clearly distinguishes Hourly Rainfall vs Expected Surface Water AND includes 5-day plot + sunlight strip
+    // Verify rendered widget renders a single unified card with 5 AM – 5 PM game-day hourly bars, 5-day plot, and sunlight strip
     ws.renderAssistantWidget('smart-rainout-widget', rSat, { locationName: 'Bushrod Park Field 1' });
     const widgetHtml = mockWidgetContainer.innerHTML;
-    assert.ok(widgetHtml.includes('Hourly Rainfall vs. Expected Surface Water'), 'Widget must title the dual hourly chart');
-    assert.ok(widgetHtml.includes('Hourly Rainfall (in/hr)'), 'Widget legend must label Hourly Rainfall (in/hr)');
-    assert.ok(widgetHtml.includes('Expected Surface Water (in)'), 'Widget legend must label Expected Surface Water (in)');
+    assert.ok(!widgetHtml.includes('<details class="pbf-hourly-details"'), 'Widget must render game-day hourly chart inline in a single card without a details popout');
+    assert.ok(widgetHtml.includes('Game Day Hourly (5 AM – 5 PM)'), 'Widget must title the game-day 5 AM – 5 PM hourly section');
+    assert.ok(!widgetHtml.includes('Peak Rain:'), 'Widget must not repeat redundant Peak Rain chip');
+    assert.ok(!widgetHtml.includes('Noon Warmup Water:'), 'Widget must not repeat redundant Noon Warmup Water chip');
+    assert.ok(!widgetHtml.includes('Game Window (12p – 4p) · Rain &amp; Sunlight Warmth'), 'Widget must omit redundant game window heading');
+    assert.ok(widgetHtml.includes('>5a<') && widgetHtml.includes('>5p<'), 'Hourly section must span 5 AM through 5 PM on game day');
+    assert.ok(!widgetHtml.includes('>4a<') && !widgetHtml.includes('>6p<'), 'Hourly section must exclude hours outside 5 AM – 5 PM on game day');
     assert.ok(widgetHtml.includes('drainage-bar-rain') && widgetHtml.includes('drainage-bar-surface'), 'Widget must render separate bars for rainfall and expected surface water');
     assert.ok(widgetHtml.includes('💧 Rain') && widgetHtml.includes('🌊 Water'), 'Widget must label separate numeric rows for Rain and Water');
-    assert.ok(widgetHtml.includes('Noon Warmup Water:'), 'Widget must call out Noon Warmup Water summary chip');
     assert.ok(widgetHtml.includes('pbf-rainplot-svg'), 'Widget must render unified 5-day hourly rainfall + surface water SVG plot');
     assert.ok(widgetHtml.includes('pbf-rainplot-rainline'), 'Widget must plot 1-hour rainfall as a continuous SVG line');
     assert.ok(widgetHtml.includes('pbf-rainplot-curve'), 'Widget must plot 1-hour surface water as a continuous SVG line');
@@ -298,7 +301,8 @@ module.exports = async function registerWeatherGalleryTests(ctx, t9) {
     assert.ok(appJs.includes('sunday-weather-badge'), 'app.js must render .sunday-weather-badge container on calendar cards');
     assert.ok(appJs.includes('drawer-weather-'), 'app.js must render drawer weather element');
     assert.ok(appJs.includes('drawer-5day-weather-'), 'app.js must render 5-day rainfall daily strip container in drawer');
-    assert.ok(appJs.includes('5-Day Rainfall Prediction'), 'app.js detail card drawer must display 5-day rainfall prediction');
+    assert.ok(!appJs.includes('5-Day Rainfall Prediction'), 'app.js detail card drawer must omit redundant 5-Day Rainfall Prediction text');
+    assert.ok(!appJs.includes('Event day &amp; 4 prior days'), 'app.js detail card drawer must omit redundant subtitle text');
     assert.ok(appJs.includes('populateCardWeatherBadges'), 'app.js must trigger WeatherService.populateCardWeatherBadges()');
 
     const eventHtml = fs.readFileSync(path.join(publicDir, 'event.html'), 'utf8');

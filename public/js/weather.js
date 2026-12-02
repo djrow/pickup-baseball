@@ -1610,14 +1610,11 @@
     var sunlightHoursHtml = '';
     if (sun.hours && sun.hours.length > 0) {
       var sunsetPill = sun.sunset
-        ? '<span class="pbf-sunset-pill">' + (sun.goldenHour ? 'Golden ' + escW(sun.goldenHour) + ' · ' : '') + 'Sunset ' + escW(sun.sunset) + '</span>'
+        ? '<div class="pbf-tel-subhead pbf-tel-subhead-compact"><span class="pbf-sunset-pill">' + (sun.goldenHour ? 'Golden ' + escW(sun.goldenHour) + ' · ' : '') + 'Sunset ' + escW(sun.sunset) + '</span></div>'
         : '';
       sunlightHoursHtml =
         '<div class="pbf-tel-section">' +
-          '<div class="pbf-tel-subhead">' +
-            '<span class="pbf-tel-label">Game Window (12p – 4p) · Rain &amp; Sunlight Warmth</span>' +
-            sunsetPill +
-          '</div>' +
+          sunsetPill +
           '<div class="pbf-sun-hours-grid">' +
             sun.hours.map(function(h) {
               var tempPart = h.temp != null ? (h.temp + '°') : '';
@@ -1631,20 +1628,31 @@
         '</div>';
     }
 
-    // Build collapsible exact 24h numeric Rain & Surface Water breakdown (preserves power-user detail & test hooks)
+    // Build inline Game-Day (5 AM - 5 PM) hourly Rain & Surface Water breakdown directly inside the single card
     var timelineHtml = '';
     if (r.hourlyBreakdown && r.hourlyBreakdown.length > 0) {
-      var startDayName = 'Sat';
-      var endDayName = 'Sun';
-      var firstItemDate = r.hourlyBreakdown[0].time.split('T')[0];
       var lastItemDate = r.hourlyBreakdown[r.hourlyBreakdown.length - 1].time.split('T')[0];
-      var daysOfWeek = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
-      var d1 = new Date(firstItemDate + 'T12:00:00.000Z');
-      var d2 = new Date(lastItemDate + 'T12:00:00.000Z');
-      if (!isNaN(d1.getTime())) startDayName = daysOfWeek[d1.getUTCDay()];
-      if (!isNaN(d2.getTime())) endDayName = daysOfWeek[d2.getUTCDay()];
-      var timelineRangeLabel = startDayName + ' 12 PM → ' + endDayName + ' 6 PM';
-      var scaleMax = Math.max(Number(r.maxHourlyRain) || 0, Number(r.maxSurfaceWater) || 0, 0.25);
+      var gameDateKey = r.dateKey || (r.targetHourKey ? r.targetHourKey.split('T')[0] : lastItemDate);
+      var gameDayHours = r.hourlyBreakdown.filter(function(item) {
+        if (!item || !item.time || item.time.indexOf('T') === -1) return false;
+        var parts = item.time.split('T');
+        if (parts[0] !== gameDateKey) return false;
+        var hNum = parseInt(parts[1].split(':')[0], 10);
+        return !isNaN(hNum) && hNum >= 5 && hNum <= 17;
+      });
+      if (gameDayHours.length === 0) {
+        gameDayHours = r.hourlyBreakdown.slice(-13);
+      }
+
+      var maxDayRain = 0;
+      var maxDaySurface = 0;
+      for (var gi = 0; gi < gameDayHours.length; gi++) {
+        var gr = Number(gameDayHours[gi].rain) || 0;
+        var gs = Number(gameDayHours[gi].surfaceWater) || 0;
+        if (gr > maxDayRain) maxDayRain = gr;
+        if (gs > maxDaySurface) maxDaySurface = gs;
+      }
+      var scaleMax = Math.max(maxDayRain, maxDaySurface, 0.25);
       var puddleThreshold = HEURISTIC_CONFIG.THRESHOLDS.DAMP_MAX;
       var guideHtml = '';
       if (scaleMax >= puddleThreshold) {
@@ -1653,7 +1661,7 @@
       }
       var firstGameColMarked = false;
 
-      var timelineItems = r.hourlyBreakdown.map(function(item) {
+      var timelineItems = gameDayHours.map(function(item) {
         var hParts = item.time.split('T')[1].split(':');
         var hourNum = parseInt(hParts[0], 10);
         var hourLabel = (hourNum === 0 || hourNum === 12) ? '12' : (hourNum % 12);
@@ -1673,7 +1681,7 @@
         }
         var colClasses = 'drainage-col' + (isGame ? ' is-game-hour' : '') + (isWarmupStart ? ' is-warmup-hour' : '');
         var tooltipText = item.time +
-          (isWarmupStart ? ' (Warmups 12 PM)' : (isGame ? ' (Game Window 12-6 PM)' : ' (Pre-Game Drainage)')) +
+          (isWarmupStart ? ' (Warmups 12 PM)' : (isGame ? ' (Game Window 12-5 PM)' : ' (Morning Drainage)')) +
           ' | Temp: ' + item.temp + '°F' +
           ' | Hourly Rainfall: ' + rainVal.toFixed(2) + ' in/hr' +
           ' | Expected Surface Water: ' + surfaceVal.toFixed(2) + ' in';
@@ -1697,52 +1705,29 @@
       }).join('');
 
       timelineHtml = `
-        <details class="pbf-hourly-details">
-          <summary class="pbf-hourly-summary">
-            <span>Hourly Rainfall vs. Expected Surface Water (${escW(timelineRangeLabel)})</span>
-            <span class="pbf-hourly-summary-meta">Noon Warmup Water: ${escW(r.effectiveMoistureFormatted)}</span>
-          </summary>
-          <div class="pbf-hourly-details-body">
-            <div class="hourly-drainage-header">
-              <div class="hourly-drainage-summary-chips">
-                <span class="hourly-metric-chip rain">💧 Peak Rain: ${(Number(r.maxHourlyRain) || 0).toFixed(2)}"/hr</span>
-                <span class="hourly-metric-chip surface">🌊 Noon Warmup Water: ${escW(r.effectiveMoistureFormatted)}</span>
-              </div>
-            </div>
-            <div class="hourly-drainage-legend">
-              <span class="hourly-legend-item">
-                <span class="hourly-legend-swatch rain"></span>
-                <span>Hourly Rainfall (in/hr)</span>
-              </span>
-              <span class="hourly-legend-item">
-                <span class="hourly-legend-swatch surface"></span>
-                <span>Expected Surface Water (in)</span>
-              </span>
-              <span class="hourly-legend-item">
-                <span class="hourly-legend-swatch game-window"></span>
-                <span>Game Window (12 PM – 6 PM)</span>
-              </span>
-            </div>
-            <div class="hourly-drainage-scroll">
-              <div class="hourly-drainage-grid">
-                <div class="hourly-axis-col">
-                  <div class="hourly-axis-hour">Hour</div>
-                  <div class="hourly-axis-bars">
-                    <span>${scaleMax.toFixed(2)}"</span>
-                    <span>0.00"</span>
-                  </div>
-                  <div class="hourly-axis-val rain">💧 Rain</div>
-                  <div class="hourly-axis-val surface">🌊 Water</div>
-                </div>
-                <div class="hourly-cols-track">
-                  ${guideHtml}
-                  ${timelineItems}
-                </div>
-              </div>
-            </div>
-            <p class="pbf-model-note">${escW(r.prognosis)} <strong>${escW(r.recommendation)}</strong> (5-day lookback: &tau; = ${HEURISTIC_CONFIG.DRAINAGE_DECAY_HOURS}h surface / ${HEURISTIC_CONFIG.DEEP_SOAK_DECAY_HOURS}h deep-soak decay.)</p>
+        <div class="pbf-tel-section pbf-gameday-hourly">
+          <div class="pbf-tel-subhead">
+            <span class="pbf-tel-label">Game Day Hourly (5 AM – 5 PM)</span>
           </div>
-        </details>
+          <div class="hourly-drainage-scroll">
+            <div class="hourly-drainage-grid">
+              <div class="hourly-axis-col">
+                <div class="hourly-axis-hour">Hour</div>
+                <div class="hourly-axis-bars">
+                  <span>${scaleMax.toFixed(2)}"</span>
+                  <span>0.00"</span>
+                </div>
+                <div class="hourly-axis-val rain">💧 Rain</div>
+                <div class="hourly-axis-val surface">🌊 Water</div>
+              </div>
+              <div class="hourly-cols-track">
+                ${guideHtml}
+                ${timelineItems}
+              </div>
+            </div>
+          </div>
+          <p class="pbf-model-note">${escW(r.prognosis)} <strong>${escW(r.recommendation)}</strong> (5-day lookback: &tau; = ${HEURISTIC_CONFIG.DRAINAGE_DECAY_HOURS}h surface / ${HEURISTIC_CONFIG.DEEP_SOAK_DECAY_HOURS}h deep-soak decay.)</p>
+        </div>
       `;
     }
 

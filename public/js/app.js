@@ -736,15 +736,7 @@
               ? window.WeatherService.renderFiveDayLinePlotHtml(fc, { compact: true, hideHeader: true })
               : window.WeatherService.renderDailyRainTrackHtml(fc.dailyForecast);
             stripEl.innerHTML =
-              '<div style="display: flex; align-items: center; justify-content: space-between; gap: 6px; flex-wrap: wrap; margin-bottom: 4px;">' +
-                '<span style="font-size: 0.78rem; font-weight: 700; color: var(--secondary); display: inline-flex; align-items: center; gap: 6px; flex-wrap: wrap;">' +
-                  '<span>🌧️ <strong>5-Day Rainfall Prediction: ' + API.escapeHtml(fc.rainfall5DayFormatted) + '</strong></span>' +
-                  todaySnippet +
-                '</span>' +
-                '<span style="font-size: 0.71rem; color: var(--text-muted); font-weight: 600;">' +
-                  'Hourly rain &amp; surface water · Event day &amp; 4 prior days' +
-                '</span>' +
-              '</div>' +
+              (todaySnippet ? '<div style="margin-bottom: 4px;">' + todaySnippet + '</div>' : '') +
               drawerPlotHtml;
             stripEl.style.display = 'block';
           }
