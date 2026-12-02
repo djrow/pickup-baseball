@@ -267,16 +267,6 @@
   letter-spacing: 0.3px;
 }
 
-.card-5day-rain-row {
-  display: flex;
-  gap: 2px;
-  align-items: flex-end;
-  width: 100%;
-  padding-top: 3px;
-  border-top: 1px dashed var(--border);
-  margin-top: 3px;
-}
-
 .smart-rainout-card {
   transition: border-color 0.2s ease, box-shadow 0.2s ease;
 }

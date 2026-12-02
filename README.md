@@ -136,7 +136,7 @@ Designed with a **10+ year longevity philosophy**:
     - **Streamlined `☰ Menu`, `About Us` & Footer Version (`v143`):** Unified header `☰ Menu` dropdown linking to Clubhouse, Gallery & Art, About Us (`public/about.html`), Donate, and Admin; footer displays live loaded version (`#footer-app-version`) alongside live security posture badges (`SSL Labs A+`, `HTTP Observatory A+`, `Security Headers A+`, `CodeQL & Policy`, `security.txt`).
 
 17. **User & Maintenance Handbook, Development Narrative, & Open Source**:
-    - Practical guide to using every feature and making manual code edits in **[`HANDBOOK.md`](HANDBOOK.md)**, complete chronological history in **[`DEVELOPMENT_NARRATIVE.md`](DEVELOPMENT_NARRATIVE.md)**, and coordinated disclosure policy in **[`SECURITY.md`](SECURITY.md)**.
+    - Practical guide to using every feature and making manual code edits in **[`HANDBOOK.md`](HANDBOOK.md)**, complete chronological history in **[`docs/DEVELOPMENT_NARRATIVE.md`](docs/DEVELOPMENT_NARRATIVE.md)**, and coordinated disclosure policy in **[`SECURITY.md`](SECURITY.md)**.
     - Direct GitHub repository link and loaded version badge in the site footer.
 
 ---
@@ -195,11 +195,10 @@ Designed with a **10+ year longevity philosophy**:
 ├── workers/cron-reminders/        # Standalone scheduled reminder Cron Worker
 ├── tests/                         # Native node:test suites (core/*, clubhouse/tier1–6, workerd/*, helpers/*)
 ├── scripts/                       # verify-all.js, security-scan.js, bump-version.js, ship.ps1, etc.
-├── docs/                          # AGENT_MAP.md, ADRs (docs/adr/), SECURITY_WHITEPAPER.md
+├── docs/                          # AGENT_MAP.md, ADRs (docs/adr/), DEVELOPMENT_NARRATIVE.md, SECURITY_WHITEPAPER.md
 ├── HANDBOOK.md                    # User guide & manual maintenance handbook
 ├── SECURITY.md                    # Vulnerability disclosure policy & built-in controls
 ├── AGENTS.md                      # Codebase map & engineering invariants
-├── DEVELOPMENT_NARRATIVE.md       # Chronological development narrative
 └── wrangler.toml                  # Cloudflare Pages, env vars & dual D1 bindings (`BASEBALL_DB`, `CHAT_DB`)
 ```
 

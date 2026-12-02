@@ -19,7 +19,7 @@ Mounted under `/api` in `src/app/index.js`:
   - `edge-cache.js`, `feeds.js`, `version.js` — public edge cache, RSS `/feed.xml`, `CURRENT_APP_VERSION`.
   - **Contracts & Index:** `types/backend.d.ts`, `types/client-globals.d.ts`, `docs/AGENT_MAP.md` (generated via `npm run map:gen`; consult before grepping or reading full implementations), and `docs/adr/`.
 - **Routers (`src/app/routes/`):**
-  - `/auth` → `auth.js`; `/events` → `events.js` (`events/{core,rsvps,bp-duties,helpers}.js`); `/posts` → `posts.js`
+  - `/auth` → `auth.js` (`auth/{login-sessions,export-erasure,profile-media,admin,helpers}.js`); `/events` → `events.js` (`events/{core,backup,calendar-notifications,rsvps,bp-duties,helpers}.js`); `/posts` → `posts.js`
   - `/media`, `/attachments` → `media.js` (`media/{gallery,attachments,admin}.js`, `media-helpers.js`)
   - `/gifs` → `gifs.js`; `/keys` → `keys.js`; `/voice`, `/rtc` → `rtc.js`; `/baseball` → `baseball.js`; `/waiver` → `waiver.js`
   - `/push` → `push.js`; `/notifications` → `notifications.js`; `/webhooks` → `webhooks.js`; `/admin/suppressions` → `admin-suppressions.js`
