@@ -12,6 +12,7 @@ _worker.bundle
 data/
 backup*
 !public/js/admin/backup.js
+!src/app/routes/events/backup.js
 !tests/core/backup-dr.test.js
 .DS_Store
 Thumbs.db
