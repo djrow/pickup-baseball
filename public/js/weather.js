@@ -48,9 +48,9 @@
     // Minimum dry hours required after heavy rain (>0.30") to drain puddles
     MIN_DRY_HOURS_FOR_HEAVY_RAIN: 5,
 
-    // Client-side cache TTL in milliseconds (30 minutes fresh, 24h stale-while-revalidate)
+    // Client-side cache TTL in milliseconds (30 minutes fresh, 4h stale-while-revalidate with live UI update)
     CACHE_TTL_MS: 30 * 60 * 1000,
-    STALE_MAX_AGE_MS: 24 * 60 * 60 * 1000
+    STALE_MAX_AGE_MS: 4 * 60 * 60 * 1000
   };
 
   // Known field coordinates across the SF Bay Area (Default: Bushrod Park, Oakland)
@@ -160,14 +160,14 @@
     var ms = timeoutMs || 5000;
     var attempts = maxAttempts || 2;
     if (typeof AbortController === 'undefined') {
-      return fetch(url);
+      return fetch(url, { cache: 'no-store' });
     }
     var lastErr = null;
     for (var attempt = 0; attempt < attempts; attempt++) {
       var controller = new AbortController();
       var timer = setTimeout(function() { controller.abort(); }, ms);
       try {
-        return await fetch(url, { signal: controller.signal });
+        return await fetch(url, { signal: controller.signal, cache: 'no-store' });
       } catch (err) {
         lastErr = err;
       } finally {
@@ -380,7 +380,7 @@
   var inMemoryCache = {};
   var inFlightForecasts = {};
 
-  async function fetchForecast(lat, lon) {
+  async function fetchForecast(lat, lon, onFreshData) {
     var coordSuffix = Number(lat).toFixed(4) + '_' + Number(lon).toFixed(4);
     var key = 'pbf_weather_cache_' + coordSuffix;
     var staleFallback = null;
@@ -503,9 +503,17 @@
       return reqPromise;
     };
 
-    // Stale-while-revalidate: serve recent (<24h) cached forecast immediately and refresh in background
+    // Stale-while-revalidate: serve recent (<4h) cached forecast immediately, then live-update UI once fresh data arrives
     if (staleFallback && staleFallbackAge < HEURISTIC_CONFIG.STALE_MAX_AGE_MS) {
-      startNetworkFetch().catch(function() { /* background refresh best-effort */ });
+      startNetworkFetch().then(function(freshData) {
+        if (typeof onFreshData === 'function' && freshData) {
+          try {
+            onFreshData(freshData);
+          } catch (cbErr) {
+            console.warn('[Weather] Failed to apply refreshed forecast:', cbErr);
+          }
+        }
+      }).catch(function() { /* background refresh best-effort */ });
       return staleFallback;
     }
 
@@ -1256,19 +1264,28 @@
   /**
    * Main entry point to get forecast for a specific game event
    */
-  async function getForecastForGame(eventDateIso, locationStr) {
+  async function getForecastForGame(eventDateIso, locationStr, onUpdate) {
     var parts = getPacificDateParts(eventDateIso);
     if (!parts) return null;
 
     var coords = await resolveCoordsForLocation(locationStr);
-    try {
-      var data = await fetchForecast(coords.latitude, coords.longitude);
-      var drainage = calculateFieldDrainage(data.hourly, parts.hourKey, data.daily);
+    var buildResult = function(rawData) {
+      var drainage = calculateFieldDrainage(rawData.hourly, parts.hourKey, rawData.daily);
       if (drainage && drainage.available) {
         drainage.locationName = coords.name;
         drainage.dateKey = parts.dateKey;
       }
       return drainage;
+    };
+    try {
+      var onFresh = typeof onUpdate === 'function'
+        ? function(freshData) {
+            var updated = buildResult(freshData);
+            if (updated) onUpdate(updated);
+          }
+        : null;
+      var data = await fetchForecast(coords.latitude, coords.longitude, onFresh);
+      return buildResult(data);
     } catch (err) {
       console.warn('[Weather] Unable to load forecast:', err.message);
       return {
@@ -1752,9 +1769,8 @@
     groupKeys.forEach(async function(gk) {
       var grp = groups[gk];
       var iso = grp.dateKey + 'T20:00:00.000Z'; // 12:00 PM Pacific
-      try {
-        var forecast = await getForecastForGame(iso, grp.location);
-      if (forecast && forecast.available) {
+      var renderGroupBadge = function(forecast) {
+        if (!forecast || !forecast.available) return;
         var escBadge = (window.API && window.API.escapeHtml) ? window.API.escapeHtml : function(s) {
           return String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
         };
@@ -1767,7 +1783,10 @@
             '</span>';
           el.style.display = 'inline-flex';
         });
-      }
+      };
+      try {
+        var forecast = await getForecastForGame(iso, grp.location, renderGroupBadge);
+        renderGroupBadge(forecast);
       } catch (e) {
         console.warn('[Weather] Failed to update card weather badges:', e);
       }

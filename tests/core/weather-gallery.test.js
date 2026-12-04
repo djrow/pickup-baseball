@@ -323,6 +323,75 @@ module.exports = async function registerWeatherGalleryTests(ctx, t9) {
     assert.equal(typeof ws.resolveCoordsForLocation, 'function', 'resolveCoordsForLocation must be a function');
     const coordDirect = ws.extractCoordinates('Bushrod Diamond 2 (37.8427, -122.2699)');
     assert.ok(coordDirect, 'Direct coordinates should be parsed');
+
+    // Verify SWR cache freshness: <4h stale cache fires onUpdate with live Open-Meteo data, >4h cache waits for live data, and fetch uses cache: 'no-store'
+    const swrStore = new Map();
+    const fetchCalls = [];
+    const makePayload = (tempVal) => ({
+      hourly: {
+        time: times,
+        precipitation: precipDry,
+        temperature_2m: times.map(() => tempVal),
+        weathercode: codes
+      },
+      daily: {
+        time: ['2026-11-07', '2026-11-08'],
+        precipitation_sum: [0, 0],
+        weathercode: [2, 2],
+        temperature_2m_max: [tempVal, tempVal],
+        temperature_2m_min: [tempVal - 10, tempVal - 10]
+      }
+    });
+    let nextTemp = 72;
+    const swrSandbox = {
+      window: {},
+      document: { getElementById: () => null, querySelectorAll: () => [] },
+      console: console,
+      localStorage: {
+        get length() { return swrStore.size; },
+        key: (i) => Array.from(swrStore.keys())[i] || null,
+        getItem: (k) => (swrStore.has(k) ? swrStore.get(k) : null),
+        setItem: (k, v) => { swrStore.set(k, String(v)); }
+      },
+      fetch: async (url, init) => {
+        fetchCalls.push({ url, init });
+        return { ok: true, status: 200, json: async () => makePayload(nextTemp) };
+      },
+      Intl, Date, Math, JSON, parseInt, isNaN, Array, Object, String, Number, Set,
+      encodeURIComponent, setTimeout, clearTimeout
+    };
+    vm.createContext(swrSandbox);
+    vm.runInContext(weatherJsCode, swrSandbox);
+    const swrWs = swrSandbox.window.WeatherService;
+    const bushrodKey = 'pbf_weather_cache_37.8427_-122.2699';
+
+    // Case A: 1-hour-old cache (>30m, <4h) returns cached 60°F immediately AND pushes fresh 72°F to onUpdate
+    swrStore.set(bushrodKey, JSON.stringify({ timestamp: Date.now() - (60 * 60 * 1000), data: makePayload(60) }));
+    let updatedFc = null;
+    const swrInitial = await swrWs.getForecastForGame('2026-11-08T20:00:00.000Z', 'Bushrod Park', (fresh) => {
+      updatedFc = fresh;
+    });
+    assert.equal(swrInitial.temperature, 60, 'Recent stale (<4h) cache must render immediately');
+    await new Promise((r) => setTimeout(r, 25));
+    assert.ok(updatedFc && updatedFc.temperature === 72, 'Background SWR refresh must invoke onUpdate with live 72°F forecast');
+    assert.equal(fetchCalls[0].init && fetchCalls[0].init.cache, 'no-store', 'Weather fetch must bypass browser HTTP cache with cache: no-store');
+
+    // Case B: 6-hour-old cache (>4h) must NOT return yesterday/stale 55°F — must await fresh 75°F live response
+    const swrStoreOld = new Map([[bushrodKey, JSON.stringify({ timestamp: Date.now() - (6 * 60 * 60 * 1000), data: makePayload(55) })]]);
+    nextTemp = 75;
+    const oldSandbox = Object.assign({}, swrSandbox, {
+      window: {},
+      localStorage: {
+        get length() { return swrStoreOld.size; },
+        key: (i) => Array.from(swrStoreOld.keys())[i] || null,
+        getItem: (k) => (swrStoreOld.has(k) ? swrStoreOld.get(k) : null),
+        setItem: (k, v) => { swrStoreOld.set(k, String(v)); }
+      }
+    });
+    vm.createContext(oldSandbox);
+    vm.runInContext(weatherJsCode, oldSandbox);
+    const liveFc = await oldSandbox.window.WeatherService.getForecastForGame('2026-11-08T20:00:00.000Z', 'Bushrod Park');
+    assert.equal(liveFc.temperature, 75, 'Cache older than 4h must await live forecast instead of rendering stale data');
     assert.equal(Math.round(coordDirect.latitude * 1000) / 1000, 37.843);
     assert.equal(Math.round(coordDirect.longitude * 1000) / 1000, -122.270);
 

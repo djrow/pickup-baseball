@@ -282,7 +282,7 @@
     if (fieldEl) fieldEl.textContent = isRainout ? 'Wet' : '…';
 
     if (window.WeatherService && typeof window.WeatherService.getForecastForGame === 'function') {
-      window.WeatherService.getForecastForGame(nextEv.event_date, nextEv.location).then(function (fc) {
+      const applyRailWeather = function (fc) {
         if (!fc || !fc.available) {
           if (weatherEl) weatherEl.textContent = '10d out';
           if (fieldEl) fieldEl.textContent = isRainout ? 'Called' : 'Pending';
@@ -301,7 +301,8 @@
           sunEl.textContent = parts.join(' · ');
           sunEl.style.display = 'block';
         }
-      }).catch(function () {
+      };
+      window.WeatherService.getForecastForGame(nextEv.event_date, nextEv.location, applyRailWeather).then(applyRailWeather).catch(function () {
         if (weatherEl) weatherEl.textContent = '—';
         if (fieldEl) fieldEl.textContent = '—';
       });
@@ -715,7 +716,7 @@
     if (window.WeatherService && typeof window.WeatherService.getForecastForGame === 'function') {
       var targetIso = ev ? ev.event_date : dateKey + 'T20:00:00.000Z';
       var loc = ev ? ev.location : 'Bushrod Park Field 1';
-      window.WeatherService.getForecastForGame(targetIso, loc).then(function (fc) {
+      var applyDrawerWeather = function (fc) {
         var wEl = document.getElementById('drawer-weather-' + dateKey);
         var stripEl = document.getElementById('drawer-5day-weather-' + dateKey);
         if (fc && fc.available) {
@@ -744,7 +745,8 @@
           if (wEl) wEl.style.display = 'none';
           if (stripEl) stripEl.style.display = 'none';
         }
-      }).catch(function () {});
+      };
+      window.WeatherService.getForecastForGame(targetIso, loc, applyDrawerWeather).then(applyDrawerWeather).catch(function () {});
     }
   }
 

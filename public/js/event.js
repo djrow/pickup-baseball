@@ -447,7 +447,7 @@
       if (rainoutWidgetEl && !rainoutWidgetEl.querySelector('.smart-rainout-card:not(.smart-rainout-skeleton)') && typeof root.WeatherService.renderLoadingWidget === 'function') {
         root.WeatherService.renderLoadingWidget('smart-rainout-widget');
       }
-      root.WeatherService.getForecastForGame(ev.event_date, ev.location).then(function (fc) {
+      var applyEventWeather = function (fc) {
         if (!fc || !fc.available) {
           if (weatherDisplay) {
             if (fc && fc.error) {
@@ -476,7 +476,8 @@
         if (typeof root.WeatherService.renderAssistantWidget === 'function') {
           /** @type {any} */ (root.WeatherService).renderAssistantWidget('smart-rainout-widget', fc, { locationName: ev.location });
         }
-      }).catch(function (err) {
+      };
+      root.WeatherService.getForecastForGame(ev.event_date, ev.location, applyEventWeather).then(applyEventWeather).catch(function (err) {
         console.warn('Weather forecast fetch failed:', err);
         if (weatherDisplay) {
           weatherDisplay.innerHTML = '<span style="font-size: 0.84rem; color: var(--text-muted);">Weather forecast temporarily unavailable</span>';

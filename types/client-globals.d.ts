@@ -372,13 +372,13 @@ interface WeatherServiceFacade {
   getWeatherCodeInfo(code: number): { emoji: string; condition?: string; label?: string; isRain?: boolean; [key: string]: any };
   getPacificDateParts(dateInput?: Date | string | number): Record<string, any>;
   getPacificTodayDateKey(): string;
-  fetchForecast(lat: number, lon: number): Promise<any>;
+  fetchForecast(lat: number, lon: number, onFreshData?: ((data: any) => void) | null): Promise<any>;
   prefetchDefault(): void;
   calculateFieldDrainage(hourlyData: any, targetIso: string): Record<string, any>;
   buildDailyForecast(dailyData: any): any[];
   renderDailyRainTrackHtml(days: any[]): string;
   renderFiveDayLinePlotHtml(forecastResult: any, opts?: Record<string, any>): string;
-  getForecastForGame(isoDate: string, location?: string): Promise<Record<string, any>>;
+  getForecastForGame(isoDate: string, location?: string, onUpdate?: ((fc: Record<string, any>) => void) | null): Promise<Record<string, any>>;
   renderLoadingWidget(containerId: string): void;
   renderAssistantWidget(containerEl: Element | string | null, isoDateOrForecast?: string | Record<string, any> | null, locationOrOptions?: string | Record<string, any>, options?: Record<string, any>): Promise<void> | void;
   populateCardWeatherBadges(): void;
