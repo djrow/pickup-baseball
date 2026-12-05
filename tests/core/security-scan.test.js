@@ -1,3 +1,19 @@
+/*
+ * Copyright 2026 Pickup Baseball Foundation
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *     http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+
 /**
  * Security Scanner Tests: Recursive PWA Asset & Version Parity
  */
@@ -588,5 +604,77 @@ test('Dual AST + Live Hono Route-Introspection Auth-Guard Scanner (Ticket #39)',
       rawBaseballDb.close();
       rawChatDb.close();
     }
+  });
+});
+
+test('Security Scan: Apache-2.0 License & Header Compliance', async (t) => {
+  const { checkLicenseCompliance } = require('../../scripts/security-scan.js');
+
+  const VALID_HEADER = [
+    '/*',
+    ' * Copyright 2026 Pickup Baseball Foundation',
+    ' *',
+    ' * Licensed under the Apache License, Version 2.0 (the "License");',
+    ' * you may not use this file except in compliance with the License.',
+    ' * You may obtain a copy of the License at',
+    ' *',
+    ' *     http://www.apache.org/licenses/LICENSE-2.0',
+    ' */'
+  ].join('\n');
+
+  function createLicenseFixture({ withLicense = true, withNotice = true, withHeader = true } = {}) {
+    const tmpRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'pbf-license-scan-'));
+    fs.mkdirSync(path.join(tmpRoot, 'src'), { recursive: true });
+    if (withLicense) {
+      fs.writeFileSync(
+        path.join(tmpRoot, 'LICENSE'),
+        'Apache License\nVersion 2.0, January 2004\nhttp://www.apache.org/licenses/\n',
+        'utf8'
+      );
+    }
+    if (withNotice) {
+      fs.writeFileSync(
+        path.join(tmpRoot, 'NOTICE'),
+        'Pickup Baseball Foundation\nCopyright 2026 Pickup Baseball Foundation\n',
+        'utf8'
+      );
+    }
+    fs.writeFileSync(
+      path.join(tmpRoot, 'src', 'sample.js'),
+      withHeader ? `${VALID_HEADER}\nmodule.exports = {};\n` : 'module.exports = {};\n',
+      'utf8'
+    );
+    return tmpRoot;
+  }
+
+  await t.test('passes when LICENSE, NOTICE, and source file headers are present', () => {
+    const tmpRoot = createLicenseFixture();
+    try {
+      const result = checkLicenseCompliance(tmpRoot, { silent: true });
+      assert.equal(result.status, 'PASS');
+      assert.deepEqual(result.missingFiles, []);
+      assert.deepEqual(result.missingHeaders, []);
+      assert.equal(result.checkedFiles, 1);
+    } finally {
+      fs.rmSync(tmpRoot, { recursive: true, force: true });
+    }
+  });
+
+  await t.test('fails when NOTICE or a source file header is missing', () => {
+    const tmpRoot = createLicenseFixture({ withNotice: false, withHeader: false });
+    try {
+      const result = checkLicenseCompliance(tmpRoot, { silent: true });
+      assert.equal(result.status, 'FAIL');
+      assert.ok(result.missingFiles.includes('missing root NOTICE'));
+      assert.deepEqual(result.missingHeaders, ['src/sample.js']);
+    } finally {
+      fs.rmSync(tmpRoot, { recursive: true, force: true });
+    }
+  });
+
+  await t.test('passes against the live repository', () => {
+    const result = checkLicenseCompliance(ROOT_DIR, { silent: true });
+    assert.equal(result.status, 'PASS', result.detail);
+    assert.ok(result.checkedFiles >= 200, `Expected >=200 checked files, got ${result.checkedFiles}`);
   });
 });

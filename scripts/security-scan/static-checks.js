@@ -1,3 +1,19 @@
+/*
+ * Copyright 2026 Pickup Baseball Foundation
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *     http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+
 /**
  * Static CSP/HTML, client JS safety, SQL parameterization, policy/secret hygiene,
  * npm audit, PWA asset parity, and i18n key parity scanners.
@@ -526,6 +542,84 @@ function checkI18nKeyParity() {
   }
 }
 
+const LICENSE_HEADER_DIRS = ['src', 'functions', 'public', 'scripts', 'workers', 'types', 'tests'];
+const LICENSE_HEADER_EXTRA_FILES = ['eslint.config.js'];
+const LICENSE_HEADER_EXTS = new Set(['.js', '.mjs', '.cjs', '.ts', '.html', '.css', '.ps1', '.gs']);
+
+/**
+ * 10. Verify Apache License 2.0 compliance: top-level LICENSE & NOTICE files
+ *     and Apache-2.0 boilerplate headers on original source files.
+ */
+function checkLicenseCompliance(rootDir = ROOT, options = {}) {
+  const report = typeof options.record === 'function'
+    ? options.record
+    : (options.silent ? () => {} : record);
+
+  const missingFiles = [];
+  const licensePath = path.join(rootDir, 'LICENSE');
+  if (!fs.existsSync(licensePath)) {
+    missingFiles.push('missing root LICENSE');
+  } else {
+    const licenseText = fs.readFileSync(licensePath, 'utf8');
+    if (!licenseText.includes('Apache License') || !licenseText.includes('Version 2.0, January 2004')) {
+      missingFiles.push('LICENSE does not contain Apache License Version 2.0 text');
+    }
+  }
+
+  const noticePath = path.join(rootDir, 'NOTICE');
+  if (!fs.existsSync(noticePath)) {
+    missingFiles.push('missing root NOTICE');
+  } else {
+    const noticeText = fs.readFileSync(noticePath, 'utf8').trim();
+    if (!noticeText || !/copyright/i.test(noticeText)) {
+      missingFiles.push('NOTICE is empty or missing copyright attribution');
+    }
+  }
+
+  const candidateFiles = [];
+  for (const relExtra of LICENSE_HEADER_EXTRA_FILES) {
+    const full = path.join(rootDir, relExtra);
+    if (fs.existsSync(full)) candidateFiles.push(full);
+  }
+  for (const dir of LICENSE_HEADER_DIRS) {
+    const fullDir = path.join(rootDir, dir);
+    candidateFiles.push(...walkFiles(fullDir, (name) => LICENSE_HEADER_EXTS.has(path.extname(name).toLowerCase())));
+  }
+
+  const missingHeaders = [];
+  for (const filePath of candidateFiles) {
+    const head = fs.readFileSync(filePath, 'utf8').slice(0, 1200);
+    if (
+      !head.includes('Licensed under the Apache License, Version 2.0') ||
+      !head.includes('http://www.apache.org/licenses/LICENSE-2.0')
+    ) {
+      missingHeaders.push(path.relative(rootDir, filePath).replace(/\\/g, '/'));
+    }
+  }
+
+  const issues = [...missingFiles];
+  if (missingHeaders.length) {
+    const preview = missingHeaders.slice(0, 10).join(', ');
+    const suffix = missingHeaders.length > 10 ? ` (+${missingHeaders.length - 10} more)` : '';
+    issues.push(`${missingHeaders.length} file(s) missing Apache-2.0 header: ${preview}${suffix}`);
+  }
+
+  const status = issues.length ? 'FAIL' : 'PASS';
+  const detail = issues.length
+    ? issues.join('; ')
+    : `LICENSE, NOTICE, and ${candidateFiles.length} source files carry Apache-2.0 headers`;
+  report(status, 'Apache-2.0 License & Header Compliance', detail);
+
+  return {
+    status,
+    name: 'Apache-2.0 License & Header Compliance',
+    detail,
+    missingFiles,
+    missingHeaders,
+    checkedFiles: candidateFiles.length
+  };
+}
+
 module.exports = {
   checkHtmlAndCspHeaders,
   checkClientJsSafety,
@@ -534,5 +628,6 @@ module.exports = {
   checkSecretAndFileHygiene,
   checkNpmAudit,
   checkPwaAssetSync,
-  checkI18nKeyParity
+  checkI18nKeyParity,
+  checkLicenseCompliance
 };
