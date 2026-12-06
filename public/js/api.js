@@ -42,7 +42,7 @@
   }
 
   // Installed Client Application Version: '152' (stamped by scripts/bump-version.js)
-  API.CLIENT_VERSION = '196';
+  API.CLIENT_VERSION = '197';
 
   // Current user cache
   API.currentUser = null;

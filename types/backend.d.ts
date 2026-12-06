@@ -47,7 +47,11 @@ interface AppBindings {
   SESSION_SECRET?: string;
   TURNSTILE_SECRET_KEY?: string;
   RESEND_API_KEY?: string;
+  RESEND_RECEIVING_API_KEY?: string;
   RESEND_WEBHOOK_SECRET?: string;
+  INBOUND_ANNOUNCEMENTS_RECIPIENT?: string;
+  INBOUND_ANNOUNCEMENTS_ALLOWED_SENDERS?: string;
+  INBOUND_ANNOUNCEMENTS_PUSH?: string | number | boolean;
   GDRIVE_CLIENT_ID?: string;
   GDRIVE_CLIENT_SECRET?: string;
   GDRIVE_REFRESH_TOKEN?: string;

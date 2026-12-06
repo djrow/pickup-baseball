@@ -270,12 +270,18 @@ export async function dispatchMessagePush(env, ev) {
   const encrypted = Boolean(message.iv) || channel.channel_type === 'dm' || channel.channel_type === 'group_dm' || isPrivateEncryptedBoard(channel);
   const keyEpoch = message.iv ? Number(message.key_epoch) || 1 : null;
   const isDm = channel.channel_type === 'dm' || channel.channel_type === 'group_dm';
-  const chanLabel = isDm ? 'a direct message' : '#' + channel.name;
+  const chanLabel = isDm ? 'a direct message' : '#' + String(channel.name || '').replace(/^#/, '');
   const url = '/clubhouse.html';
   const tag = 'chat-' + channel.id;
 
   /** @type {Map<string, Set<number>>} */
-  const reasons = new Map([['mention', new Set()], ['everyone', new Set()], ['dm', new Set()], ['reply', new Set()]]);
+  const reasons = new Map([
+    ['mention', new Set()],
+    ['everyone', new Set()],
+    ['dm', new Set()],
+    ['reply', new Set()],
+    ['announcement', new Set()]
+  ]);
 
   if (isDm) {
     const { results } = await chatDb.prepare('SELECT user_id FROM channel_members WHERE channel_id = ?').bind(channel.id).all();
@@ -307,6 +313,18 @@ export async function dispatchMessagePush(env, ev) {
       }
     }
   }
+  const isAnnouncementChannel = !isRestrictedChannel && !message.parent_message_id && (
+    channel.channel_type === 'announcement' || channel.slug === 'announcements'
+  );
+  if (isAnnouncementChannel) {
+    const db = env.BASEBALL_DB || env.DB;
+    if (db) {
+      const { results } = await db.prepare(
+        'SELECT DISTINCT user_id FROM push_subscriptions WHERE notify_announcements = 1 LIMIT ?'
+      ).bind(MAX_RECIPIENTS).all();
+      (results || []).forEach((r) => reasons.get('announcement').add(r.user_id));
+    }
+  }
 
   const all = new Set();
   reasons.forEach((s) => s.forEach((id) => all.add(id)));
@@ -328,6 +346,7 @@ export async function dispatchMessagePush(env, ev) {
     if (reasons.get('dm').has(id)) opts.push(mk('dm', 'notify_dms', author.name + ' (direct message)', 'New direct message.'));
     if (reasons.get('reply').has(id)) opts.push(mk('reply', 'notify_replies', author.name + ' replied in ' + chanLabel, 'New reply in Clubhouse.'));
     if (reasons.get('everyone').has(id)) opts.push(mk('everyone', 'notify_everyone', author.name + ' alerted everyone in ' + chanLabel, 'Channel-wide alert in Clubhouse.'));
+    if (reasons.get('announcement').has(id)) opts.push(mk('announcement', 'notify_announcements', 'New announcement in ' + chanLabel, 'New announcement in Clubhouse.'));
     if (opts.length) targets.set(id, opts);
   });
   await deliver(env, targets);

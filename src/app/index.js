@@ -261,8 +261,13 @@ app.get('/mailing-list/count', async (c) => {
       if (csv !== null) {
         // Sheet1 cell E2 = row 2, column 5
         const cellE2 = parseCsvCell(csv, 2, 5);
+        const excludeInbound = String((c.env && c.env.INBOUND_ANNOUNCEMENTS_RECIPIENT) || '').trim().toLowerCase();
         const count = cellE2
-          ? cellE2.split(',').map((s) => s.trim()).filter(Boolean).length
+          ? cellE2
+              .split(',')
+              .map((s) => s.trim().toLowerCase())
+              .filter((s) => Boolean(s) && s !== excludeInbound && !s.endsWith('.resend.app'))
+              .length
           : 0;
         if (db) {
           try {

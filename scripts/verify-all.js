@@ -434,6 +434,7 @@ const MODULAR_SUITES = [
   ['mailer-cursors', () => require('../tests/core/mailer-cursors.test.js')(ctx)],
   ['mailer-preferences', () => require('../tests/core/mailer-preferences.test.js')(ctx)],
   ['webhook-resend-suppression', () => require('../tests/core/webhook-resend-suppression.test.js')(ctx)],
+  ['inbound-email-announcements', () => require('../tests/core/inbound-email-announcements.test.js')(ctx)],
   ['cron-reminders', () => require('../tests/core/cron-reminders.test.js')(ctx)],
   ['migrate-d1-media-to-r2', () => require('../tests/core/migrate-d1-media-to-r2.test.js')()],
   ['setup-cli', () => require('../tests/core/setup-cli.test.js')(ctx)],

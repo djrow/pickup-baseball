@@ -19,12 +19,13 @@
  *
  * Implements Svix signature-verified webhook endpoints.
  * Mounts:
- *   POST /resend -> receives Svix-signed Resend webhook payloads (bounces, complaints)
+ *   POST /resend -> receives Svix-signed Resend webhook payloads (bounces, complaints, inbound emails)
  */
 
 import { Hono } from 'hono';
 import { verifySvixSignature } from '../security.js';
 import { ERROR_CODES, jsonError, logEvent, getRequestId } from '../errors.js';
+import { handleResendInboundEmail } from '../inbound-email.js';
 
 export const webhooksRouter = /** @type {AppHono} */ (new Hono());
 
@@ -67,6 +68,10 @@ webhooksRouter.post('/resend', async (c) => {
 
   const eventType = payload && payload.type;
   const eventData = payload && payload.data;
+
+  if (eventType === 'email.received') {
+    return handleResendInboundEmail(c, eventData);
+  }
 
   if (eventType !== 'email.bounced' && eventType !== 'email.complained') {
     return c.json({ ok: true, ignored: 'unhandled_event_type', type: eventType });
