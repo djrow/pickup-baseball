@@ -235,10 +235,11 @@ module.exports = async function registerPwaCalendarTests(ctx, t9) {
     assert.ok(!eventJs.includes('??'), 'event.js must not use nullish coalescing for broad ES6 compatibility');
 
     // 2. Create an event with max_players = 2 and default volunteer tasks
+    const futureGroupDate = new Date(Date.now() + 7 * 24 * 60 * 60 * 1000).toISOString();
     const createRes = await apiReq('POST', '/api/events', seedOrgCookie, {
       title: 'Group RSVP & Spectators Verification Game',
       location: 'Bushrod Park Field 1',
-      event_date: '2026-12-06T20:00:00.000Z',
+      event_date: futureGroupDate,
       max_players: 2
     });
     assert.equal(createRes.status, 200, 'Organizer creating max_players=2 event must receive 200');
@@ -484,10 +485,11 @@ module.exports = async function registerPwaCalendarTests(ctx, t9) {
     assert.ok(eventsRes.data.synced_at && !isNaN(new Date(eventsRes.data.synced_at).getTime()), 'GET /api/events must return valid ISO synced_at timestamp');
 
     // 3. Create a public rainout game & a private restricted game, then verify GET /api/events/calendar.ics
+    const dayMs = 24 * 60 * 60 * 1000;
     const pubCreate = await apiReq('POST', '/api/events', seedOrgCookie, {
       title: 'Public Live Feed Sunday Game',
       location: 'Bushrod Park Field 1, Oakland, CA',
-      event_date: '2026-12-13T20:00:00.000Z'
+      event_date: new Date(Date.now() + 14 * dayMs).toISOString()
     });
     assert.equal(pubCreate.status, 200);
     const pubRainId = pubCreate.data.eventId;
@@ -500,7 +502,7 @@ module.exports = async function registerPwaCalendarTests(ctx, t9) {
     const privCreate = await apiReq('POST', '/api/events', seedOrgCookie, {
       title: 'Private Whitelist Secret Scrimmage',
       location: 'Hidden Diamond',
-      event_date: '2026-12-20T20:00:00.000Z',
+      event_date: new Date(Date.now() + 21 * dayMs).toISOString(),
       allowed_emails: ['vip_only@sundaypickup.org']
     });
     assert.equal(privCreate.status, 200);
@@ -541,7 +543,7 @@ module.exports = async function registerPwaCalendarTests(ctx, t9) {
     const invitedCreate = await apiReq('POST', '/api/events', seedOrgCookie, {
       title: 'Invited Personal Feed Game',
       location: 'Bushrod Secret Field',
-      event_date: '2026-12-27T20:00:00.000Z',
+      event_date: new Date(Date.now() + 28 * dayMs).toISOString(),
       allowed_emails: ['invited_ics@sundaypickup.org']
     });
     assert.equal(invitedCreate.status, 200);
