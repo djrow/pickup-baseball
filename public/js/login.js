@@ -176,7 +176,7 @@
             showAlert(res.error, true);
             if (sendBtn) {
               sendBtn.disabled = false;
-              sendBtn.textContent = 'Send Sign-In Code';
+              sendBtn.textContent = API.t('login.send_code_btn', 'Continue with Email (Sign In / Join)');
             }
           } else {
             currentEmail = email;
@@ -193,7 +193,7 @@
           showAlert('Error contacting server. Please try again.', true);
           if (sendBtn) {
             sendBtn.disabled = false;
-            sendBtn.textContent = 'Send Sign-In Code';
+            sendBtn.textContent = API.t('login.send_code_btn', 'Continue with Email (Sign In / Join)');
           }
         }
       });
@@ -251,7 +251,7 @@
         var sendBtn = /** @type {HTMLButtonElement|null} */ (document.getElementById('send-code-btn'));
         if (sendBtn) {
           sendBtn.disabled = false;
-          sendBtn.textContent = 'Send Sign-In Code';
+          sendBtn.textContent = API.t('login.send_code_btn', 'Continue with Email (Sign In / Join)');
         }
       });
     }

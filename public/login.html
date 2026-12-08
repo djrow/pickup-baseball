@@ -19,7 +19,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Sign In / Register - Sunday Pickup Baseball</title>
+  <title>Sign In or Create Account - Sunday Pickup Baseball</title>
   <link rel="stylesheet" href="/css/style.css?v=197">
   <link rel="stylesheet" href="/css/dialog.css?v=197">
   <link rel="stylesheet" href="/css/themes.css?v=197">
@@ -90,12 +90,19 @@
         </div>
       </div>
 
-      <div id="login-header-section" style="text-align: center; margin-bottom: 24px;">
+      <div id="login-header-section" style="text-align: center; margin-bottom: 20px;">
         <img src="/logo.svg" alt="Pickup Baseball Foundation Logo" style="width: 64px; height: 64px; object-fit: contain; display: inline-block;">
-        <h1 style="color: var(--secondary); font-size: 1.5rem; margin-top: 8px;" data-i18n="login.title">Player Sign-In</h1>
-        <p style="color: var(--text-muted); font-size: 0.9rem;" data-i18n="login.subtitle">
-          No password needed. We'll send a 6-digit code or magic link to your email.
+        <div style="display: flex; justify-content: center; gap: 8px; flex-wrap: wrap; margin-top: 10px; margin-bottom: 10px;">
+          <span class="badge badge-green" style="font-size: 0.8rem; padding: 4px 10px;" data-i18n="login.badge_open_public">⚾ Open to the Public</span>
+          <span class="badge badge-orange" style="font-size: 0.8rem; padding: 4px 10px;" data-i18n="login.badge_visitors_welcome">👋 Visitors Welcome</span>
+        </div>
+        <h1 style="color: var(--secondary); font-size: 1.5rem; margin-top: 4px; margin-bottom: 6px;" data-i18n="login.title">Sign In or Create an Account</h1>
+        <p style="color: var(--text-muted); font-size: 0.92rem; margin: 0 0 14px 0; line-height: 1.45;" data-i18n="login.subtitle">
+          Make a free account with just an email address — no invite or password needed. We'll email you a 6-digit code or sign-in link.
         </p>
+        <div style="background: var(--secondary-light); border: 1px solid var(--as-green-border); border-radius: var(--radius-sm); padding: 10px 14px; font-size: 0.86rem; color: var(--text-main); text-align: left; line-height: 1.45;" data-i18n="login.welcome_banner">
+          First time here? Everyone is welcome! Just enter your email address below to create your account automatically, RSVP for games, and join the Clubhouse.
+        </div>
       </div>
 
       <div id="login-alert"></div>
@@ -105,7 +112,7 @@
         <div class="form-group">
           <label for="player-name" data-i18n="login.name_label">Name</label>
           <input type="text" id="player-name" placeholder="Your name" data-i18n-placeholder="login.name_placeholder" autofocus>
-          <div class="help-text" data-i18n="login.name_help">Only needed if this is your first time playing with us.</div>
+          <div class="help-text" data-i18n="login.name_help">Optional — helps players recognize you if this is your first time joining us.</div>
         </div>
 
         <div class="form-group">
@@ -131,7 +138,7 @@
         </div>
 
         <button type="submit" id="send-code-btn" class="btn btn-primary" style="width: 100%; margin-top: 8px;" data-i18n="login.send_code_btn">
-          Send Sign-In Code
+          Continue with Email (Sign In / Join)
         </button>
       </form>
 
@@ -167,7 +174,7 @@
       </form>
 
       <div id="login-footer-hint" style="margin-top: 24px; padding-top: 16px; border-top: 1px solid var(--border); font-size: 0.82rem; color: var(--text-muted); text-align: center;" data-i18n="login.footer_hint">
-        💡 New here? Just enter your name and email above — we'll email you a code, and your account is created automatically.
+        ⚾ Open to the public • Visitors welcome • Make an account automatically with just an email address.
       </div>
     </div>
 
