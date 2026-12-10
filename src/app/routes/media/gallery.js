@@ -27,6 +27,7 @@ import {
   checkRateLimit,
   isValidRasterImageBuffer,
   generateToken,
+  sha256Hex,
   constantTimeEqual,
   verifyTurnstileIfConfigured,
   safeFetchExternalUrl,
@@ -61,6 +62,11 @@ import {
 } from '../../storage/index.js';
 
 export const mediaGalleryRouter = /** @type {AppHono} */ (new Hono());
+
+const ALLOWED_MEDIA_MIME = new Set([
+  'image/jpeg', 'image/jpg', 'image/png', 'image/webp', 'image/gif', 'image/avif',
+  'video/mp4', 'video/webm', 'video/quicktime'
+]);
 
 // ---------------------------------------------------------------------------
 // GET /api/media - List media items with chronological sorting & album stats
@@ -243,7 +249,10 @@ mediaGalleryRouter.get('/:id/file', async (c) => {
 
       if (!remoteUrl) return c.text('Not found', 404);
 
-      const isTestEnv = Boolean(c.env && (c.env.NODE_ENV === 'test' || process.env.NODE_ENV === 'test'));
+      const isTestEnv = Boolean(
+        (c.env && c.env.NODE_ENV === 'test') ||
+        (typeof process !== 'undefined' && process.env && process.env.NODE_ENV === 'test')
+      );
       const check = validateExternalHttpUrl(remoteUrl, isTestEnv);
       if (!check.ok) {
         return c.text(check.error, /** @type {any} */ (check.status || 400));
@@ -378,10 +387,6 @@ mediaGalleryRouter.post('/init', async (c) => {
     return c.json({ error: 'Valid file_name, mime_type, and positive file_size are required.' }, 400);
   }
 
-  const ALLOWED_MEDIA_MIME = new Set([
-    'image/jpeg', 'image/jpg', 'image/png', 'image/webp', 'image/gif', 'image/avif',
-    'video/mp4', 'video/webm', 'video/quicktime'
-  ]);
   if (!ALLOWED_MEDIA_MIME.has(mimeType)) {
     return c.json({ error: `Disallowed or unsupported media format (${mimeType}).` }, 400);
   }
@@ -406,11 +411,9 @@ mediaGalleryRouter.post('/init', async (c) => {
     }
   }
 
-  const requestedProvider = body.storage_provider ? String(body.storage_provider).toLowerCase().trim() : null;
   const effectiveEnv = {
-    ...process.env,
-    ...(c.env || {}),
-    ...(requestedProvider ? { STORAGE_PROVIDER: requestedProvider } : {})
+    ...(typeof process !== 'undefined' && process.env ? process.env : {}),
+    ...(c.env || {})
   };
   const provider = resolveStorageProvider(effectiveEnv);
 
@@ -435,7 +438,8 @@ mediaGalleryRouter.post('/init', async (c) => {
 
   const rawUploadToken = generateToken();
   const uploadTokenHash = await hashUploadToken(rawUploadToken);
-  const deleteToken = generateToken();
+  const rawDeleteToken = generateToken();
+  const storedDeleteToken = 'sha256:' + await sha256Hex(rawDeleteToken);
   const finalMediaType = mimeType.startsWith('video/') ? 'video' : 'photo';
 
   const insertSql = `
@@ -451,7 +455,7 @@ mediaGalleryRouter.post('/init', async (c) => {
   const result = await db.prepare(insertSql).bind(
     cleanTitle, cleanCaption, finalMediaType, null, tempFileUrl,
     mimeType, fileSize, cleanAlbum, cleanDate, cleanContributor,
-    user ? user.id : null, cleanEventId, isApproved, deleteToken,
+    user ? user.id : null, cleanEventId, isApproved, storedDeleteToken,
     provider, uploadTokenHash
   ).run();
 
@@ -494,7 +498,7 @@ mediaGalleryRouter.post('/init', async (c) => {
     media_id: mediaId,
     uploadToken: rawUploadToken,
     upload_token: rawUploadToken,
-    delete_token: deleteToken,
+    delete_token: rawDeleteToken,
     storageProvider: initResult.storageProvider,
     storage_provider: initResult.storageProvider,
     uploadMode: initResult.uploadMode,
@@ -619,17 +623,29 @@ mediaGalleryRouter.post('/:id/complete', async (c) => {
   }
 
   const effectiveEnv = {
-    ...process.env,
+    ...(typeof process !== 'undefined' && process.env ? process.env : {}),
     ...(c.env || {}),
     ...(row.storage_provider ? { STORAGE_PROVIDER: row.storage_provider } : {})
   };
   const adapter = getStorageAdapter(effectiveEnv);
   const requestedDriveId = body.drive_file_id || body.gdrive_file_id || null;
+  const existingDriveId = extractGoogleDriveFileId(row.original_url || '');
+  if (requestedDriveId) {
+    if (!/^[A-Za-z0-9_-]{8,128}$/.test(String(requestedDriveId))) {
+      return c.json({ error: 'Invalid Google Drive file ID format.' }, 400);
+    }
+    if (existingDriveId && String(requestedDriveId) !== existingDriveId) {
+      return c.json({ error: 'Google Drive file ID does not match initialized upload session.' }, 400);
+    }
+  }
 
   const fin = await adapter.finalizeUpload(effectiveEnv, {
     kind: 'media',
     objectKey: String(row.r2_key || ''),
-    driveFileId: String(requestedDriveId || row.original_url || ''),
+    driveFileId: String(requestedDriveId || existingDriveId || ''),
+    expectedDriveFileId: existingDriveId || undefined,
+    expectedAppProperties: { mediaId: String(id) },
+    allowedMimeTypes: ALLOWED_MEDIA_MIME,
     expectedSize: Number(row.file_size || 0),
     mimeType: String(row.mime_type || '')
   });
@@ -655,7 +671,13 @@ mediaGalleryRouter.post('/:id/complete', async (c) => {
 
   await purgePublicEdgeCache(c, { media: true });
 
-  const updatedItem = await db.prepare('SELECT * FROM media_items WHERE id = ?').bind(id).first();
+  const updatedItem = await db.prepare(`
+    SELECT id, title, caption, media_type, original_url, file_url,
+           mime_type, file_size, album, date_taken, contributor_name,
+           contributor_id, event_id, is_approved, upload_status,
+           storage_provider, created_at
+    FROM media_items WHERE id = ?
+  `).bind(id).first();
 
   return c.json({
     success: true,
@@ -957,7 +979,8 @@ mediaGalleryRouter.post('/', async (c) => {
       body.is_approved === false
     );
     const isApproved = hideExplicitly ? 0 : 1;
-    const deleteToken = generateToken();
+    const rawDeleteToken = generateToken();
+    const storedDeleteToken = 'sha256:' + await sha256Hex(rawDeleteToken);
 
     const insertSql = `
       INSERT INTO media_items (
@@ -972,7 +995,7 @@ mediaGalleryRouter.post('/', async (c) => {
     const result = await c.env.DB.prepare(insertSql).bind(
       cleanTitle, cleanCaption, finalMediaType, originalUrl, tempFileUrl, storedFileData,
       storedMimeType, storedFileSize, cleanAlbum, cleanDate, cleanContributor,
-      user ? user.id : null, cleanEventId, isApproved, deleteToken
+      user ? user.id : null, cleanEventId, isApproved, storedDeleteToken
     ).run();
 
     const newId = result.meta.last_row_id;
@@ -994,7 +1017,7 @@ mediaGalleryRouter.post('/', async (c) => {
     return c.json({
       success: true,
       item: createdItem,
-      delete_token: deleteToken,
+      delete_token: rawDeleteToken,
       is_approved: isApproved,
       requires_approval: isApproved === 0,
       message: isApproved === 1
@@ -1138,7 +1161,16 @@ async function handleMediaDelete(c) {
       }
     }
     const providedToken = String(tokenHeader || tokenQuery || tokenBody || '').trim();
-    const isOwnerToken = Boolean(existing.delete_token && providedToken && constantTimeEqual(existing.delete_token, providedToken));
+    let isOwnerToken = false;
+    if (existing.delete_token && providedToken) {
+      const storedToken = String(existing.delete_token);
+      if (storedToken.startsWith('sha256:')) {
+        const providedHash = 'sha256:' + await sha256Hex(providedToken);
+        isOwnerToken = constantTimeEqual(storedToken, providedHash);
+      } else {
+        isOwnerToken = constantTimeEqual(storedToken, providedToken);
+      }
+    }
 
     if (!isManager && !isOwnerUser && !isOwnerToken) {
       return c.json({ error: 'Access denied: You do not have permission to take down this submission.' }, 403);

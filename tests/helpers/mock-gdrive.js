@@ -69,7 +69,9 @@ class MockGoogleDriveService {
           id: fileId,
           name: metadata.name || 'unnamed',
           mimeType: metadata.mimeType || req.headers['x-upload-content-type'] || 'application/octet-stream',
-          size: totalBytes
+          size: totalBytes,
+          appProperties: metadata.appProperties && typeof metadata.appProperties === 'object' ? metadata.appProperties : {},
+          parents: Array.isArray(metadata.parents) ? metadata.parents : []
         },
         bufferChunks: [],
         receivedBytes: 0,
@@ -148,6 +150,8 @@ class MockGoogleDriveService {
           name: session.metadata.name,
           mimeType: session.metadata.mimeType,
           size: fullBuffer.length,
+          appProperties: session.metadata.appProperties || {},
+          parents: session.metadata.parents || [],
           buffer: fullBuffer,
           createdAt: new Date().toISOString()
         };
@@ -222,6 +226,8 @@ class MockGoogleDriveService {
         name: file.name,
         mimeType: file.mimeType,
         size: String(file.size),
+        parents: Array.isArray(file.parents) ? file.parents : [],
+        appProperties: file.appProperties && typeof file.appProperties === 'object' ? file.appProperties : {},
         createdTime: file.createdAt
       });
     });

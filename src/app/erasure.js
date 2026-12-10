@@ -772,6 +772,26 @@ export async function executeTwoTierErasure(params) {
     }
   }
 
+  // Collect any Google Drive walk-up audio clips referenced by this user's profile or BP signups
+  const walkupClipIds = new Set();
+  const collectWalkupClipId = (raw) => {
+    if (!raw || typeof raw !== 'string') return;
+    const m = raw.match(/\/api\/auth\/walkup-clip\/([A-Za-z0-9_-]{8,128})/);
+    if (m && m[1]) walkupClipIds.add(m[1]);
+  };
+  if (isGDriveConfigured(env)) {
+    if (targetUserId) {
+      const uRow = await db.prepare('SELECT walkup_song FROM users WHERE id = ?').bind(targetUserId).first().catch(() => null);
+      if (uRow) collectWalkupClipId(uRow.walkup_song);
+      const bpUserRows = await db.prepare('SELECT walkup_song FROM batting_practice_signups WHERE user_id = ?').bind(targetUserId).all().catch(() => ({ results: [] }));
+      for (const r of (bpUserRows && bpUserRows.results) || []) collectWalkupClipId(r.walkup_song);
+    }
+    for (const att of allAttendees) {
+      const bpAttRows = await db.prepare('SELECT walkup_song FROM batting_practice_signups WHERE attendee_id = ?').bind(att.id).all().catch(() => ({ results: [] }));
+      for (const r of (bpAttRows && bpAttRows.results) || []) collectWalkupClipId(r.walkup_song);
+    }
+  }
+
   // Delete BP signups (by user_id or any matching attendee_id)
   const bpStmts = [];
   if (targetUserId) {
@@ -783,6 +803,13 @@ export async function executeTwoTierErasure(params) {
   const bpResults = await runChunkedBatch(db, bpStmts);
   for (const res of bpResults) {
     counts.bpSignupsDeleted += Number((res && res.meta && res.meta.changes) || 0);
+  }
+
+  // Best-effort delete of user's Google Drive walk-up audio clips
+  if (walkupClipIds.size > 0 && isGDriveConfigured(env)) {
+    for (const clipId of walkupClipIds) {
+      await deleteGDriveFile(env, clipId).catch(() => {});
+    }
   }
 
   // Delete future duty_assignments and future attendees

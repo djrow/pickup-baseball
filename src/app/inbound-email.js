@@ -130,6 +130,30 @@ export function getHeaderCaseInsensitive(headers, name) {
 }
 
 /**
+ * Case-insensitive lookup returning only the single topmost (first) header value.
+ * Used for security-sensitive headers such as `Authentication-Results` where
+ * downstream MTAs prepend their result and lower/forged entries must not be merged.
+ * @param {Record<string, any>|Headers|null|undefined} headers
+ * @param {string} name
+ * @returns {string}
+ */
+export function getFirstHeaderCaseInsensitive(headers, name) {
+  if (!headers) return '';
+  const target = String(name || '').toLowerCase();
+  if (typeof headers.get === 'function') {
+    return String(headers.get(name) || headers.get(target) || '').trim();
+  }
+  if (typeof headers !== 'object') return '';
+  for (const [k, v] of Object.entries(headers)) {
+    if (k.toLowerCase() === target) {
+      if (Array.isArray(v)) return String(v[0] || '').trim();
+      return String(v || '').trim();
+    }
+  }
+  return '';
+}
+
+/**
  * Resolve the set of lowercase sender emails allowed to post announcements via email.
  * Uses `INBOUND_ANNOUNCEMENTS_ALLOWED_SENDERS` (comma-separated) or falls back to `ADMIN_EMAIL`.
  * @param {Record<string, any>|null|undefined} env
@@ -166,11 +190,12 @@ export function verifyInboundEmailAuth(receivedEmail) {
     return { ok: false, spf, dkim, dmarc, reason: 'email_auth_failed' };
   }
 
-  const authResults = getHeaderCaseInsensitive(receivedEmail && receivedEmail.headers, 'authentication-results');
+  const authResults = getFirstHeaderCaseInsensitive(receivedEmail && receivedEmail.headers, 'authentication-results');
   if (authResults) {
-    const spfPass = /\bspf=pass\b/i.test(authResults);
-    const dkimPass = /\bdkim=pass\b/i.test(authResults);
-    const dmarcPass = /\bdmarc=pass\b/i.test(authResults);
+    const hasFailure = /\b(?:spf|dkim|dmarc)=(?:fail|softfail|permerror|temperror)\b/i.test(authResults);
+    const spfPass = !hasFailure && /\bspf=pass\b/i.test(authResults);
+    const dkimPass = !hasFailure && /\bdkim=pass\b/i.test(authResults);
+    const dmarcPass = !hasFailure && /\bdmarc=pass\b/i.test(authResults);
     const spf = spfPass ? 'pass' : 'fail';
     const dkim = dkimPass ? 'pass' : 'fail';
     const dmarc = dmarcPass ? 'pass' : 'fail';

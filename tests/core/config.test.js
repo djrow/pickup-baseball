@@ -295,6 +295,18 @@ function registerConfigTests(ctx) {
         assert.ok(raw.includes(`${key}=`), `.env.example must document ${key}`);
       }
     });
+
+    await t.test('MAILING_LIST_SHEET_ID is isolated to pickup-baseball preset and overridable via env', () => {
+      const { resolveConfig } = require(configModPath);
+      const generic = resolveConfig({});
+      assert.equal(generic.MAILING_LIST_SHEET_ID, '');
+
+      const baseball = resolveConfig({ COMMUNITY_PRESET: 'pickup-baseball' });
+      assert.equal(baseball.MAILING_LIST_SHEET_ID, '1luZsEVs65bOjMt9RbUWnKHGsNAIbFzAXjVyG04oRZd4');
+
+      const overridden = resolveConfig({ COMMUNITY_PRESET: 'generic-community', MAILING_LIST_SHEET_ID: 'custom-sheet-123' });
+      assert.equal(overridden.MAILING_LIST_SHEET_ID, 'custom-sheet-123');
+    });
   });
 }
 

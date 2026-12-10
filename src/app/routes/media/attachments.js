@@ -305,12 +305,18 @@ mediaAttachmentsRouter.post('/:id/complete', requireAuth, async (c) => {
   if (requestedDriveId && attachment.storage_provider !== 'gdrive') {
     return c.json({ error: 'Cannot bind external Google Drive file ID to a non-Drive attachment.' }, 403);
   }
+  if (requestedDriveId && !/^[A-Za-z0-9_-]{8,128}$/.test(String(requestedDriveId))) {
+    return c.json({ error: 'Invalid Google Drive file ID format.' }, 400);
+  }
 
   const adapter = getStorageAdapter(c.env);
   const fin = await adapter.finalizeUpload(c.env, {
     kind: 'attachments',
     objectKey: String(attachment.r2_key || ''),
     driveFileId: String(requestedDriveId || attachment.drive_file_id || ''),
+    expectedDriveFileId: attachment.drive_file_id ? String(attachment.drive_file_id) : undefined,
+    expectedAppProperties: { attachmentId: String(id) },
+    allowedMimeTypes: ALLOWED_ATTACHMENT_MIME_TYPES,
     expectedSize: Number(attachment.file_size || 0),
     mimeType: String(attachment.mime_type || ''),
     isEncrypted: Boolean(attachment.is_encrypted)

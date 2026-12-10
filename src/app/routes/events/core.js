@@ -114,7 +114,9 @@ eventsCoreRouter.get('/', async (c) => {
       }
     });
 
-    c.header('Cache-Control', 'no-store');
+    if (user) {
+      c.header('Cache-Control', 'no-store');
+    }
     return c.json({ events: visibleEvents, user: user || null, synced_at: nowIso });
   } catch (err) {
     console.error('[Events] Error listing events:', err);

@@ -33,7 +33,6 @@
     "map:gen": "node scripts/gen-agent-map.js",
     "map:check": "node scripts/gen-agent-map.js --check",
     "i18n:sync": "node scripts/i18n-sync.js",
-    "asset:register": "node scripts/register-asset.js",
     "test:impact": "node scripts/test-impact.js",
     "tokens:profile": "node scripts/token-profile.js",
     "tokens:scorecard": "node scripts/token-profile.js --cohort"
@@ -59,7 +58,6 @@
   "allowScripts": {
     "better-sqlite3@13.2.0": true,
     "esbuild@0.28.2": true,
-    "workerd@1.20261113.1": true,
-    "workerd@1.20261117.1": true
+    "workerd@1.20261113.1": true
   }
 }

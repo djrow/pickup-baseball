@@ -15,7 +15,7 @@
  */
 
 // Service Worker for Pickup Baseball Foundation PWA
-const CACHE_NAME = 'pbf-cache-v198';
+const CACHE_NAME = 'pbf-cache-v199';
 /** @type {ServiceWorkerGlobalScope} */
 const sw = /** @type {any} */ (self);
 
@@ -145,7 +145,7 @@ sw.addEventListener('fetch', (event) => {
   }
 
   // 1. Dynamic API & RSS Feed calls: ALWAYS Network Only (Never cache live database, auth, roster, or feed data)
-  if (url.pathname.startsWith('/api/') || url.pathname.startsWith('/uploads/') || url.pathname === '/feed.xml') {
+  if (url.pathname.startsWith('/api/') || url.pathname === '/feed.xml') {
     event.respondWith(fetch(req));
     return;
   }

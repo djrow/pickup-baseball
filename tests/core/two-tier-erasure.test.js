@@ -677,6 +677,12 @@ function registerTwoTierErasureTests() {
         // Erase target via DELETE /api/auth/me with OTP
         await ctx.req('POST', '/api/auth/send-code', null, { email: targetEmail });
         const codeRow = ctx.baseballSqlite.prepare('SELECT code FROM auth_codes WHERE email = ? ORDER BY id DESC LIMIT 1').get(targetEmail);
+        // Attach a Google Drive walk-up clip to targetId's profile to verify erasure deletes it from Drive
+        ctx.baseballSqlite.prepare('UPDATE users SET walkup_song = ? WHERE id = ?').run(
+          JSON.stringify({ title: 'Walkup Clip', clipUrl: '/api/auth/walkup-clip/driveWalkupClip50' }),
+          targetId
+        );
+
         const delRes = await ctx.req('DELETE', '/api/auth/me', targetCookie, { code: codeRow.code });
         assert.equal(delRes.status, 200, delRes.text);
 
@@ -713,6 +719,7 @@ function registerTwoTierErasureTests() {
         assert.ok(deletedR2Keys.includes('gifs/priv50.gif'), 'R2 object for private GIF must be deleted');
         assert.ok(gdriveDeleteCalls.some((u) => u.includes('/drive/v3/files/driveFileBob50')), 'Google Drive delete must be invoked for Drive attachment');
         assert.ok(gdriveDeleteCalls.some((u) => u.includes('/drive/v3/files/driveGifPriv50')), 'Google Drive delete must be invoked for private Drive GIF');
+        assert.ok(gdriveDeleteCalls.some((u) => u.includes('/drive/v3/files/driveWalkupClip50')), 'Google Drive delete must be invoked for user walk-up audio clip');
         assert.equal(gdriveDeleteCalls.some((u) => u.includes('/drive/v3/files/driveGifPub50')), false, 'Public GIF Drive file must NOT be deleted');
         assert.equal(ctx.chatSqlite.prepare('SELECT * FROM clubhouse_gifs WHERE id = ?').get('gif_priv_50'), undefined);
         const pubGif = ctx.chatSqlite.prepare('SELECT * FROM clubhouse_gifs WHERE id = ?').get('gif_pub_50');

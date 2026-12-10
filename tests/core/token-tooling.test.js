@@ -24,9 +24,7 @@ const { execFileSync } = require('node:child_process');
 
 const ROOT_DIR = path.resolve(__dirname, '..', '..');
 const { syncI18nEntries, EXPECTED_LANGS } = require('../../scripts/i18n-sync.js');
-const { registerAssets } = require('../../scripts/register-asset.js');
 const { profileTranscript, formatProfileReport, profileCohort, formatCohortReport } = require('../../scripts/token-profile.js');
-const { checkPwaAssetSync } = require('../../scripts/security-scan.js');
 
 function createI18nFixture() {
   const tmpRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'pbf-i18n-sync-'));
@@ -68,56 +66,7 @@ function evalEnDictFromFile(i18nJsPath) {
   return vm.runInNewContext(`({${m[1]}})`);
 }
 
-function createRegisterAssetFixture() {
-  const tmpRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'pbf-reg-asset-'));
-  fs.mkdirSync(path.join(tmpRoot, 'src', 'app'), { recursive: true });
-  fs.mkdirSync(path.join(tmpRoot, 'public', 'js', 'feature'), { recursive: true });
-  fs.mkdirSync(path.join(tmpRoot, 'public', 'css'), { recursive: true });
-
-  fs.writeFileSync(
-    path.join(tmpRoot, 'src', 'app', 'version.js'),
-    "export const CURRENT_APP_VERSION = '42';\n",
-    'utf8'
-  );
-  fs.writeFileSync(
-    path.join(tmpRoot, 'public', 'sw.js'),
-    [
-      "const CACHE_NAME = 'pbf-cache-v42';",
-      'const STATIC_ASSETS = [',
-      "  '/index.html',",
-      "  '/css/style.css',",
-      "  '/js/api.js',",
-      "  '/logo.svg'",
-      '];',
-      ''
-    ].join('\n'),
-    'utf8'
-  );
-  fs.writeFileSync(
-    path.join(tmpRoot, 'public', 'index.html'),
-    [
-      '<!DOCTYPE html>',
-      '<html>',
-      '<head>',
-      '  <link rel="stylesheet" href="/css/style.css?v=42">',
-      '</head>',
-      '<body>',
-      '  <script src="/js/api.js?v=42"></script>',
-      '</body>',
-      '</html>',
-      ''
-    ].join('\n'),
-    'utf8'
-  );
-  fs.writeFileSync(path.join(tmpRoot, 'public', 'js', 'api.js'), '// api\n', 'utf8');
-  fs.writeFileSync(path.join(tmpRoot, 'public', 'js', 'feature', 'new-mod.js'), '// new mod\n', 'utf8');
-  fs.writeFileSync(path.join(tmpRoot, 'public', 'css', 'style.css'), '/* style */\n', 'utf8');
-  fs.writeFileSync(path.join(tmpRoot, 'public', 'css', 'new-mod.css'), '/* new mod */\n', 'utf8');
-
-  return tmpRoot;
-}
-
-test('Token Tooling Micro-Codemods: i18n-sync & register-asset (Wave 3)', async (t) => {
+test('Token Tooling Micro-Codemods: i18n-sync (Wave 3)', async (t) => {
   await t.test('i18n-sync adds with fillEn + custom translation, updates without duplicates, removes cleanly, and honors dry-run', () => {
     const tmpRoot = createI18nFixture();
     try {
@@ -190,51 +139,6 @@ test('Token Tooling Micro-Codemods: i18n-sync & register-asset (Wave 3)', async 
     } finally {
       fs.rmSync(tmpRoot, { recursive: true, force: true });
     }
-  });
-
-  await t.test('register-asset syncs missing JS/CSS assets to sw.js sections, updates HTML tags at v42, and honors dry-run', () => {
-    const tmpRoot = createRegisterAssetFixture();
-    try {
-      const swPath = path.join(tmpRoot, 'public', 'sw.js');
-      const indexPath = path.join(tmpRoot, 'public', 'index.html');
-
-      const beforeDrySw = fs.readFileSync(swPath, 'utf8');
-      const dryRes = registerAssets({ rootDir: tmpRoot, sync: true, pages: ['index.html'], dryRun: true });
-      assert.equal(dryRes.dryRun, true);
-      assert.equal(dryRes.addedToSw.length, 2);
-      assert.equal(fs.readFileSync(swPath, 'utf8'), beforeDrySw);
-
-      const res = registerAssets({ rootDir: tmpRoot, sync: true, pages: ['index.html'] });
-      assert.equal(res.appVer, '42');
-      assert.deepEqual(res.updatedPages, ['index.html']);
-
-      const audit = checkPwaAssetSync(tmpRoot, { silent: true });
-      assert.equal(audit.status, 'PASS', `Expected PWA sync PASS, got: ${audit.detail}`);
-
-      const swSrc = fs.readFileSync(swPath, 'utf8');
-      const styleIdx = swSrc.indexOf("'/css/style.css'");
-      const newCssIdx = swSrc.indexOf("'/css/new-mod.css'");
-      const apiIdx = swSrc.indexOf("'/js/api.js'");
-      const newJsIdx = swSrc.indexOf("'/js/feature/new-mod.js'");
-      const logoIdx = swSrc.indexOf("'/logo.svg'");
-      assert.ok(styleIdx < newCssIdx && newCssIdx < apiIdx, 'New CSS should be placed in CSS section');
-      assert.ok(apiIdx < newJsIdx && newJsIdx < logoIdx, 'New JS should be placed in JS section');
-
-      const indexHtml = fs.readFileSync(indexPath, 'utf8');
-      assert.ok(indexHtml.includes('<link rel="stylesheet" href="/css/new-mod.css?v=42">'));
-      assert.ok(indexHtml.includes('<script src="/js/feature/new-mod.js?v=42"></script>'));
-    } finally {
-      fs.rmSync(tmpRoot, { recursive: true, force: true });
-    }
-  });
-
-  await t.test('CLI register-asset --sync --dry-run on live repo exits 0 with 0 missing assets', () => {
-    const output = execFileSync(
-      process.execPath,
-      [path.join(ROOT_DIR, 'scripts', 'register-asset.js'), '--sync', '--dry-run'],
-      { cwd: ROOT_DIR, encoding: 'utf8' }
-    );
-    assert.match(output, /added 0 asset\(s\) to sw\.js/);
   });
 });
 
@@ -530,7 +434,6 @@ test('Token Profiler: scripts/token-profile.js (Wave 5)', async (t) => {
       assert.equal(verdictFor('Wave 1:'), 'keep');
       assert.equal(verdictFor('Wave 2:'), 'keep');
       assert.equal(verdictFor('Wave 3a:'), 'prune-candidate');
-      assert.equal(verdictFor('Wave 3b:'), 'insufficient-data');
       assert.equal(verdictFor('Wave 4:'), 'prune-candidate');
 
       assert.ok(!JSON.stringify(cohort).includes('COHORT_CANARY_SECRET_NO_LEAK'));
@@ -554,6 +457,44 @@ test('Token Profiler: scripts/token-profile.js (Wave 5)', async (t) => {
       const cliParsed = JSON.parse(cliOut);
       assert.equal(cliParsed.matchedSessions, 4);
       assert.equal(cliParsed.after.sessionCount, 3);
+    } finally {
+      fs.rmSync(tmpDir, { recursive: true, force: true });
+    }
+  });
+
+  await t.test('unwraps call_mcp_tool targeting bash for command output and Wave 1/4 adoption', () => {
+    const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'pbf-tokprof-mcp-'));
+    const logPath = path.join(tmpDir, 'transcript.jsonl');
+    try {
+      const steps = [
+        { step_index: 0, type: 'USER_INPUT', content: 'Run scoped quiet tests.' },
+        {
+          step_index: 1,
+          type: 'PLANNER_RESPONSE',
+          tool_calls: [
+            {
+              id: 'call_mcp_1',
+              name: 'call_mcp_tool',
+              args: {
+                ServerName: 'bash',
+                ToolName: 'bash',
+                Arguments: { command: 'VERIFY_SUITES=waiver-telemetry npm run test:quiet' }
+              }
+            }
+          ]
+        },
+        {
+          step_index: 2,
+          type: 'GENERIC',
+          content: 'TAP version 13\nok 1 - waiver telemetry\n'
+        }
+      ];
+      fs.writeFileSync(logPath, `${steps.map((s) => JSON.stringify(s)).join('\n')}\n`, 'utf8');
+
+      const profile = profileTranscript(logPath);
+      assert.ok(profile.categories.commandOutput > 0, 'Expected bash MCP output to count as commandOutput');
+      assert.equal(profile.tooling.quietVerification.usedQuiet, 1);
+      assert.equal(profile.tooling.testImpact.usedVerifySuites, 1);
     } finally {
       fs.rmSync(tmpDir, { recursive: true, force: true });
     }

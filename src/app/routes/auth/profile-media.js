@@ -30,7 +30,7 @@ import {
   purgeUserSessionCache
 } from '../../security.js';
 import { logEvent } from '../../errors.js';
-import { isGDriveConfigured, uploadGDriveBytes, streamGDriveFile } from '../../gdrive.js';
+import { isGDriveConfigured, uploadGDriveBytes, streamGDriveFile, getGDriveFileMetadata, deleteGDriveFile } from '../../gdrive.js';
 import {
   CONSENT_TYPES,
   getConsentPolicyMetadata,
@@ -152,7 +152,24 @@ authProfileMediaRouter.put('/profile', requireAuth, async (c) => {
     const cleanBio = String(bio || '').trim().slice(0, 280);
     const cleanWalkupSong = sanitizeWalkupSongPayload(walkup_song);
 
+    const prevRow = await db.prepare('SELECT walkup_song FROM users WHERE id = ?').bind(user.id).first();
+    const prevWalkupSong = prevRow && prevRow.walkup_song ? String(prevRow.walkup_song) : '';
+
     await applyMemberProfileAndConsents(db, user, body || {}, { cleanName, cleanBio, cleanWalkupSong }, c.env);
+
+    // Best-effort cleanup of replaced Google Drive walk-up audio clip if unreferenced elsewhere
+    const oldClipMatch = prevWalkupSong.match(/\/api\/auth\/walkup-clip\/([A-Za-z0-9_-]{8,128})/);
+    if (oldClipMatch && oldClipMatch[1] && !String(cleanWalkupSong || '').includes(oldClipMatch[1]) && isGDriveConfigured(c.env)) {
+      const oldId = oldClipMatch[1];
+      const clipPattern = `%/api/auth/walkup-clip/${oldId}%`;
+      const otherUserRef = await db.prepare('SELECT 1 FROM users WHERE id != ? AND walkup_song LIKE ? LIMIT 1')
+        .bind(user.id, clipPattern).first().catch(() => null);
+      const otherBpRef = await db.prepare('SELECT 1 FROM batting_practice_signups WHERE walkup_song LIKE ? LIMIT 1')
+        .bind(clipPattern).first().catch(() => null);
+      if (!otherUserRef && !otherBpRef) {
+        await deleteGDriveFile(c.env, oldId).catch(() => {});
+      }
+    }
 
     return c.json({ success: true, message: 'Profile updated successfully.', user });
   } catch (err) {
@@ -162,6 +179,12 @@ authProfileMediaRouter.put('/profile', requireAuth, async (c) => {
 });
 
 authProfileMediaRouter.get('/music-search', requireAuth, async (c) => {
+  const user = c.get('user');
+  const db = c.env && (c.env.BASEBALL_DB || c.env.DB);
+  if (db) {
+    const rl = await checkRateLimit(db, `music_search:${user.id}`, 30, 60, c.env);
+    if (!rl.allowed) return c.json({ error: 'Too many requests. Please wait a moment.' }, 429);
+  }
   const q = String(c.req.query('q') || '').trim().slice(0, 100);
   if (q.length < 2) {
     return c.json({ results: [] });
@@ -254,6 +277,12 @@ authProfileMediaRouter.get('/music-search', requireAuth, async (c) => {
 });
 
 authProfileMediaRouter.get('/music-preview', requireAuth, async (c) => {
+  const user = c.get('user');
+  const db = c.env && (c.env.BASEBALL_DB || c.env.DB);
+  if (db) {
+    const rl = await checkRateLimit(db, `music_preview:${user.id}`, 30, 60, c.env);
+    if (!rl.allowed) return c.json({ error: 'Too many requests. Please wait a moment.' }, 429);
+  }
   const deezerId = String(c.req.query('deezerId') || '').trim().replace(/\D/g, '').slice(0, 15);
   const q = String(c.req.query('q') || '').trim().slice(0, 100);
   if (!deezerId && q.length < 2) {
@@ -344,6 +373,12 @@ function collectYoutubeVideoRenderers(node, out) {
 }
 
 authProfileMediaRouter.get('/youtube-search', requireAuth, async (c) => {
+  const user = c.get('user');
+  const db = c.env && (c.env.BASEBALL_DB || c.env.DB);
+  if (db) {
+    const rl = await checkRateLimit(db, `yt_search:${user.id}`, 20, 60, c.env);
+    if (!rl.allowed) return c.json({ error: 'Too many requests. Please wait a moment.' }, 429);
+  }
   const q = String(c.req.query('q') || '').trim().slice(0, 120);
   const targetDuration = parseInt(String(c.req.query('duration') || '0'), 10) || 0;
   if (q.length < 2) {
@@ -493,6 +528,41 @@ const ALLOWED_WALKUP_AUDIO_MIMES = new Set([
 ]);
 const MAX_WALKUP_CLIP_BYTES = 2 * 1024 * 1024; // 2 MB
 
+/**
+ * Validate magic bytes for allowed walk-up audio formats.
+ * @param {Uint8Array} bytes
+ * @param {string} mimeType
+ * @returns {boolean}
+ */
+function isValidAudioBuffer(bytes, mimeType) {
+  if (!bytes || bytes.length < 4) return false;
+  const hasId3 = bytes[0] === 0x49 && bytes[1] === 0x44 && bytes[2] === 0x33;
+  const hasFtyp = bytes.length >= 8 &&
+    bytes[4] === 0x66 && bytes[5] === 0x74 && bytes[6] === 0x79 && bytes[7] === 0x70;
+
+  if (mimeType === 'audio/mpeg' || mimeType === 'audio/mp3') {
+    return hasId3 || (bytes[0] === 0xFF && (bytes[1] & 0xE0) === 0xE0);
+  }
+  if (mimeType === 'audio/mp4' || mimeType === 'audio/x-m4a') {
+    return hasFtyp;
+  }
+  if (mimeType === 'audio/aac') {
+    return (bytes[0] === 0xFF && (bytes[1] & 0xF6) === 0xF0) || hasId3 || hasFtyp;
+  }
+  if (mimeType === 'audio/wav' || mimeType === 'audio/x-wav') {
+    return bytes.length >= 12 &&
+      bytes[0] === 0x52 && bytes[1] === 0x49 && bytes[2] === 0x46 && bytes[3] === 0x46 &&
+      bytes[8] === 0x57 && bytes[9] === 0x41 && bytes[10] === 0x56 && bytes[11] === 0x45;
+  }
+  if (mimeType === 'audio/ogg') {
+    return bytes[0] === 0x4F && bytes[1] === 0x67 && bytes[2] === 0x67 && bytes[3] === 0x53;
+  }
+  if (mimeType === 'audio/webm') {
+    return bytes[0] === 0x1A && bytes[1] === 0x45 && bytes[2] === 0xDF && bytes[3] === 0xA3;
+  }
+  return false;
+}
+
 authProfileMediaRouter.post('/walkup-clip', requireAuth, async (c) => {
   const user = c.get('user');
   const db = c.env && (c.env.BASEBALL_DB || c.env.DB);
@@ -523,6 +593,9 @@ authProfileMediaRouter.post('/walkup-clip', requireAuth, async (c) => {
     if (!bytes.length || bytes.length > MAX_WALKUP_CLIP_BYTES) {
       return c.json({ error: 'Audio clip is empty or exceeds 2 MB.' }, 400);
     }
+    if (!isValidAudioBuffer(bytes, mimeType)) {
+      return c.json({ error: 'Invalid or corrupted audio file content.' }, 400);
+    }
 
     const extMap = {
       'audio/mpeg': 'mp3',
@@ -540,7 +613,8 @@ authProfileMediaRouter.post('/walkup-clip', requireAuth, async (c) => {
     const fileId = await uploadGDriveBytes(c.env, {
       fileName,
       mimeType,
-      bytes
+      bytes,
+      appProperties: { kind: 'walkup_clip', userId: String(user.id) }
     });
     if (!fileId) {
       return c.json({ error: 'Failed to save audio clip to Google Drive.' }, 500);
@@ -565,7 +639,35 @@ authProfileMediaRouter.get('/walkup-clip/:fileId', requireAuth, async (c) => {
     return c.json({ error: 'Google Drive storage is not configured.' }, 503);
   }
   try {
-    return await streamGDriveFile(c.env, fileId, c.req.header('range') || '');
+    const meta = await getGDriveFileMetadata(c.env, fileId);
+    const metaMime = String((meta && meta.mimeType) || '').toLowerCase().split(';')[0].trim();
+    if (!meta || !ALLOWED_WALKUP_AUDIO_MIMES.has(metaMime)) {
+      return c.json({ error: 'Audio clip not found.' }, 404);
+    }
+
+    let authorized = Boolean(meta.appProperties && meta.appProperties.kind === 'walkup_clip');
+    if (!authorized) {
+      const db = c.env && (c.env.BASEBALL_DB || c.env.DB);
+      if (db) {
+        const pattern = `%/api/auth/walkup-clip/${fileId}%`;
+        const userRef = await db.prepare('SELECT 1 FROM users WHERE walkup_song LIKE ? LIMIT 1').bind(pattern).first();
+        if (userRef) {
+          authorized = true;
+        } else {
+          const bpRef = await db.prepare('SELECT 1 FROM batting_practice_signups WHERE walkup_song LIKE ? LIMIT 1').bind(pattern).first();
+          if (bpRef) authorized = true;
+        }
+      }
+    }
+
+    if (!authorized) {
+      return c.json({ error: 'Audio clip not found.' }, 404);
+    }
+
+    return await streamGDriveFile(c.env, fileId, c.req.header('range') || '', metaMime || 'audio/mpeg', null, {
+      useEdgeCache: false,
+      cacheControl: 'private, max-age=3600'
+    });
   } catch (err) {
     return c.json({ error: 'Audio clip not found.' }, 404);
   }
@@ -698,6 +800,11 @@ authProfileMediaRouter.post('/clubhouse-opt-in', requireAuth, handleClubhouseOpt
 
 authProfileMediaRouter.post('/avatar', requireAuth, async (c) => {
   const user = c.get('user');
+  const db = c.env && (c.env.BASEBALL_DB || c.env.DB);
+  if (db) {
+    const rl = await checkRateLimit(db, `avatar_upload:${user.id}`, 10, 600, c.env);
+    if (!rl.allowed) return c.json({ error: 'Too many avatar uploads. Please try again later.' }, 429);
+  }
   try {
     const body = await c.req.parseBody();
     const file = body['avatar'];

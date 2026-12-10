@@ -29,6 +29,7 @@ const {
   getUserFromSession,
   ensureUserCalendarToken,
   hashSessionId,
+  setSessionInCache,
   purgeSessionCache,
   purgeUserSessionCache,
   clearSessionMemoryCache,
@@ -38,6 +39,7 @@ const {
   clearPublicEdgeMemoryCache,
   getPublicEdgeMemoryCacheSize
 } = require('../../src/app/edge-cache.js');
+const { app: honoApp } = require('../../src/app/index.js');
 
 const { createD1Adapter } = require('../../src/d1-sqlite.js');
 
@@ -356,6 +358,52 @@ module.exports = function registerCacheBatchingTests(ctx) {
       assert.equal(typeof res1.data.requireLogin, 'boolean');
       assert.ok(Array.isArray(res1.data.duties));
       assert.ok(Array.isArray(res1.data.attendees));
+    });
+
+    await t.test('8. Edge Cache Hardening: HEAD does not poison GET, query normalization caps memory, and TURN env still caches', async () => {
+      // 8a. HEAD /api/events followed by GET /api/events returns a non-empty valid JSON body
+      clearPublicEdgeMemoryCache();
+      const headRes = await apiReq('HEAD', '/api/events', '');
+      assert.equal(headRes.status, 200);
+
+      const getRes = await apiReq('GET', '/api/events', '');
+      assert.equal(getRes.status, 200);
+      assert.ok(getRes.data && Array.isArray(getRes.data.events), 'GET /api/events after HEAD must return valid JSON events array');
+
+      // 8b. 250 unique cache-busting query strings keep cache size <= 200 (1 due to query normalization)
+      clearPublicEdgeMemoryCache();
+      for (let i = 0; i < 250; i++) {
+        const res = await apiReq('GET', `/api/events?x=${i}`, '');
+        assert.equal(res.status, 200);
+      }
+      const cacheSize = getPublicEdgeMemoryCacheSize();
+      assert.ok(cacheSize <= 200, `Edge memory cache size (${cacheSize}) must stay <= 200`);
+      assert.equal(cacheSize, 1, 'Cache-busting query params must normalize to a single cache entry');
+
+      // 8c. Edge cache still hits when TURN_ICE_SERVERS_JSON is set
+      clearPublicEdgeMemoryCache();
+      const turnEnv = {
+        COMMUNITY_PRESET: 'pickup-baseball',
+        TURN_ICE_SERVERS_JSON: JSON.stringify([
+          { urls: 'turns:turn.example.org:5349', username: 'u', credential: 'p' }
+        ])
+      };
+      const turnRes1 = await honoApp.fetch(new Request('https://community.example.org/api/config/public'), turnEnv);
+      assert.equal(turnRes1.status, 200);
+      assert.equal(turnRes1.headers.get('x-edge-cache'), 'MISS');
+
+      const turnRes2 = await honoApp.fetch(new Request('https://community.example.org/api/config/public'), turnEnv);
+      assert.equal(turnRes2.status, 200);
+      assert.equal(turnRes2.headers.get('x-edge-cache'), 'HIT');
+    });
+
+    await t.test('9. Session Memory Cache Cap: evicts oldest entries to stay <= 1000', async () => {
+      clearSessionMemoryCache();
+      for (let i = 0; i < 1050; i++) {
+        await setSessionInCache(`sess_cap_${i}`, { id: i + 1, role: 'member' });
+      }
+      assert.ok(getSessionMemoryCacheSize() <= 1000, `Session memory cache size (${getSessionMemoryCacheSize()}) must stay <= 1000`);
+      clearSessionMemoryCache();
     });
 
   });

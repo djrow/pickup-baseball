@@ -9,7 +9,6 @@ On-demand workflow reference for keeping agentic coding fast, cheap, and high-si
   - `VERIFY_SUITES=waiver-telemetry npm run test:quiet` runs a single suite inside `scripts/verify-all.js` using `--test-reporter=dot`.
 - **Zero-token bulk codemods:**
   - `npm run i18n:sync -- --add <key> --en "<text>" --surface <core|clubhouse|admin> --fill-en` patches `EN_DICT` + all 15 locale JSON files in one command.
-  - `npm run asset:register -- --sync` syncs `public/sw.js` `STATIC_ASSETS` and optional page `<link>`/`<script>` `?v=` tags.
 - **Quiet release gate:** `npm run check:quiet` runs `lint`, `typecheck`, `test:quiet`, `test:workerd:quiet`, `test:browser:quiet`, and `security:scan:quiet` with minimal passing stdout.
 - **Telemetry:** `npm run tokens:profile -- <path/to/transcript.jsonl> [--json]` measures category spend, unedited/duplicate reads, and turn amplification.
 
@@ -20,7 +19,7 @@ Before handing a backend or shared-interface change from planning to execution:
 3. Hand off exact line-bounded file paths + contract diff so the executor does zero exploratory discovery.
 
 ## 3. Wave-Boundary State Snapshot Template (<= 30 Lines)
-Use this compact `O(1)` handoff between waves or before `/compact` so stale tool logs do not compound quadratically:
+Use this compact `O(1)` handoff after ~25–30 turns, between waves, or before `/compact` so stale tool logs do not compound quadratically (also avoid re-reading a file right after `edit_file` succeeds unless a check fails):
 
 ```markdown
 ### Wave Snapshot (<feature/milestone>)

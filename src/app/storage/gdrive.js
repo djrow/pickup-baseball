@@ -83,18 +83,55 @@ export const gdriveStorageAdapter = {
    * @param {{
    *   driveFileId: string,
    *   expectedSize?: number,
-   *   mimeType?: string
+   *   mimeType?: string,
+   *   expectedDriveFileId?: string,
+   *   expectedAppProperties?: Record<string, string>,
+   *   allowedMimeTypes?: Set<string>,
+   *   isEncrypted?: boolean
    * }} opts
    */
   async finalizeUpload(env, opts) {
-    const { driveFileId, expectedSize = 0, mimeType = '' } = opts;
-    if (!driveFileId) {
-      return { ok: false, error: 'driveFileId is required for Google Drive upload finalization.' };
+    const {
+      driveFileId,
+      expectedSize = 0,
+      mimeType = '',
+      expectedDriveFileId,
+      expectedAppProperties,
+      allowedMimeTypes,
+      isEncrypted = false
+    } = opts;
+    if (!driveFileId || !/^[A-Za-z0-9_-]{8,128}$/.test(String(driveFileId))) {
+      return { ok: false, error: 'Valid driveFileId is required for Google Drive upload finalization.' };
+    }
+    if (expectedDriveFileId && driveFileId !== expectedDriveFileId) {
+      return { ok: false, error: 'Google Drive file ID does not match initialized upload session.' };
     }
 
     const meta = await getGDriveFileMetadata(env, driveFileId);
     if (!meta) {
       return { ok: false, error: 'Google Drive file metadata could not be verified.' };
+    }
+
+    if (expectedAppProperties && typeof expectedAppProperties === 'object') {
+      const actualProps = (meta.appProperties && typeof meta.appProperties === 'object') ? meta.appProperties : {};
+      for (const [k, v] of Object.entries(expectedAppProperties)) {
+        if (String(actualProps[k] || '') !== String(v)) {
+          return { ok: false, error: 'Google Drive file metadata does not match initialized upload.' };
+        }
+      }
+    }
+
+    const rootFolderId = env && (env.GDRIVE_ROOT_FOLDER_ID || env.GDRIVE_FOLDER_ID);
+    if (rootFolderId && Array.isArray(meta.parents) && meta.parents.length > 0 && !meta.parents.includes(rootFolderId)) {
+      return { ok: false, error: 'Google Drive file is outside the configured storage folder.' };
+    }
+
+    if (allowedMimeTypes && meta.mimeType) {
+      const normalizedMime = String(meta.mimeType).split(';')[0].trim().toLowerCase();
+      const allowed = allowedMimeTypes.has(normalizedMime) || (isEncrypted && normalizedMime === 'application/octet-stream');
+      if (!allowed) {
+        return { ok: false, error: 'Google Drive file MIME type is not allowed.' };
+      }
     }
 
     const verifiedSize = Number(meta.size || expectedSize);

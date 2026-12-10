@@ -34,6 +34,7 @@ import {
 /** @type {Map<string, { user: Record<string, any>, expiresAt: number, userId: number, lightweight?: boolean }>} */
 const sessionMemoryCache = new Map();
 const SESSION_CACHE_TTL_MS = 15000; // 15 seconds read-only TTL
+const MAX_SESSION_CACHE_ENTRIES = 1000;
 
 /**
  * Retrieves a cached user session from memory or caches.default.
@@ -83,6 +84,18 @@ export async function getSessionFromCache(hashedSessionId) {
 export async function setSessionInCache(hashedSessionId, user) {
   if (!hashedSessionId || !user || !user.id) return;
   const now = Date.now();
+  if (!sessionMemoryCache.has(hashedSessionId) && sessionMemoryCache.size >= MAX_SESSION_CACHE_ENTRIES) {
+    for (const [k, entry] of sessionMemoryCache.entries()) {
+      if (now >= entry.expiresAt) {
+        sessionMemoryCache.delete(k);
+      }
+    }
+    while (sessionMemoryCache.size >= MAX_SESSION_CACHE_ENTRIES) {
+      const oldestKey = sessionMemoryCache.keys().next().value;
+      if (oldestKey === undefined) break;
+      sessionMemoryCache.delete(oldestKey);
+    }
+  }
   sessionMemoryCache.set(hashedSessionId, {
     user: structuredClone(user),
     expiresAt: now + SESSION_CACHE_TTL_MS,

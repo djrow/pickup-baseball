@@ -6,17 +6,17 @@ Summary: 173 mounted routes | 36 DB tables | 69 exported modules | 13 HTML pages
 ## 1. Mounted API Routes (`src/app/`)
 
 ### `src/app/index.js`
-- `GET /api/admin/storage-status` [requireAdmin] `:297`
-- `GET /api/admin/suppressions` [requireAdmin] `:298`
-- `DELETE /api/admin/suppressions/:email` [requireAdmin] `:299`
+- `GET /api/admin/storage-status` [requireAdmin] `:296`
+- `GET /api/admin/suppressions` [requireAdmin] `:297`
+- `DELETE /api/admin/suppressions/:email` [requireAdmin] `:298`
 - `GET /api/config/public` [public/token] `:229`
-- `GET /api/feed.xml` [public/token] `:290`
+- `GET /api/feed.xml` [public/token] `:289`
 - `GET /api/health` [public/token] `:219`
-- `GET /api/mailing-list/count` [public/token] `:237`
-- `GET /api/settings` [public/token] `:287`
-- `PUT /api/settings` [requireAdmin] `:288`
-- `POST /api/settings/test-appscript` [requireAdmin] `:289`
-- `GET /api/users/:id/avatar` [requireAuth] `:286`
+- `GET /api/mailing-list/count` [public/token] `:236`
+- `GET /api/settings` [public/token] `:286`
+- `PUT /api/settings` [requireAdmin] `:287`
+- `POST /api/settings/test-appscript` [requireAdmin] `:288`
+- `GET /api/users/:id/avatar` [requireAuth] `:285`
 - `GET /api/version` [public/token] `:211`
 
 ### `src/app/routes/auth/admin.js`
@@ -49,18 +49,18 @@ Summary: 173 mounted routes | 36 DB tables | 69 exported modules | 13 HTML pages
 - `GET /api/auth/verify-magic` [public/token] `:103`
 
 ### `src/app/routes/auth/profile-media.js`
-- `DELETE /api/auth/avatar` [requireAuth] `:737`
-- `POST /api/auth/avatar` [requireAuth] `:699`
-- `POST /api/auth/clubhouse-opt-in` [requireAuth] `:697`
-- `PUT /api/auth/clubhouse-opt-in` [requireAuth] `:696`
-- `GET /api/auth/consent` [requireAuth] `:574`
-- `PUT /api/auth/consent` [requireAuth] `:611`
-- `GET /api/auth/music-preview` [requireAuth] `:256`
-- `GET /api/auth/music-search` [requireAuth] `:164`
+- `DELETE /api/auth/avatar` [requireAuth] `:844`
+- `POST /api/auth/avatar` [requireAuth] `:801`
+- `POST /api/auth/clubhouse-opt-in` [requireAuth] `:799`
+- `PUT /api/auth/clubhouse-opt-in` [requireAuth] `:798`
+- `GET /api/auth/consent` [requireAuth] `:676`
+- `PUT /api/auth/consent` [requireAuth] `:713`
+- `GET /api/auth/music-preview` [requireAuth] `:279`
+- `GET /api/auth/music-search` [requireAuth] `:181`
 - `PUT /api/auth/profile` [requireAuth] `:141`
-- `POST /api/auth/walkup-clip` [requireAuth] `:496`
-- `GET /api/auth/walkup-clip/:fileId` [requireAuth] `:559`
-- `GET /api/auth/youtube-search` [requireAuth] `:346`
+- `POST /api/auth/walkup-clip` [requireAuth] `:566`
+- `GET /api/auth/walkup-clip/:fileId` [requireAuth] `:633`
+- `GET /api/auth/youtube-search` [requireAuth] `:375`
 
 ### `src/app/routes/baseball.js`
 - `POST /api/baseball/events/:eventId/quick-bp` [requireAuth] `:409`
@@ -84,14 +84,14 @@ Summary: 173 mounted routes | 36 DB tables | 69 exported modules | 13 HTML pages
 
 ### `src/app/routes/chat/messages.js`
 - `GET /api/channels/:id/messages` [public/token] `:61`
-- `POST /api/channels/:id/messages` [requireAuth] `:174`
-- `POST /api/channels/:id/read` [requireAuth] `:135`
-- `DELETE /api/messages/:id` [requireAuth] `:516`
-- `PATCH /api/messages/:id` [requireAuth] `:415`
-- `PATCH /api/messages/:id/hide` [requireModerator] `:777`
-- `POST /api/messages/:id/hide` [requireModerator] `:776`
-- `POST /api/messages/:id/reactions` [requireAuth] `:582`
-- `POST /api/messages/:id/unhide` [requireModerator] `:779`
+- `POST /api/channels/:id/messages` [requireAuth] `:177`
+- `POST /api/channels/:id/read` [requireAuth] `:138`
+- `DELETE /api/messages/:id` [requireAuth] `:519`
+- `PATCH /api/messages/:id` [requireAuth] `:418`
+- `PATCH /api/messages/:id/hide` [requireModerator] `:780`
+- `POST /api/messages/:id/hide` [requireModerator] `:779`
+- `POST /api/messages/:id/reactions` [requireAuth] `:585`
+- `POST /api/messages/:id/unhide` [requireModerator] `:782`
 
 ### `src/app/routes/chat/moderation.js`
 - `GET /api/moderation/reports` [requireModerator] `:125`
@@ -138,11 +138,11 @@ Summary: 173 mounted routes | 36 DB tables | 69 exported modules | 13 HTML pages
 
 ### `src/app/routes/events/core.js`
 - `GET /api/events` [public/token] `:58`
-- `POST /api/events` [requireOrganizer] `:633`
-- `DELETE /api/events/:id` [requireAdmin] `:831`
-- `GET /api/events/:id` [public/token] `:135`
-- `PUT /api/events/:id` [requireOrganizer] `:721`
-- `GET /api/events/attendee-candidates` [requireOrganizer] `:125`
+- `POST /api/events` [requireOrganizer] `:635`
+- `DELETE /api/events/:id` [requireAdmin] `:833`
+- `GET /api/events/:id` [public/token] `:137`
+- `PUT /api/events/:id` [requireOrganizer] `:723`
+- `GET /api/events/attendee-candidates` [requireOrganizer] `:127`
 
 ### `src/app/routes/events/rsvps.js`
 - `DELETE /api/events/:id/attendees/:attendeeId` [requireOrganizer] `:888`
@@ -169,26 +169,26 @@ Summary: 173 mounted routes | 36 DB tables | 69 exported modules | 13 HTML pages
 - `GET /api/keys/vault` [requireAuth] `:404`
 
 ### `src/app/routes/media/attachments.js`
-- `DELETE /api/attachments/:id` [requireAuth] `:576`
+- `DELETE /api/attachments/:id` [requireAuth] `:582`
 - `POST /api/attachments/:id/complete` [requireAuth] `:277`
-- `POST /api/attachments/:id/promote-to-gallery` [requireAdmin] `:483`
-- `GET /api/attachments/:id/stream` [public/token] `:352`
+- `POST /api/attachments/:id/promote-to-gallery` [requireAdmin] `:489`
+- `GET /api/attachments/:id/stream` [public/token] `:358`
 - `PUT /api/attachments/:id/upload` [requireAuth] `:206`
 - `POST /api/attachments/init` [requireAuth] `:64`
 
 ### `src/app/routes/media/gallery.js`
-- `GET /api/media` [public/token] `:68`
-- `POST /api/media` [public/token] `:672`
-- `DELETE /api/media/:id` [public/token] `:1226`
-- `PUT /api/media/:id` [requireOrganizer] `:1109`
-- `POST /api/media/:id/approve` [requireOrganizer] `:1029`
-- `PUT /api/media/:id/approve` [requireOrganizer] `:1013`
-- `POST /api/media/:id/complete` [public/token] `:588`
-- `POST /api/media/:id/delete` [public/token] `:1227`
-- `GET /api/media/:id/file` [public/token] `:170`
-- `POST /api/media/:id/update` [requireOrganizer] `:1110`
-- `PUT /api/media/:id/upload` [public/token] `:515`
-- `POST /api/media/init` [public/token] `:351`
+- `GET /api/media` [public/token] `:74`
+- `POST /api/media` [public/token] `:694`
+- `DELETE /api/media/:id` [public/token] `:1258`
+- `PUT /api/media/:id` [requireOrganizer] `:1132`
+- `POST /api/media/:id/approve` [requireOrganizer] `:1052`
+- `PUT /api/media/:id/approve` [requireOrganizer] `:1036`
+- `POST /api/media/:id/complete` [public/token] `:592`
+- `POST /api/media/:id/delete` [public/token] `:1259`
+- `GET /api/media/:id/file` [public/token] `:176`
+- `POST /api/media/:id/update` [requireOrganizer] `:1133`
+- `PUT /api/media/:id/upload` [public/token] `:519`
+- `POST /api/media/init` [public/token] `:360`
 
 ### `src/app/routes/notifications.js`
 - `GET /api/notifications/unsubscribe` [public/token] `:39`
@@ -281,7 +281,7 @@ Summary: 173 mounted routes | 36 DB tables | 69 exported modules | 13 HTML pages
 - `src/app/errors.js`: ERROR_CODES, CANONICAL_ERROR_CODES, scrubPii, getRequestId, statusToErrorCode, normalizeErrorCode, sanitizePublicErrorMessage, logEvent, jsonError, normalizeApiErrorResponse
 - `src/app/feeds.js`: parseMediaType, getYouTubeId, buildRssFeedXml, renderFeedXmlResponse, buildCalendarIcs
 - `src/app/gdrive.js`: isGDriveConfigured, getGDriveApiBase, getGDriveAccessToken, initGDriveResumableSession, uploadGDriveBytes, uploadGDriveTextFile, getGDriveFileMetadata, serveByteRangeResponse, streamGDriveFile, deleteGDriveFile, getGDriveStorageQuota, exportGDriveSheetCsv, parseCsvCell
-- `src/app/inbound-email.js`: extractEmailAddress, collectRecipientAddresses, getHeaderCaseInsensitive, getAllowedInboundSenders, verifyInboundEmailAuth, isAutoSubmittedEmail, htmlToPlainText, cleanEmailBodyText, formatAnnouncementMessage, handleResendInboundEmail
+- `src/app/inbound-email.js`: extractEmailAddress, collectRecipientAddresses, getHeaderCaseInsensitive, getFirstHeaderCaseInsensitive, getAllowedInboundSenders, verifyInboundEmailAuth, isAutoSubmittedEmail, htmlToPlainText, cleanEmailBodyText, formatAnnouncementMessage, handleResendInboundEmail
 - `src/app/index.js`: app
 - `src/app/mailer.js`: * from './mailer/index.js'
 - `src/app/mailer/brevo.js`: brevoAdapter

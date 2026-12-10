@@ -478,8 +478,8 @@ module.exports = async function registerPwaCalendarTests(ctx, t9) {
     assert.ok(css.includes('.calendar-sync-pill.is-offline'), 'style.css must style offline/cached warning indicator');
     assert.ok(css.includes('.calendar-subscribe-panel'), 'style.css must style live calendar subscription panel');
 
-    // 2. Verify GET /api/events sends Cache-Control: no-store and authoritative synced_at timestamp
-    const eventsRes = await apiReq('GET', '/api/events?filter=all', null);
+    // 2. Verify authenticated GET /api/events sends Cache-Control: no-store and authoritative synced_at timestamp
+    const eventsRes = await apiReq('GET', '/api/events?filter=all', seedOrgCookie);
     assert.equal(eventsRes.status, 200);
     assert.ok((eventsRes.headers.get('cache-control') || '').includes('no-store'), 'GET /api/events must send Cache-Control: no-store');
     assert.ok(eventsRes.data.synced_at && !isNaN(new Date(eventsRes.data.synced_at).getTime()), 'GET /api/events must return valid ISO synced_at timestamp');

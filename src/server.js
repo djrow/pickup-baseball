@@ -24,6 +24,7 @@ const { renderFeedXmlResponse } = require('./app/feeds.js');
 const { resolveConfig } = require('./app/config.js');
 
 const app = express();
+app.disable('x-powered-by');
 const PORT = process.env.PORT || 3000;
 
 app.use((req, res, next) => {
@@ -42,9 +43,6 @@ app.use((req, res, next) => {
   }
   next();
 });
-
-const uploadsDir = path.join(process.env.DATA_DIR || path.join(__dirname, '..', 'data'), 'uploads', 'avatars');
-app.use('/uploads/avatars', express.static(uploadsDir));
 
 app.get(['/handbook', '/rules'], (req, res) => {
   const handbookUrl = resolveConfig(process.env).HANDBOOK_URL;
@@ -89,8 +87,18 @@ app.use('/api', createNodeHttpBridge(honoApp, () => ({
   CHAT_DB: chatD1,
   DB: baseballD1 || d1
 })));
-app.use('/.well-known', express.static(path.join(__dirname, '..', 'public', '.well-known'), { dotfiles: 'allow' }));
-app.use(express.static(path.join(__dirname, '..', 'public')));
+const publicDir = path.join(__dirname, '..', 'public');
+app.use('/.well-known', express.static(path.join(publicDir, '.well-known'), { dotfiles: 'allow' }));
+app.use(express.static(publicDir, {
+  setHeaders(res, filePath) {
+    const rel = '/' + path.relative(publicDir, filePath).replace(/\\/g, '/');
+    if (rel === '/sw.js' || rel.startsWith('/css/') || rel.startsWith('/js/')) {
+      res.setHeader('Cache-Control', 'public, max-age=0, must-revalidate');
+    } else if (rel.startsWith('/i18n/')) {
+      res.setHeader('Cache-Control', 'public, max-age=86400, stale-while-revalidate=604800');
+    }
+  }
+}));
 
 app.use((req, res, next) => {
   if (req.path.startsWith('/api/')) return res.status(404).json({ error: 'API route not found.' });

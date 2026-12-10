@@ -707,6 +707,76 @@ function registerWalkupYoutubeTests(ctx) {
       assert.equal(savedSong.youtubeId, 'M7lc1UVf-VE');
       assert.equal(savedSong.clipStart, 45);
     });
+
+    await t.test('8. Walk-up clip upload validates magic bytes, binds appProperties, and blocks foreign Drive IDs', async () => {
+      if (!ctx || !ctx.baseUrl || !ctx.createSession || !ctx.db) return;
+      const { createMockGDriveServer } = require('../helpers/mock-gdrive');
+      const mockDrive = await createMockGDriveServer();
+      const prevApiBase = process.env.GDRIVE_API_BASE;
+      const prevAccessToken = process.env.GDRIVE_ACCESS_TOKEN;
+      process.env.GDRIVE_API_BASE = mockDrive.baseUrl;
+      process.env.GDRIVE_ACCESS_TOKEN = 'mock_gdrive_access_token';
+
+      try {
+        const email = `walkup_clip_${Date.now()}@sundaypickup.org`;
+        const userRes = ctx.db.prepare(
+          'INSERT INTO users (email, name, role, clubhouse_opted_in) VALUES (?, ?, ?, 1)'
+        ).run(email, 'Clip Tester', 'member');
+        const sess = ctx.createSession(Number(userRes.lastInsertRowid));
+        const sessionId = typeof sess === 'string' ? sess : sess.sessionId;
+        const cookie = `baseball_session=${sessionId}`;
+
+        // (a) Foreign Drive file ID (e.g. waiver PDF without kind: 'walkup_clip') returns 404
+        mockDrive.service.files.set('waiver_pdf_123456', {
+          id: 'waiver_pdf_123456',
+          name: 'waiver.pdf',
+          mimeType: 'application/pdf',
+          size: 10,
+          appProperties: { kind: 'waiver' },
+          buffer: Buffer.from('%PDF-1.4\n')
+        });
+        const foreignRes = await fetch(`${ctx.baseUrl}/api/auth/walkup-clip/waiver_pdf_123456`, {
+          headers: { Cookie: cookie }
+        });
+        assert.equal(foreignRes.status, 404);
+
+        // (b) Spoofed non-audio bytes with audio/mpeg MIME are rejected with 400
+        const badForm = new FormData();
+        badForm.append('audio', new Blob([Buffer.from('<html>not audio</html>')], { type: 'audio/mpeg' }), 'spoof.mp3');
+        const badRes = await fetch(`${ctx.baseUrl}/api/auth/walkup-clip`, {
+          method: 'POST',
+          headers: { Cookie: cookie, Origin: ctx.baseUrl },
+          body: badForm
+        });
+        assert.equal(badRes.status, 400);
+
+        // (c) Valid MP3 upload streams with 200, audio Content-Type, and private Cache-Control
+        const mp3Bytes = Buffer.from([0x49, 0x44, 0x33, 0x03, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0xFF, 0xFB, 0x90, 0x00]);
+        const goodForm = new FormData();
+        goodForm.append('audio', new Blob([mp3Bytes], { type: 'audio/mpeg' }), 'walkup.mp3');
+        const upRes = await fetch(`${ctx.baseUrl}/api/auth/walkup-clip`, {
+          method: 'POST',
+          headers: { Cookie: cookie, Origin: ctx.baseUrl },
+          body: goodForm
+        });
+        assert.equal(upRes.status, 200);
+        const upData = await upRes.json();
+        assert.ok(upData.fileId);
+
+        const streamRes = await fetch(`${ctx.baseUrl}/api/auth/walkup-clip/${encodeURIComponent(upData.fileId)}`, {
+          headers: { Cookie: cookie }
+        });
+        assert.equal(streamRes.status, 200);
+        assert.equal(streamRes.headers.get('content-type'), 'audio/mpeg');
+        assert.equal(streamRes.headers.get('cache-control'), 'private, max-age=3600');
+      } finally {
+        if (prevApiBase !== undefined) process.env.GDRIVE_API_BASE = prevApiBase;
+        else delete process.env.GDRIVE_API_BASE;
+        if (prevAccessToken !== undefined) process.env.GDRIVE_ACCESS_TOKEN = prevAccessToken;
+        else delete process.env.GDRIVE_ACCESS_TOKEN;
+        await mockDrive.close();
+      }
+    });
   });
 }
 

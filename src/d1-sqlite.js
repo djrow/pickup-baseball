@@ -111,7 +111,9 @@ function createD1Adapter(sqliteDb) {
   };
 }
 
-const MAX_NODE_REQUEST_BODY_BYTES = 75 * 1024 * 1024; // 75 MB upper bound to accommodate base64 media payloads while preventing OOM DoS
+const MAX_NODE_JSON_BODY_BYTES = 2 * 1024 * 1024; // 2 MB default JSON/API body cap
+const MAX_NODE_UPLOAD_BODY_BYTES = 75 * 1024 * 1024; // 75 MB upper bound for media/attachment/avatar/walkup upload routes
+const NODE_UPLOAD_ROUTE_RX = /^\/api\/(?:media(?:\/\d+\/upload)?|attachments\/[^/]+\/upload|auth\/(?:avatar|walkup-clip))(?:[/?]|$)/i;
 
 function getFullRequestUrl(req, trustProxy = false) {
   const rawProtoHeader = trustProxy ? (req.headers['x-forwarded-proto'] || req.protocol || 'http') : (req.protocol || 'http');
@@ -177,8 +179,10 @@ function createNodeHttpBridge(honoApp, envOrFactory) {
 
       let body;
       if (req.method !== 'GET' && req.method !== 'HEAD') {
+        const reqPath = String(req.originalUrl || req.url || '');
+        const maxBodyBytes = NODE_UPLOAD_ROUTE_RX.test(reqPath) ? MAX_NODE_UPLOAD_BODY_BYTES : MAX_NODE_JSON_BODY_BYTES;
         const declaredLen = parseInt(req.headers['content-length'] || '0', 10);
-        if (!isNaN(declaredLen) && declaredLen > MAX_NODE_REQUEST_BODY_BYTES) {
+        if (!isNaN(declaredLen) && declaredLen > maxBodyBytes) {
           return res.status(413).json({ error: 'Request payload exceeds maximum allowed size.' });
         }
         const chunks = [];
@@ -186,7 +190,7 @@ function createNodeHttpBridge(honoApp, envOrFactory) {
         for await (const chunk of req) {
           const buf = Buffer.isBuffer(chunk) ? chunk : Buffer.from(chunk);
           totalBytes += buf.byteLength;
-          if (totalBytes > MAX_NODE_REQUEST_BODY_BYTES) {
+          if (totalBytes > maxBodyBytes) {
             return res.status(413).json({ error: 'Request payload exceeds maximum allowed size.' });
           }
           chunks.push(buf);

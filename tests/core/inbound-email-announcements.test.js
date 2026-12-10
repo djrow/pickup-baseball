@@ -76,6 +76,17 @@ module.exports = function registerInboundEmailAnnouncementTests(ctx) {
       assert.equal(verifyInboundEmailAuth({
         headers: { 'Authentication-Results': 'mx.resend.com; dkim=pass header.d=gmail.com; spf=pass; dmarc=pass' }
       }).ok, true);
+      assert.equal(verifyInboundEmailAuth({
+        headers: {
+          'Authentication-Results': [
+            'mx.resend.com; dkim=fail header.d=gmail.com; spf=fail; dmarc=fail',
+            'forged.example.com; dkim=pass header.d=gmail.com; spf=pass; dmarc=pass'
+          ]
+        }
+      }).ok, false, 'Topmost failed Authentication-Results must not be bypassed by a lower forged pass header');
+      assert.equal(verifyInboundEmailAuth({
+        headers: { 'Authentication-Results': 'mx.resend.com; dkim=pass; spf=pass; dmarc=pass; spf=softfail' }
+      }).ok, false, 'Any failure token in Authentication-Results must reject auth');
       assert.equal(verifyInboundEmailAuth({}).ok, false);
 
       const cleaned = cleanEmailBodyText(

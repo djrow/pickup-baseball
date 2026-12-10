@@ -108,6 +108,9 @@ chatMessagesRouter.get('/channels/:id/messages', async (c) => {
 
   if (parentIdParam !== undefined && parentIdParam !== '') {
     const parentId = parseInt(parentIdParam, 10);
+    if (isNaN(parentId) || parentId <= 0) {
+      return c.json({ messages: [], channel });
+    }
     const { results: rows } = await chatDb.prepare(`
       SELECT * FROM messages
       WHERE channel_id = ? AND (id = ? OR parent_message_id = ?) AND deleted_at IS NULL

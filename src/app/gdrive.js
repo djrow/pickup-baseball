@@ -38,7 +38,7 @@ let cachedTokenExpiryMs = 0;
  * Determine whether Google Drive v3 credentials or mock endpoint are configured
  */
 export function isGDriveConfigured(env) {
-  const e = env || process.env || {};
+  const e = env || (typeof process !== 'undefined' && process.env ? process.env : {});
   return Boolean(
     e.GDRIVE_ACCESS_TOKEN ||
     e.GDRIVE_API_BASE ||
@@ -50,7 +50,7 @@ export function isGDriveConfigured(env) {
  * Resolve Google Drive API base URL (supports MockGoogleDriveService override in tests)
  */
 export function getGDriveApiBase(env) {
-  const e = env || process.env || {};
+  const e = env || (typeof process !== 'undefined' && process.env ? process.env : {});
   return (e.GDRIVE_API_BASE || 'https://www.googleapis.com').replace(/\/+$/, '');
 }
 
@@ -58,7 +58,7 @@ export function getGDriveApiBase(env) {
  * Obtain a valid Google OAuth2 access token, caching in memory until 60s before expiry
  */
 export async function getGDriveAccessToken(env) {
-  const e = env || process.env || {};
+  const e = env || (typeof process !== 'undefined' && process.env ? process.env : {});
   if (e.GDRIVE_ACCESS_TOKEN) {
     return e.GDRIVE_ACCESS_TOKEN;
   }
@@ -103,7 +103,7 @@ export async function getGDriveAccessToken(env) {
 export async function initGDriveResumableSession(env, { fileName, mimeType, fileSize, origin, appProperties }) {
   const token = await getGDriveAccessToken(env);
   const apiBase = getGDriveApiBase(env);
-  const e = env || process.env || {};
+  const e = env || (typeof process !== 'undefined' && process.env ? process.env : {});
 
   const metadata = {
     name: fileName,
@@ -162,15 +162,17 @@ export async function initGDriveResumableSession(env, { fileName, mimeType, file
  * @param {string} file.fileName
  * @param {string} [file.mimeType='application/octet-stream']
  * @param {Uint8Array|ArrayBuffer} file.bytes
+ * @param {Record<string, string>} [file.appProperties]
  * @returns {Promise<string|null>} Drive file ID or null when unconfigured.
  */
-export async function uploadGDriveBytes(env, { fileName, mimeType = 'application/octet-stream', bytes }) {
+export async function uploadGDriveBytes(env, { fileName, mimeType = 'application/octet-stream', bytes, appProperties }) {
   if (!isGDriveConfigured(env)) return null;
   const payload = bytes instanceof Uint8Array ? bytes : new Uint8Array(bytes || new ArrayBuffer(0));
   const session = await initGDriveResumableSession(env, {
     fileName,
     mimeType,
-    fileSize: payload.byteLength
+    fileSize: payload.byteLength,
+    appProperties
   });
   if (!session || !session.sessionUri) return session ? session.driveFileId : null;
 
@@ -389,6 +391,12 @@ export async function streamGDriveFile(env, driveFileId, rangeHeader, fallbackMi
     'video/webm',
     'video/quicktime',
     'audio/mpeg',
+    'audio/mp3',
+    'audio/mp4',
+    'audio/x-m4a',
+    'audio/aac',
+    'audio/wav',
+    'audio/x-wav',
     'audio/webm',
     'audio/ogg',
     'application/pdf',

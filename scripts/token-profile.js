@@ -51,14 +51,11 @@ const WRITE_TOOLS = new Set([
   'multi_replace_file_content',
   'write_to_file'
 ]);
-const CREATE_FILE_TOOLS = new Set(['write_file', 'write_to_file']);
-
 const QUIET_VERIFY_RE = /(?:^|\s)(?:--quiet|--failures-only|--test-reporter=dot)\b|\b(?:check:quiet|test:quiet|test:workerd:quiet|test:browser:quiet|security:scan:quiet)\b/i;
 const VERBOSE_VERIFY_RE = /\bnpm\s+(?:run\s+(?:check|security:scan|test:browser|test:workerd)(?!:quiet)\b|test\b)|scripts\/(?:verify-all|security-scan|browser-smoke)\.js/i;
 const MAP_CMD_RE = /\bmap:(?:gen|check)\b|scripts\/gen-agent-map\.js/i;
 const MAP_DRIFT_OUT_RE = /AGENT_MAP\.md is stale|out of date/i;
 const I18N_SYNC_CMD_RE = /\bi18n:sync\b|scripts\/i18n-sync\.js/i;
-const REGISTER_ASSET_CMD_RE = /\basset:register\b|scripts\/register-asset\.js/i;
 const TEST_IMPACT_CMD_RE = /\btest:impact\b|scripts\/test-impact\.js/i;
 const VERIFY_SUITES_CMD_RE = /\bVERIFY_SUITES=|(?:^|\s)--suite(?:s)?(?:=|\s)/i;
 const TOKEN_PROFILE_CMD_RE = /\btokens:(?:profile|scorecard)\b|scripts\/token-profile\.js/i;
@@ -272,9 +269,6 @@ function profileTranscript(filePath, options = {}) {
   let usedI18nSync = 0;
   let manualI18nEdits = 0;
   let wroteI18nJs = false;
-  let usedRegisterAsset = 0;
-  let wroteSwJs = false;
-  let createdPublicAsset = false;
   let usedTestImpact = 0;
   let usedVerifySuites = 0;
   let codeEditOpportunity = false;
@@ -342,16 +336,24 @@ function profileTranscript(filePath, options = {}) {
   }
 
   function classifyToolCall(rawCall, stepIndex) {
-    const toolName = String(
+    let toolName = String(
       rawCall?.name
       || rawCall?.function?.name
       || rawCall?.tool_name
       || 'unknown'
     );
-    const args = normalizeArgsObject(rawCall?.args ?? rawCall?.function?.arguments ?? rawCall?.input);
+    const rawArgs = normalizeArgsObject(rawCall?.args ?? rawCall?.function?.arguments ?? rawCall?.input);
+    let args = rawArgs;
+    if (toolName === 'call_mcp_tool') {
+      const mcpTool = String(rawArgs.ToolName || rawArgs.tool_name || '');
+      if (mcpTool === 'bash') {
+        toolName = 'bash';
+        args = normalizeArgsObject(rawArgs.Arguments ?? rawArgs.arguments);
+      }
+    }
     const targetPath = extractTargetPath(args);
     const cmdText = extractCommandText(args);
-    const argsTokens = estimateTokens(args);
+    const argsTokens = estimateTokens(rawArgs);
     toolCallCount += 1;
 
     if (targetPath) {
@@ -397,9 +399,6 @@ function profileTranscript(filePath, options = {}) {
       if (I18N_SYNC_CMD_RE.test(cmdNorm)) {
         usedI18nSync += 1;
       }
-      if (REGISTER_ASSET_CMD_RE.test(cmdNorm)) {
-        usedRegisterAsset += 1;
-      }
       if (TEST_IMPACT_CMD_RE.test(cmdNorm)) {
         usedTestImpact += 1;
       }
@@ -420,12 +419,6 @@ function profileTranscript(filePath, options = {}) {
         }
         if (/(?:^|\/)public\/js\/api\/i18n\.js$/i.test(targetPath)) {
           wroteI18nJs = true;
-        }
-        if (/(?:^|\/)public\/sw\.js$/i.test(targetPath)) {
-          wroteSwJs = true;
-        }
-        if (CREATE_FILE_TOOLS.has(toolName) && /(?:^|\/)public\/.+\.(?:html|js|css)$/i.test(targetPath)) {
-          createdPublicAsset = true;
         }
         if (/(?:^|\/)(?:src|public|workers|scripts)\//i.test(targetPath)) {
           codeEditOpportunity = true;
@@ -683,9 +676,7 @@ function profileTranscript(filePath, options = {}) {
       codemods: {
         usedI18nSync,
         i18nOpportunity: manualI18nEdits > 0 || usedI18nSync > 0 || wroteI18nJs,
-        manualI18nEdits,
-        usedRegisterAsset,
-        assetOpportunity: usedRegisterAsset > 0 || wroteSwJs || createdPublicAsset
+        manualI18nEdits
       },
       testImpact: {
         usedTestImpact,
@@ -818,14 +809,6 @@ function buildCohortScorecard(sessions) {
     ? 'insufficient-data'
     : (w3a.used === 0 ? 'prune-candidate' : (w3a.adoptionRate >= 0.5 ? 'keep' : 'review'));
 
-  const w3b = countOppUsed(
-    (s) => s.tooling.codemods.assetOpportunity,
-    (s) => s.tooling.codemods.usedRegisterAsset > 0
-  );
-  const w3bVerdict = w3b.opportunities < 2
-    ? 'insufficient-data'
-    : (w3b.used === 0 ? 'prune-candidate' : (w3b.adoptionRate >= 0.5 ? 'keep' : 'review'));
-
   const w4 = countOppUsed(
     (s) => s.tooling.testImpact.codeEditOpportunity || s.tooling.testImpact.usedTestImpact > 0 || s.tooling.testImpact.usedVerifySuites > 0,
     (s) => s.tooling.testImpact.usedTestImpact > 0 || s.tooling.testImpact.usedVerifySuites > 0
@@ -866,14 +849,6 @@ function buildCohortScorecard(sessions) {
       adoptionRate: w3a.adoptionRate,
       verdict: w3aVerdict,
       notes: 'i18n edits via sync script vs manual JSON edits'
-    },
-    {
-      wave: 'Wave 3b: scripts/register-asset.js',
-      opportunities: w3b.opportunities,
-      used: w3b.used,
-      adoptionRate: w3b.adoptionRate,
-      verdict: w3bVerdict,
-      notes: 'new public assets or sw.js updates'
     },
     {
       wave: 'Wave 4: test-impact / VERIFY_SUITES',

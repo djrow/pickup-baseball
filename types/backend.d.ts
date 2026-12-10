@@ -70,6 +70,7 @@ interface ResolvedBootConfig {
   FROM_EMAIL: string;
   REPLY_TO_EMAIL: string;
   HANDBOOK_URL: string;
+  MAILING_LIST_SHEET_ID: string;
   MAIL_PROVIDER: 'resend' | 'brevo' | 'mock';
   STORAGE_PROVIDER: 'r2' | 'gdrive' | 'local';
   TURN_ICE_SERVERS: Array<{ urls: string | string[]; username?: string; credential?: string }>;

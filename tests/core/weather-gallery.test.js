@@ -960,8 +960,11 @@ module.exports = async function registerWeatherGalleryTests(ctx, t9) {
     assert.ok(!afterDelData.media.some(m => m.id === copyData.item.id), 'Deleted photo must no longer be present in gallery carousels');
 
     // 12. Uploader Takedown Workflow:
-    // Verify zero-login submission returns delete_token
+    // Verify zero-login submission returns delete_token and stores it sha256:-hashed in DB
     assert.ok(ytData.delete_token, 'Zero-login submission must return delete_token');
+    const ytDbRow = db.prepare('SELECT delete_token FROM media_items WHERE id = ?').get(ytData.item.id);
+    assert.ok(ytDbRow && String(ytDbRow.delete_token).startsWith('sha256:'), 'delete_token must be stored sha256:-hashed in DB');
+    assert.notEqual(ytDbRow.delete_token, ytData.delete_token, 'Raw delete_token must not be stored in plaintext');
 
     // Unauthenticated attempt to delete without token -> 403
     const unauthDelRes = await fetch(`${baseUrl}/api/media/${ytData.item.id}`, { method: 'DELETE' });
@@ -973,6 +976,16 @@ module.exports = async function registerWeatherGalleryTests(ctx, t9) {
       headers: { 'X-Delete-Token': ytData.delete_token }
     });
     assert.equal(tokenDelRes.status, 200, 'Uploader must be able to take down submission using delete_token');
+
+    // Verify legacy plaintext delete_token rows still work via constant-time fallback
+    const legacyIns = db.prepare(
+      "INSERT INTO media_items (title, media_type, file_url, date_taken, is_approved, delete_token, storage_provider) VALUES ('Legacy Token Item', 'youtube', 'https://youtu.be/dQw4w9WgXcQ', '2026-01-01', 1, 'legacy-plain-token-1234', 'local')"
+    ).run();
+    const legacyDelRes = await fetch(`${baseUrl}/api/media/${legacyIns.lastInsertRowid}`, {
+      method: 'DELETE',
+      headers: { 'X-Delete-Token': 'legacy-plain-token-1234' }
+    });
+    assert.equal(legacyDelRes.status, 200, 'Legacy plaintext delete_token must still be accepted');
 
     // Authenticated non-admin player submits photo and takes it down via session ownership
     const playerUploadRes = await fetch(`${baseUrl}/api/media`, {

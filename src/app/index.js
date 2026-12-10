@@ -231,7 +231,6 @@ app.get('/config/public', (c) => {
   return c.json(getPublicConfig(c.env));
 });
 
-const DEFAULT_MAILING_LIST_SHEET_ID = '1luZsEVs65bOjMt9RbUWnKHGsNAIbFzAXjVyG04oRZd4';
 const MAILING_LIST_CACHE_TTL_MS = 15 * 60 * 1000;
 
 app.get('/mailing-list/count', async (c) => {
@@ -254,8 +253,8 @@ app.get('/mailing-list/count', async (c) => {
   if (cachedCount !== null && (Date.now() - cachedAt) < MAILING_LIST_CACHE_TTL_MS) {
     return c.json({ count: cachedCount });
   }
-  const sheetId = (c.env && c.env.MAILING_LIST_SHEET_ID) || DEFAULT_MAILING_LIST_SHEET_ID;
-  if (isGDriveConfigured(c.env)) {
+  const sheetId = resolveConfig(c.env).MAILING_LIST_SHEET_ID;
+  if (sheetId && isGDriveConfigured(c.env)) {
     try {
       const csv = await exportGDriveSheetCsv(c.env, sheetId, 'Sheet1');
       if (csv !== null) {

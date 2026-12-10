@@ -210,8 +210,10 @@ module.exports = function registerGalleryDirectUploadTests(ctx) {
       const mockDrive = await createMockGDriveServer();
       const prevApiBase = process.env.GDRIVE_API_BASE;
       const prevAccessToken = process.env.GDRIVE_ACCESS_TOKEN;
+      const prevProvider = process.env.STORAGE_PROVIDER;
       process.env.GDRIVE_API_BASE = mockDrive.baseUrl;
       process.env.GDRIVE_ACCESS_TOKEN = 'mock_gdrive_access_token';
+      process.env.STORAGE_PROVIDER = 'gdrive';
 
       try {
         const gdriveInit = await apiReq('POST', '/api/media/init', null, {
@@ -219,8 +221,7 @@ module.exports = function registerGalleryDirectUploadTests(ctx) {
           mime_type: 'video/mp4',
           file_size: 15 * 1024 * 1024, // 15 MB
           title: 'Full Game Video',
-          date_taken: '2026-11-16',
-          storage_provider: 'gdrive'
+          date_taken: '2026-11-16'
         });
 
         if (gdriveInit.status !== 200) {
@@ -241,8 +242,23 @@ module.exports = function registerGalleryDirectUploadTests(ctx) {
           id: driveFileId,
           name: 'championship-recap.mp4',
           mimeType: 'video/mp4',
-          size: 15 * 1024 * 1024
+          size: 15 * 1024 * 1024,
+          appProperties: { mediaId: String(mediaId) }
         });
+
+        // Foreign Drive file ID (wrong/missing appProperties) must be rejected with 400
+        mockDrive.service.files.set('foreign_drive_file_1234', {
+          id: 'foreign_drive_file_1234',
+          name: 'waiver.pdf',
+          mimeType: 'application/pdf',
+          size: 1024,
+          appProperties: { kind: 'waiver' }
+        });
+        const badComp = await apiReq('POST', `/api/media/${mediaId}/complete`, null, {
+          upload_token: uploadToken,
+          drive_file_id: 'foreign_drive_file_1234'
+        });
+        assert.equal(badComp.status, 400);
 
         // Complete gdrive upload
         const gdriveComp = await apiReq('POST', `/api/media/${mediaId}/complete`, null, {
@@ -252,6 +268,8 @@ module.exports = function registerGalleryDirectUploadTests(ctx) {
 
         assert.equal(gdriveComp.status, 200);
         assert.equal(gdriveComp.data.status, 'ready');
+        assert.equal(gdriveComp.data.item.upload_token_hash, undefined);
+        assert.equal(gdriveComp.data.item.delete_token, undefined);
 
         const row = db.prepare('SELECT * FROM media_items WHERE id = ?').get(mediaId);
         assert.equal(row.upload_status, 'ready');
@@ -262,41 +280,50 @@ module.exports = function registerGalleryDirectUploadTests(ctx) {
         else delete process.env.GDRIVE_API_BASE;
         if (prevAccessToken !== undefined) process.env.GDRIVE_ACCESS_TOKEN = prevAccessToken;
         else delete process.env.GDRIVE_ACCESS_TOKEN;
+        if (prevProvider !== undefined) process.env.STORAGE_PROVIDER = prevProvider;
+        else delete process.env.STORAGE_PROVIDER;
         await mockDrive.close();
       }
     });
 
-    await t.test('7. R2 presigned PUT direct upload init & complete verification', async () => {
-      const r2Init = await apiReq('POST', '/api/media/init', null, {
-        file_name: 'team-photo-4k.png',
-        mime_type: 'image/png',
-        file_size: 4 * 1024 * 1024, // 4 MB
-        title: 'Team Photo High Res',
-        date_taken: '2026-11-16',
-        storage_provider: 'r2'
-      });
+    await t.test('7. R2 presigned PUT direct upload init & complete verification (ignores client storage_provider)', async () => {
+      const prevProvider = process.env.STORAGE_PROVIDER;
+      process.env.STORAGE_PROVIDER = 'r2';
+      try {
+        const r2Init = await apiReq('POST', '/api/media/init', null, {
+          file_name: 'team-photo-4k.png',
+          mime_type: 'image/png',
+          file_size: 4 * 1024 * 1024, // 4 MB
+          title: 'Team Photo High Res',
+          date_taken: '2026-11-16',
+          storage_provider: 'local'
+        });
 
-      assert.equal(r2Init.status, 200);
-      assert.equal(r2Init.data.storageProvider, 'r2');
-      assert.equal(r2Init.data.uploadMode, 'r2_presigned_put');
-      assert.ok(r2Init.data.uploadUrl.includes('X-Amz-Expires=900'));
-      assert.ok(r2Init.data.objectKey.startsWith('media/'));
+        assert.equal(r2Init.status, 200);
+        assert.equal(r2Init.data.storageProvider, 'r2');
+        assert.equal(r2Init.data.uploadMode, 'r2_presigned_put');
+        assert.ok(r2Init.data.uploadUrl.includes('X-Amz-Expires=900'));
+        assert.ok(r2Init.data.objectKey.startsWith('media/'));
 
-      const mediaId = r2Init.data.mediaId;
-      const uploadToken = r2Init.data.uploadToken;
+        const mediaId = r2Init.data.mediaId;
+        const uploadToken = r2Init.data.uploadToken;
 
-      // Complete R2 upload
-      const r2Comp = await apiReq('POST', `/api/media/${mediaId}/complete`, null, {
-        upload_token: uploadToken
-      });
+        // Complete R2 upload
+        const r2Comp = await apiReq('POST', `/api/media/${mediaId}/complete`, null, {
+          upload_token: uploadToken
+        });
 
-      assert.equal(r2Comp.status, 200);
-      assert.equal(r2Comp.data.status, 'ready');
+        assert.equal(r2Comp.status, 200);
+        assert.equal(r2Comp.data.status, 'ready');
 
-      const r2Row = db.prepare('SELECT * FROM media_items WHERE id = ?').get(mediaId);
-      assert.equal(r2Row.upload_status, 'ready');
-      assert.equal(r2Row.storage_provider, 'r2');
-      assert.ok(r2Row.r2_key.startsWith('media/'));
+        const r2Row = db.prepare('SELECT * FROM media_items WHERE id = ?').get(mediaId);
+        assert.equal(r2Row.upload_status, 'ready');
+        assert.equal(r2Row.storage_provider, 'r2');
+        assert.ok(r2Row.r2_key.startsWith('media/'));
+      } finally {
+        if (prevProvider !== undefined) process.env.STORAGE_PROVIDER = prevProvider;
+        else delete process.env.STORAGE_PROVIDER;
+      }
     });
   });
 };

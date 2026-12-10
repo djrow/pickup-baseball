@@ -28,16 +28,67 @@ import { getCookie } from 'hono/cookie';
 /** @type {Map<string, { status: number, headers: [string, string][], body: string, expiresAt: number }>} */
 const publicEdgeMemoryCache = new Map();
 const EDGE_CACHE_TTL_MS = 60000; // 60s
+const MAX_EDGE_CACHE_ENTRIES = 200;
+
+const ALLOWED_EVENTS_FILTER = new Set(['past', 'all']);
+const ALLOWED_MEDIA_TYPE = new Set(['photo', 'video', 'youtube', 'all']);
+const ALLOWED_MEDIA_ORDER = new Set(['asc', 'desc']);
+const ALLOWED_MEDIA_STATUS = new Set(['approved']);
 
 function isUnauthenticatedPublicGet(c) {
   const method = c.req.method.toUpperCase();
-  if (method !== 'GET' && method !== 'HEAD') return false;
+  if (method !== 'GET') return false;
   if (getCookie(c, SESSION_COOKIE_NAME)) return false;
   if (c.req.header('Authorization')) return false;
   if (c.req.query('token')) return false; // RSVP management token bypass
   if (c.req.query('invite')) return false; // Rotatable invite token bypass
-  if (c.env && (c.env.TURN_ICE_SERVERS_JSON || c.env.TURN_ICE_SERVERS)) return false;
   return true;
+}
+
+/**
+ * Builds a canonical cache key URL with route-specific query parameter allowlists.
+ * @param {string} rawUrl
+ * @param {string} pathname
+ * @returns {string}
+ */
+function buildCanonicalCacheKey(rawUrl, pathname) {
+  const u = new URL(rawUrl);
+  const canonical = new URL(`${u.origin}${pathname}`);
+
+  if (pathname === '/api/events') {
+    const filter = u.searchParams.get('filter');
+    if (filter && ALLOWED_EVENTS_FILTER.has(filter)) {
+      canonical.searchParams.set('filter', filter);
+    }
+  } else if (pathname === '/api/media') {
+    const album = u.searchParams.get('album');
+    const order = u.searchParams.get('order');
+    const status = u.searchParams.get('status');
+    const type = u.searchParams.get('type');
+    if (album) canonical.searchParams.set('album', album);
+    if (order && ALLOWED_MEDIA_ORDER.has(order)) canonical.searchParams.set('order', order);
+    if (status && ALLOWED_MEDIA_STATUS.has(status)) canonical.searchParams.set('status', status);
+    if (type && ALLOWED_MEDIA_TYPE.has(type)) canonical.searchParams.set('type', type);
+    canonical.searchParams.sort();
+  }
+  // /api/events/:id, /api/config/public, /feed.xml, /api/feed.xml: strip all query params
+
+  return canonical.toString();
+}
+
+function setPublicEdgeMemoryCacheEntry(key, entry, now) {
+  for (const [k, v] of publicEdgeMemoryCache.entries()) {
+    if (now >= v.expiresAt) {
+      publicEdgeMemoryCache.delete(k);
+    }
+  }
+  if (publicEdgeMemoryCache.size >= MAX_EDGE_CACHE_ENTRIES && !publicEdgeMemoryCache.has(key)) {
+    const oldestKey = publicEdgeMemoryCache.keys().next().value;
+    if (oldestKey !== undefined) {
+      publicEdgeMemoryCache.delete(oldestKey);
+    }
+  }
+  publicEdgeMemoryCache.set(key, entry);
 }
 
 function matchesPublicEdgeRoute(pathname) {
@@ -61,7 +112,7 @@ export async function publicEdgeCacheMiddleware(c, next) {
     return next();
   }
 
-  const cacheKeyUrl = c.req.url;
+  const cacheKeyUrl = buildCanonicalCacheKey(c.req.url, pathname);
   const now = Date.now();
 
   // 1. Check isolate memory cache
@@ -81,12 +132,12 @@ export async function publicEdgeCacheMiddleware(c, next) {
         const body = await match.text();
         const headers = new Headers(match.headers);
         headers.set('X-Edge-Cache', 'HIT');
-        publicEdgeMemoryCache.set(cacheKeyUrl, {
+        setPublicEdgeMemoryCacheEntry(cacheKeyUrl, {
           status: match.status,
           headers: Array.from(headers.entries()),
           body,
           expiresAt: now + EDGE_CACHE_TTL_MS
-        });
+        }, now);
         return new Response(body, { status: match.status, headers });
       }
     } catch (e) {
@@ -100,6 +151,9 @@ export async function publicEdgeCacheMiddleware(c, next) {
   if (c.res && c.res.status === 200) {
     try {
       const existingCc = c.res.headers.get('Cache-Control') || '';
+      if (/\b(?:private|no-store)\b/i.test(existingCc)) {
+        return;
+      }
       if (!existingCc.includes('s-maxage=')) {
         if (existingCc) {
           c.res.headers.set('Cache-Control', `${existingCc}, s-maxage=60`);
@@ -113,12 +167,12 @@ export async function publicEdgeCacheMiddleware(c, next) {
       const body = await cloned.text();
       const headersArr = Array.from(c.res.headers.entries());
 
-      publicEdgeMemoryCache.set(cacheKeyUrl, {
+      setPublicEdgeMemoryCacheEntry(cacheKeyUrl, {
         status: 200,
         headers: headersArr,
         body,
         expiresAt: now + EDGE_CACHE_TTL_MS
-      });
+      }, now);
 
       if (edgeCache) {
         const cacheRes = new Response(body, {
@@ -174,11 +228,14 @@ export async function purgePublicEdgeCache(originOrReq, options = {}) {
     pathsToPurge.add('/api/events');
   }
 
-  // Purge memory cache
+  // Purge memory cache (including query-parameterized variants of /api/events and /api/media)
   for (const key of publicEdgeMemoryCache.keys()) {
     try {
       const u = new URL(key);
-      if (pathsToPurge.has(u.pathname) || (options.eventId && u.pathname === `/api/events/${options.eventId}`)) {
+      const matchesPrefix =
+        ((options.events || options.all) && (u.pathname === '/api/events' || u.pathname.startsWith('/api/events/'))) ||
+        ((options.media || options.all) && (u.pathname === '/api/media' || u.pathname.startsWith('/api/media/')));
+      if (pathsToPurge.has(u.pathname) || matchesPrefix || (options.eventId && u.pathname === `/api/events/${options.eventId}`)) {
         publicEdgeMemoryCache.delete(key);
       }
     } catch (e) {

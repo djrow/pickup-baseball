@@ -34,6 +34,7 @@ const Database = require('better-sqlite3');
 const { createD1Adapter } = require('../../src/d1-sqlite');
 const { app: honoApp } = require('../../src/app/index.js');
 const { resolveConfig, getPublicConfig } = require('../../src/app/config.js');
+const { clearPublicEdgeMemoryCache } = require('../../src/app/edge-cache.js');
 
 const ROOT_DIR = path.join(__dirname, '..', '..');
 
@@ -152,6 +153,7 @@ function registerTurnRelayTests() {
         }
       ]);
 
+      clearPublicEdgeMemoryCache();
       const pubRes = await honoApp.fetch(new Request('https://community.example.org/api/config/public'), {
         COMMUNITY_PRESET: 'pickup-baseball',
         TURN_ICE_SERVERS_JSON: turnJson

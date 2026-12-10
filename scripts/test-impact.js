@@ -243,7 +243,7 @@ const DOMAIN_RULES = [
   },
   {
     label: 'token tooling & codemods',
-    match: (rel) => rel === 'scripts/i18n-sync.js' || rel === 'scripts/register-asset.js' || rel === 'scripts/token-profile.js',
+    match: (rel) => rel === 'scripts/i18n-sync.js' || rel === 'scripts/token-profile.js',
     verifySuites: ['token-tooling']
   },
   {

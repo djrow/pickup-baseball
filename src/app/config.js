@@ -29,6 +29,7 @@ const PRESET_DEFAULTS = {
   [PRESET_GENERIC_COMMUNITY]: {
     COMMUNITY_NAME: 'Community Hub',
     HANDBOOK_URL: '',
+    MAILING_LIST_SHEET_ID: '',
     FEATURE_BATTING_PRACTICE: false,
     FEATURE_CERTIFIED_SHIFTS: false,
     FEATURE_SUNDAY_PRIORITY: false
@@ -36,6 +37,7 @@ const PRESET_DEFAULTS = {
   [PRESET_PICKUP_BASEBALL]: {
     COMMUNITY_NAME: 'Sunday Pickup Baseball',
     HANDBOOK_URL: 'https://github.com/djrow/pickup-baseball/blob/trunk/HANDBOOK.md',
+    MAILING_LIST_SHEET_ID: '1luZsEVs65bOjMt9RbUWnKHGsNAIbFzAXjVyG04oRZd4',
     FEATURE_BATTING_PRACTICE: true,
     FEATURE_CERTIFIED_SHIFTS: true,
     FEATURE_SUNDAY_PRIORITY: true
@@ -271,6 +273,7 @@ export function resolveConfig(env) {
     FROM_EMAIL: cleanString(source.FROM_EMAIL),
     REPLY_TO_EMAIL: cleanString(source.REPLY_TO_EMAIL),
     HANDBOOK_URL: sanitizeHandbookUrl(source.HANDBOOK_URL, defaults.HANDBOOK_URL),
+    MAILING_LIST_SHEET_ID: cleanString(source.MAILING_LIST_SHEET_ID) || defaults.MAILING_LIST_SHEET_ID,
     MAIL_PROVIDER: resolveMailProvider(source),
     STORAGE_PROVIDER: resolveStorageProvider(source),
     TURN_ICE_SERVERS,
