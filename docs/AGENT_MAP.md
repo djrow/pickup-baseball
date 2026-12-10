@@ -347,48 +347,67 @@ Summary: 173 mounted routes | 36 DB tables | 69 exported modules | 13 HTML pages
 ## 4. Frontend Pages & Client Scripts (`public/`)
 
 ### HTML Pages
-- `404.html`: css=[style,dialog,themes] js=[api/i18n,api/ui,api/endpoints,api,dialog,nav-init]
-- `about.html`: css=[style,dialog,themes] js=[api/i18n,api/ui,api/endpoints,api,dialog,nav-init]
-- `admin.html`: css=[style,dialog,weather,event,themes] js=[api/i18n,api/ui,api/endpoints,api,dialog,weather,admin/backup,admin/events-tasks,admin/users-moderation,admin/content-media,admin]
-- `archive.html`: css=[style,dialog,themes] js=[api/i18n,api/ui,api/endpoints,api,dialog,archive]
-- `art.html`: css=[style,dialog,art,themes] js=[api/i18n,api/ui,api/endpoints,api,dialog,art]
-- `clubhouse.html`: css=[clubhouse,dialog,themes] js=[api/i18n,api/ui,api/endpoints,api,dialog,crypto,store,store/idb,store/e2ee,store/sync,store/actions,rtc,clubhouse/layout,clubhouse/messages,clubhouse/e2ee-ui,clubhouse/panels,clubhouse]
-- `donate.html`: css=[style,dialog,themes] js=[api/i18n,api/ui,api/endpoints,api,dialog,nav-init]
-- `event.html`: css=[style,dialog,weather,event,themes] js=[api/i18n,api/ui,api/endpoints,api,dialog,weather,event/rsvp,event/organizer,event/bp,event]
-- `gallery.html`: css=[style,dialog,gallery,themes] js=[api/i18n,api/ui,api/endpoints,api,dialog,gallery]
-- `index.html`: css=[style,dialog,weather,themes] js=[api/i18n,api/ui,api/endpoints,api,dialog,weather,app]
-- `login.html`: css=[style,dialog,themes] js=[api/i18n,api/ui,api/endpoints,api,dialog,login]
-- `profile.html`: css=[style,dialog,themes] js=[api/i18n,api/ui,api/endpoints,api,dialog,crypto,profile]
-- `waiver.html`: css=[style,dialog,themes] js=[api/i18n,api/ui,api/endpoints,api,dialog,waiver]
+- `404.html`: css=[style,style/components,style/theme-calendar,style/rsvp-layout,dialog,themes] js=[api/i18n,api/theme-banner,api/ui,api/endpoints,api/media-calendar,api,dialog,nav-init]
+- `about.html`: css=[style,style/components,style/theme-calendar,style/rsvp-layout,dialog,themes] js=[api/i18n,api/theme-banner,api/ui,api/endpoints,api/media-calendar,api,dialog,nav-init]
+- `admin.html`: css=[style,style/components,style/theme-calendar,style/rsvp-layout,dialog,weather,event,themes] js=[api/i18n,api/theme-banner,api/ui,api/endpoints,api/media-calendar,api,dialog,weather/drainage,weather/render,weather,admin/backup,admin/events-create,admin/events-tasks,admin/users-moderation,admin/content-media,admin]
+- `archive.html`: css=[style,style/components,style/theme-calendar,style/rsvp-layout,dialog,themes] js=[api/i18n,api/theme-banner,api/ui,api/endpoints,api/media-calendar,api,dialog,archive]
+- `art.html`: css=[style,style/components,style/theme-calendar,style/rsvp-layout,dialog,art,themes] js=[api/i18n,api/theme-banner,api/ui,api/endpoints,api/media-calendar,api,dialog,art]
+- `clubhouse.html`: css=[clubhouse,clubhouse/composer-context,clubhouse/modals-themes,dialog,themes] js=[api/i18n,api/theme-banner,api/ui,api/endpoints,api/media-calendar,api,dialog,crypto/storage,crypto,store,store/idb,store/e2ee,store/sync,store/actions,rtc,clubhouse/layout,clubhouse/shell-controls,clubhouse/reactions,clubhouse/messages,clubhouse/composer,clubhouse/e2ee-ui,clubhouse/bp-dj,clubhouse/directory-mod,clubhouse/panels,clubhouse]
+- `donate.html`: css=[style,style/components,style/theme-calendar,style/rsvp-layout,dialog,themes] js=[api/i18n,api/theme-banner,api/ui,api/endpoints,api/media-calendar,api,dialog,nav-init]
+- `event.html`: css=[style,style/components,style/theme-calendar,style/rsvp-layout,dialog,weather,event,themes] js=[api/i18n,api/theme-banner,api/ui,api/endpoints,api/media-calendar,api,dialog,weather/drainage,weather/render,weather,event/roster,event/rsvp,event/organizer,event/bp,event]
+- `gallery.html`: css=[style,style/components,style/theme-calendar,style/rsvp-layout,dialog,gallery,themes] js=[api/i18n,api/theme-banner,api/ui,api/endpoints,api/media-calendar,api,dialog,gallery/render,gallery/upload,gallery]
+- `index.html`: css=[style,style/components,style/theme-calendar,style/rsvp-layout,dialog,weather,themes] js=[api/i18n,api/theme-banner,api/ui,api/endpoints,api/media-calendar,api,dialog,weather/drainage,weather/render,weather,app/calendar,app]
+- `login.html`: css=[style,style/components,style/theme-calendar,style/rsvp-layout,dialog,themes] js=[api/i18n,api/theme-banner,api/ui,api/endpoints,api/media-calendar,api,dialog,login]
+- `profile.html`: css=[style,style/components,style/theme-calendar,style/rsvp-layout,dialog,themes] js=[api/i18n,api/theme-banner,api/ui,api/endpoints,api/media-calendar,api,dialog,crypto/storage,crypto,profile/walkup-player,profile/walkup-picker,profile]
+- `waiver.html`: css=[style,style/components,style/theme-calendar,style/rsvp-layout,dialog,themes] js=[api/i18n,api/theme-banner,api/ui,api/endpoints,api/media-calendar,api,dialog,waiver]
 
 ### Client Globals & Namespace Exports
 - `public/js/admin.js`: API._adminUi, API.activeSurfaces, root.API
 - `public/js/admin/backup.js`: API._adminUi, root.API
 - `public/js/admin/content-media.js`: API._adminUi, root.API
+- `public/js/admin/events-create.js`: API._adminUi, root.API
 - `public/js/admin/events-tasks.js`: API._adminUi, root.API
 - `public/js/admin/users-moderation.js`: API._adminUi, root.API
 - `public/js/api.js`: API.CLIENT_VERSION, API.DIAGNOSTIC_STORAGE_KEY, API.MAX_DIAGNOSTIC_ENTRIES, API._diagnosticBuffer, API._loadDiagnosticBuffer, API._persistDiagnosticBuffer, API._publicConfigPromise, API._sanitizeDiagnosticEntry, API._sanitizeDiagnosticRoute, API._statusToErrorCode, API.checkForUpdates, API.checkResponseVersion, API.clearClubhouseIndexedDb, API.clearDataCaches, API.clearDiagnostics, API.currentUser, API.formatDiagnosticsText, API.getCachedUser, API.getDiagnostics, API.getMe, API.getPublicConfig, API.initAppUpdater, API.isFeatureEnabled, API.logout, API.publicConfig, API.recordDiagnostic, API.regenerateCalendarToken, API.request, API.setCachedUser, API.setUpdateAvailableUi, API.triggerAppUpdate, root.API, window.API, window.deferredPwaPrompt
-- `public/js/api/endpoints.js`: API.abbreviateDisplayNames, API.addDuty, API.approveMedia, API.banEmail, API.callRainout, API.clearBpOrder, API.clearSuppression, API.confirmVisitorErasure, API.createEvent, API.createPost, API.currentUser, API.deleteAvatar, API.deleteBpSignup, API.deleteComment, API.deleteDuty, API.deleteEvent, API.deleteMedia, API.deleteMyAccount, API.deletePost, API.deleteUser, API.downloadEventsIcs, API.escapeHtml, API.exportMyData, API.formatDate, API.formatDateTime, API.formatDisplayName, API.formatDisplayNameList, API.getActiveSessions, API.getAttendeeCandidates, API.getBannedEmails, API.getBpOrder, API.getConsent, API.getDefaultDuties, API.getEvent, API.getEventInvite, API.getEvents, API.getGoogleCalendarUrl, API.getGoogleDriveEmbedUrl, API.getGoogleDriveId, API.getMedia, API.getNextSundayNoonPacificIso, API.getPosts, API.getQuarantinedWaivers, API.getSettings, API.getSuppressions, API.getUsers, API.getWaiverStatus, API.getYouTubeEmbedUrl, API.getYouTubeId, API.getYouTubeStartSeconds, API.icon, API.isMemberRole, API.isoToPacificLocalInput, API.localToPacificIso, API.logoutOtherDevices, API.mountYouTubeClipPlayer, API.muteUserModeration, API.parseMediaType, API.postBpSignup, API.postComment, API.postRsvp, API.purgeQuarantinedWaivers, API.removeAttendee, API.renderSubscribePanel, API.reopenEvent, API.requestRsvpEditLink, API.requestVisitorErasure, API.rotateEventInvite, API.safeAvatarUrl, API.safeUrl, API.saveDefaultDuties, API.sendLoginCode, API.sendRainoutEmail, API.sendReminders, API.setClubhouseOptIn, API.signWaiver, API.submitMedia, API.testAppscript, API.toggleEventInvite, API.unbanEmail, API.updateAttendeeWaiverStatus, API.updateBpSignup, API.updateConsent, API.updateDuty, API.updateEvent, API.updateMedia, API.updateProfile, API.updateSettings, API.updateUserBadges, API.updateUserModerator, API.updateUserRole, API.updateUserWaiverStatus, API.uploadAvatar, API.verifyLoginCode, root.API
+- `public/js/api/endpoints.js`: API.addDuty, API.approveMedia, API.banEmail, API.callRainout, API.clearBpOrder, API.clearSuppression, API.confirmVisitorErasure, API.createEvent, API.createPost, API.currentUser, API.deleteAvatar, API.deleteBpSignup, API.deleteComment, API.deleteDuty, API.deleteEvent, API.deleteMedia, API.deleteMyAccount, API.deletePost, API.deleteUser, API.exportMyData, API.formatDate, API.formatDateTime, API.getActiveSessions, API.getAttendeeCandidates, API.getBannedEmails, API.getBpOrder, API.getConsent, API.getDefaultDuties, API.getEvent, API.getEventInvite, API.getEvents, API.getMedia, API.getNextSundayNoonPacificIso, API.getPosts, API.getQuarantinedWaivers, API.getSettings, API.getSuppressions, API.getUsers, API.getWaiverStatus, API.isoToPacificLocalInput, API.localToPacificIso, API.logoutOtherDevices, API.muteUserModeration, API.postBpSignup, API.postComment, API.postRsvp, API.purgeQuarantinedWaivers, API.removeAttendee, API.reopenEvent, API.requestRsvpEditLink, API.requestVisitorErasure, API.rotateEventInvite, API.saveDefaultDuties, API.sendLoginCode, API.sendRainoutEmail, API.sendReminders, API.setClubhouseOptIn, API.signWaiver, API.submitMedia, API.testAppscript, API.toggleEventInvite, API.unbanEmail, API.updateAttendeeWaiverStatus, API.updateBpSignup, API.updateConsent, API.updateDuty, API.updateEvent, API.updateMedia, API.updateProfile, API.updateSettings, API.updateUserBadges, API.updateUserModerator, API.updateUserRole, API.updateUserWaiverStatus, API.uploadAvatar, API.verifyLoginCode, root.API
 - `public/js/api/i18n.js`: API.EN_DICT, API.KNOWN_PHRASE_KEYS, API.SUPPORTED_LANGUAGES, API.applyTranslations, API.getInterpolationContext, API.getLang, API.getLangMeta, API.i18nCache, API.initI18n, API.loadLangDict, API.loadSurfaceDict, API.setLang, API.t, API.translateEventTitle, API.translatePhrase, root.API
-- `public/js/api/ui.js`: API.BANNER_SLIDESHOW_KEY, API.COLOR_THEMES, API._dispatchThemeChange, API._isOffline, API.applyColorTheme, API.applyTheme, API.bindEditGameCapToggle, API.getBannerSlideshowEnabled, API.getColorTheme, API.getEffectiveTheme, API.getTheme, API.getThemeMode, API.initFooterThemePicker, API.initHeroBannerSlideshow, API.initNavDropdown, API.initOfflineUx, API.initTheme, API.isOffline, API.populateThemePicker, API.readEditGameFields, API.renderCookieNotice, API.renderEditGameFieldsHtml, API.renderFooter, API.renderNav, API.retryNetwork, API.setBannerSlideshowEnabled, API.setColorTheme, API.setNetworkOffline, API.setNetworkOnline, API.setThemeMode, API.toggleTheme, API.updateFooterThemeUi, API.updateOfflineUi, API.updateThemeColorMeta, API.updateThemePickersUi, root.API
-- `public/js/app.js`: API.currentUser
+- `public/js/api/media-calendar.js`: API.abbreviateDisplayNames, API.downloadEventsIcs, API.escapeHtml, API.formatDisplayName, API.formatDisplayNameList, API.getGoogleCalendarUrl, API.getGoogleDriveEmbedUrl, API.getGoogleDriveId, API.getYouTubeEmbedUrl, API.getYouTubeId, API.getYouTubeStartSeconds, API.icon, API.isMemberRole, API.mountYouTubeClipPlayer, API.parseMediaType, API.renderSubscribePanel, API.safeAvatarUrl, API.safeUrl, root.API
+- `public/js/api/theme-banner.js`: API.BANNER_SLIDESHOW_KEY, API.COLOR_THEMES, API._dispatchThemeChange, API.applyColorTheme, API.applyTheme, API.getBannerSlideshowEnabled, API.getColorTheme, API.getEffectiveTheme, API.getTheme, API.getThemeMode, API.initFooterThemePicker, API.initHeroBannerSlideshow, API.initTheme, API.populateThemePicker, API.renderFooter, API.setBannerSlideshowEnabled, API.setColorTheme, API.setThemeMode, API.toggleTheme, API.updateFooterThemeUi, API.updateThemeColorMeta, API.updateThemePickersUi, root.API
+- `public/js/api/ui.js`: API._isOffline, API.bindEditGameCapToggle, API.initNavDropdown, API.initOfflineUx, API.isOffline, API.readEditGameFields, API.renderCookieNotice, API.renderEditGameFieldsHtml, API.renderNav, API.retryNetwork, API.setNetworkOffline, API.setNetworkOnline, API.updateOfflineUi, root.API
+- `public/js/app.js`: API._appUi, API.currentUser
+- `public/js/app/calendar.js`: API._appUi, root.API
 - `public/js/archive.js`: API.currentUser
 - `public/js/art.js`: window.ArtStudio
 - `public/js/clubhouse.js`: root.ClubhouseStore
+- `public/js/clubhouse/bp-dj.js`: root.ClubhouseStore
+- `public/js/clubhouse/composer.js`: root.ClubhouseStore
+- `public/js/clubhouse/directory-mod.js`: root.ClubhouseStore
 - `public/js/clubhouse/e2ee-ui.js`: root.ClubhouseStore
 - `public/js/clubhouse/layout.js`: root.ClubhouseStore
 - `public/js/clubhouse/messages.js`: root.ClubhouseStore
 - `public/js/clubhouse/panels.js`: root.ClubhouseStore
+- `public/js/clubhouse/reactions.js`: root.ClubhouseStore
+- `public/js/clubhouse/shell-controls.js`: root.ClubhouseStore
 - `public/js/crypto.js`: root.ClubhouseCrypto
+- `public/js/crypto/storage.js`: root._ClubhouseCryptoStorage
 - `public/js/dialog.js`: window.PBFDialog
 - `public/js/event.js`: API._eventUi, API.currentUser, root.API
 - `public/js/event/bp.js`: API._eventUi, root.API
 - `public/js/event/organizer.js`: API._eventUi, root.API
+- `public/js/event/roster.js`: API._eventUi, root.API
 - `public/js/event/rsvp.js`: API._eventUi, root.API
+- `public/js/gallery.js`: API._galleryUi
+- `public/js/gallery/render.js`: API._galleryUi, root.API
+- `public/js/gallery/upload.js`: API._galleryUi, root.API
+- `public/js/profile.js`: API._profileUi
+- `public/js/profile/walkup-picker.js`: API._profileUi, root.API
+- `public/js/profile/walkup-player.js`: API._profileUi, root.API
 - `public/js/rtc.js`: root.ClubhouseRTC
 - `public/js/store.js`: root.ClubhouseStore
 - `public/js/store/actions.js`: ClubhouseStore.blockPeer, ClubhouseStore.bootstrap, ClubhouseStore.createChannel, ClubhouseStore.deleteChannel, ClubhouseStore.deleteMessage, ClubhouseStore.editMessage, ClubhouseStore.extractMentions, ClubhouseStore.fetchBlockedPeers, ClubhouseStore.fetchChannelMessages, ClubhouseStore.fetchModerationReports, ClubhouseStore.fetchModerationUsers, ClubhouseStore.hideDmChannel, ClubhouseStore.hideMessage, ClubhouseStore.isPeerBlockedByMe, ClubhouseStore.isUserMutedByMe, ClubhouseStore.loadPublicGuestChannels, ClubhouseStore.markChannelRead, ClubhouseStore.maybeOptimizeChatImage, ClubhouseStore.muteUserPersonal, ClubhouseStore.resolveReport, ClubhouseStore.sendMessage, ClubhouseStore.setClubhouseOptIn, ClubhouseStore.setUserGlobalMute, ClubhouseStore.setUserModerator, ClubhouseStore.submitReport, ClubhouseStore.toggleReaction, ClubhouseStore.unblockPeer, ClubhouseStore.unhideDmChannel, ClubhouseStore.unhideMessage, ClubhouseStore.unmuteUserPersonal, ClubhouseStore.updateChannel, ClubhouseStore.uploadAttachment, ClubhouseStore.uploadChunksToGDrive
 - `public/js/store/e2ee.js`: ClubhouseStore.clearCachedDmKeys, ClubhouseStore.createE2eeError, ClubhouseStore.decryptAttachmentToBlobUrl, ClubhouseStore.decryptMessageList, ClubhouseStore.ensureChannelE2eeKey, ClubhouseStore.ensureDmChannelKey, ClubhouseStore.evictChannelDmKeyCache, ClubhouseStore.fetchAndUnwrapChannelShare, ClubhouseStore.getActiveChannelEpoch, ClubhouseStore.getChannelParticipantIds, ClubhouseStore.getChannelVerificationInfo, ClubhouseStore.getDmE2eeStatus, ClubhouseStore.invalidateChannelVerifiedEpoch, ClubhouseStore.isDmChannel, ClubhouseStore.isPrivateBoardChannel, ClubhouseStore.isServerSystemNotice, ClubhouseStore.maybeDecryptMessage, ClubhouseStore.memberSetsEqual, ClubhouseStore.parseJwkSafe, ClubhouseStore.publishRotatedChannelKey, ClubhouseStore.redecryptChannelMessages, ClubhouseStore.requiresE2eeChannel, ClubhouseStore.revokeAttachmentBlobUrl, ClubhouseStore.verifyCachedDmPeersTofu, ClubhouseStore.verifyPeerIdentityKey
 - `public/js/store/idb.js`: ClubhouseStore.broadcastClearSignal, ClubhouseStore.clearCryptoIdb, ClubhouseStore.clearLocalSessionData, ClubhouseStore.clearStoreIdb, ClubhouseStore.closeStoreDbHandle, ClubhouseStore.deleteChannelFromIdb, ClubhouseStore.evictErasedUserMessagesFromIdb, ClubhouseStore.getMetaFromIdb, ClubhouseStore.loadCachedChannelsFromIdb, ClubhouseStore.openStoreDb, ClubhouseStore.saveChannelsToIdb, ClubhouseStore.saveMessagesToIdb, ClubhouseStore.setMetaInIdb
 - `public/js/store/sync.js`: ClubhouseStore.applySyncEventToState, ClubhouseStore.evictErasedUserState, ClubhouseStore.getSteppedSyncDelay, ClubhouseStore.isChatRecentlyActive, ClubhouseStore.markChatActivity, ClubhouseStore.onUserActivity, ClubhouseStore.pollDeltaSync, ClubhouseStore.scheduleNextSyncTick, ClubhouseStore.startAdaptiveSyncLoop, ClubhouseStore.stopAdaptiveSyncLoop
-- `public/js/weather.js`: window.WeatherService
+- `public/js/weather.js`: root._WeatherInternal, window.WeatherService
+- `public/js/weather/drainage.js`: root._WeatherInternal
+- `public/js/weather/render.js`: root._WeatherInternal

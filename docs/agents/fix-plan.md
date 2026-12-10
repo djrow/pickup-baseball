@@ -166,5 +166,6 @@
 
 ---
 
-## Wave 4 — Optional Bloat Reduction (Deferred)
-Keep deferred to a separate PR: trimming `public/sw.js` `STATIC_ASSETS` (paired with `checkPwaAssetSync`) and splitting remaining >1,100-line UI/CSS files.
+## Wave 4 — Bloat Reduction (Completed)
+- **Wave 4a:** Trimmed `public/sw.js` `STATIC_ASSETS` to the core home + game-day event shell (`index.html`, `event.html`, `404.html` + their CSS/JS + manifest/icons), deferring other pages, page-only bundles, and GIFs to on-demand caching; upgraded `checkPwaAssetSync` in `scripts/security-scan/static-checks.js` to enforce core-shell precache parity and `?v=` parity across all HTML files.
+- **Wave 4b–4d:** Split all 14 UI/CSS files >1,100 LOC into modular files all <=1,013 LOC (`style/*`, `clubhouse/*`, `api/{theme-banner,media-calendar}`, `crypto/storage`, `weather/{drainage,render}`, `app/calendar`, `event/roster`, `admin/events-create`, `profile/{walkup-player,walkup-picker}`, `gallery/{render,upload}`, `clubhouse/{shell-controls,reactions,composer,bp-dj,directory-mod}`).

@@ -75,7 +75,7 @@ async function withD1QueryCounter(ctx, fn) {
 }
 
 function readClubhouseUiBundle(baseDir) {
-  return ['clubhouse/layout.js', 'clubhouse/messages.js', 'clubhouse/e2ee-ui.js', 'clubhouse/panels.js', 'clubhouse.js']
+  return ['clubhouse/layout.js', 'clubhouse/shell-controls.js', 'clubhouse/reactions.js', 'clubhouse/messages.js', 'clubhouse/composer.js', 'clubhouse/e2ee-ui.js', 'clubhouse/bp-dj.js', 'clubhouse/directory-mod.js', 'clubhouse/panels.js', 'clubhouse.js']
     .map((f) => fs.readFileSync(path.resolve(baseDir, f), 'utf8'))
     .join('\n');
 }

@@ -76,16 +76,15 @@ module.exports = async function registerPwaCalendarTests(ctx, t9) {
   });
 
   await t9.test('T9.6: Compact Sunday-focused game calendar replaces 35-cell month grid', () => {
-    const cssPath = path.join(publicDir, 'css/style.css');
-    const css = fs.readFileSync(cssPath, 'utf8');
+    const css = ['css/style.css', 'css/style/components.css', 'css/style/theme-calendar.css', 'css/style/rsvp-layout.css']
+      .map((f) => fs.readFileSync(path.join(publicDir, f), 'utf8')).join('\n');
     assert.ok(css.includes('.calendar-sunday-track'), 'CSS must define .calendar-sunday-track');
     assert.ok(css.includes('.calendar-sunday-card'), 'CSS must define .calendar-sunday-card');
     assert.ok(css.includes('.calendar-sunday-card.is-prospective'), 'CSS must define .calendar-sunday-card.is-prospective');
     assert.ok(css.includes('.sunday-prospective-pill'), 'CSS must define .sunday-prospective-pill');
     assert.ok(css.includes('.legend-dot.prospective'), 'CSS must define .legend-dot.prospective');
 
-    const appJsPath = path.join(publicDir, 'js/app.js');
-    const appJs = fs.readFileSync(appJsPath, 'utf8');
+    const appJs = ['js/app/calendar.js', 'js/app.js'].map((f) => fs.readFileSync(path.join(publicDir, f), 'utf8')).join('\n');
     assert.ok(appJs.includes('calendar-sunday-track'), 'app.js must render .calendar-sunday-track');
     assert.ok(appJs.includes('calendar-sunday-card'), 'app.js must render .calendar-sunday-card');
     assert.ok(appJs.includes('dateObj.getDay() === 0'), 'app.js must filter for Sunday game days');
@@ -100,8 +99,7 @@ module.exports = async function registerPwaCalendarTests(ctx, t9) {
   });
 
   await t9.test('T9.10: Rolling 5-week schedule view: shows most recent past event alongside upcoming games', () => {
-    const appJsPath = path.join(publicDir, 'js/app.js');
-    const appJs = fs.readFileSync(appJsPath, 'utf8');
+    const appJs = ['js/app/calendar.js', 'js/app.js'].map((f) => fs.readFileSync(path.join(publicDir, f), 'utf8')).join('\n');
     assert.ok(appJs.includes('is-past-card'), 'app.js must classify past event card with is-past-card');
     assert.ok(appJs.includes('sunday-past-pill'), 'app.js must render past game pill');
     assert.ok(appJs.includes('sunday-next-pill'), 'app.js must render next game pill');
@@ -109,8 +107,8 @@ module.exports = async function registerPwaCalendarTests(ctx, t9) {
     assert.ok(appJs.includes('⚾ Next<br>Game'), 'app.js must render two-line next game pill');
     assert.ok(appJs.includes('selectedUpcoming'), 'app.js must compute rolling upcoming schedule stream');
 
-    const cssPath = path.join(publicDir, 'css/style.css');
-    const css = fs.readFileSync(cssPath, 'utf8');
+    const css = ['css/style.css', 'css/style/components.css', 'css/style/theme-calendar.css', 'css/style/rsvp-layout.css']
+      .map((f) => fs.readFileSync(path.join(publicDir, f), 'utf8')).join('\n');
     assert.ok(css.includes('.calendar-sunday-card.is-past-card'), 'style.css must style past event card');
     assert.ok(css.includes('.sunday-past-pill'), 'style.css must style past game pill');
     assert.ok(css.includes('.sunday-next-pill'), 'style.css must style next game pill');
@@ -200,7 +198,7 @@ module.exports = async function registerPwaCalendarTests(ctx, t9) {
   });
 
   await t9.test("T9.13: 'Next Game' badge anchored strictly to actual upcoming game across month pagination", () => {
-    const appJs = fs.readFileSync(path.join(publicDir, 'js/app.js'), 'utf8');
+    const appJs = ['js/app/calendar.js', 'js/app.js'].map((f) => fs.readFileSync(path.join(publicDir, f), 'utf8')).join('\n');
     assert.ok(appJs.includes('trueNextGameKey'), 'app.js must compute trueNextGameKey');
     assert.ok(appJs.includes('dateKey === trueNextGameKey'), 'app.js must anchor sunday-next-pill strictly to trueNextGameKey');
     assert.ok(!appJs.includes('item === selectedUpcoming[0]'), 'app.js must not falsely assign next game to whatever item is at index 0 of selectedUpcoming');
@@ -208,7 +206,7 @@ module.exports = async function registerPwaCalendarTests(ctx, t9) {
   });
 
   await t9.test('T9.14: Calendar loads complete schedule dataset (all events) ensuring past events display authentic record data', () => {
-    const appJs = fs.readFileSync(path.join(publicDir, 'js/app.js'), 'utf8');
+    const appJs = ['js/app/calendar.js', 'js/app.js'].map((f) => fs.readFileSync(path.join(publicDir, f), 'utf8')).join('\n');
     assert.ok(appJs.includes("let currentFilter = 'all';"), 'app.js must initialize currentFilter to all to include past event records in calendar track');
     assert.ok(appJs.includes('renderCalendarDrawer(dateKey, game, dateKey < todayKey);'), 'app.js must evaluate isPast dynamically against todayKey for drawer details');
   });
@@ -223,7 +221,7 @@ module.exports = async function registerPwaCalendarTests(ctx, t9) {
     assert.ok(eventHtml.includes('id="spectators-badge"'), 'event.html must include spectators badge in roster header');
     assert.ok(!eventHtml.includes('id="duties-grid"'), 'event.html must not include duplicate standalone duties-grid card');
 
-    const eventJs = ['js/event/rsvp.js', 'js/event/organizer.js', 'js/event/bp.js', 'js/event.js']
+    const eventJs = ['js/event/roster.js', 'js/event/rsvp.js', 'js/event/organizer.js', 'js/event/bp.js', 'js/event.js']
       .map((rel) => {
         const code = fs.readFileSync(path.join(publicDir, rel), 'utf8');
         assert.ok(code.startsWith('// @ts-check'), `${rel} must start with // @ts-check`);
@@ -377,7 +375,7 @@ module.exports = async function registerPwaCalendarTests(ctx, t9) {
 
     // 11. Anonymous guest RSVPs without email address (name + optional details only)
     const noEmailHtml = fs.readFileSync(path.join(publicDir, 'event.html'), 'utf8');
-    const noEmailEventJs = ['js/event/rsvp.js', 'js/event/organizer.js', 'js/event/bp.js', 'js/event.js']
+    const noEmailEventJs = ['js/event/roster.js', 'js/event/rsvp.js', 'js/event/organizer.js', 'js/event/bp.js', 'js/event.js']
       .map((rel) => fs.readFileSync(path.join(publicDir, rel), 'utf8'))
       .join('\n');
     const noEmailApiJs = fs.existsSync(path.join(publicDir, 'js/api/i18n.js'))
@@ -443,15 +441,15 @@ module.exports = async function registerPwaCalendarTests(ctx, t9) {
     assert.ok(!indexHtml.includes('Sunday Pickup Games • 12:00 PM • Bushrod Park'), 'index.html must not include hardcoded calendar subtitle');
     assert.ok(!indexHtml.includes('brand-tag'), 'index.html must not include community pill in top bar');
 
-    const apiJsNav = fs.existsSync(path.join(publicDir, 'js/api/endpoints.js'))
-      ? fs.readFileSync(path.join(publicDir, 'js/api/endpoints.js'), 'utf8')
+    const apiJsNav = fs.existsSync(path.join(publicDir, 'js/api/media-calendar.js'))
+      ? fs.readFileSync(path.join(publicDir, 'js/api/media-calendar.js'), 'utf8')
       : fs.readFileSync(path.join(publicDir, 'js/api.js'), 'utf8');
     const apiJsNavUi = fs.existsSync(path.join(publicDir, 'js/api/ui.js'))
       ? fs.readFileSync(path.join(publicDir, 'js/api/ui.js'), 'utf8')
       : apiJsNav;
     assert.ok(!apiJsNavUi.includes('class="brand-tag"'), 'api.js renderNav must not include community brand-tag pill');
 
-    const appJs = fs.readFileSync(path.join(publicDir, 'js/app.js'), 'utf8');
+    const appJs = ['js/app/calendar.js', 'js/app.js'].map((f) => fs.readFileSync(path.join(publicDir, f), 'utf8')).join('\n');
     assert.ok(appJs.includes('setupCloudSyncLifecycle'), 'app.js must bind cloud sync lifecycle listeners');
     assert.ok(appJs.includes('visibilitychange'), 'app.js must auto-refresh when tab/PWA regains visibility');
     assert.ok(apiJsNav.includes('webcal://'), 'api.js must generate webcal:// subscription URL');
@@ -473,7 +471,8 @@ module.exports = async function registerPwaCalendarTests(ctx, t9) {
     assert.ok(testGCalUrl.includes('dates=20261115T200000Z/20261115T230000Z'), 'Google Calendar URL must explicitly target year 2026');
     assert.ok(!testGCalUrl.includes('1900'), 'Google Calendar URL must not contain year 1900');
 
-    const css = fs.readFileSync(path.join(publicDir, 'css/style.css'), 'utf8');
+    const css = ['css/style.css', 'css/style/components.css', 'css/style/theme-calendar.css', 'css/style/rsvp-layout.css']
+      .map((f) => fs.readFileSync(path.join(publicDir, f), 'utf8')).join('\n');
     assert.ok(css.includes('.calendar-sync-pill.is-synced'), 'style.css must style synced cloud indicator');
     assert.ok(css.includes('.calendar-sync-pill.is-offline'), 'style.css must style offline/cached warning indicator');
     assert.ok(css.includes('.calendar-subscribe-panel'), 'style.css must style live calendar subscription panel');
@@ -613,11 +612,11 @@ module.exports = async function registerPwaCalendarTests(ctx, t9) {
     assert.doesNotThrow(() => new vm.Script(apiJsNav, { filename: 'public/js/api.js' }), 'api.js must parse as valid JS without syntax errors');
     assert.doesNotThrow(() => new vm.Script(appJs, { filename: 'public/js/app.js' }), 'app.js must parse as valid JS without syntax errors');
 
-    const apiJsEndpoints = fs.existsSync(path.join(publicDir, 'js/api/endpoints.js'))
-      ? fs.readFileSync(path.join(publicDir, 'js/api/endpoints.js'), 'utf8')
+    const apiJsEndpoints = fs.existsSync(path.join(publicDir, 'js/api/media-calendar.js'))
+      ? fs.readFileSync(path.join(publicDir, 'js/api/media-calendar.js'), 'utf8')
       : fs.readFileSync(path.join(publicDir, 'js/api.js'), 'utf8');
-    const apiJsUi = fs.existsSync(path.join(publicDir, 'js/api/ui.js'))
-      ? fs.readFileSync(path.join(publicDir, 'js/api/ui.js'), 'utf8')
+    const apiJsUi = fs.existsSync(path.join(publicDir, 'js/api/theme-banner.js'))
+      ? fs.readFileSync(path.join(publicDir, 'js/api/theme-banner.js'), 'utf8')
       : apiJsEndpoints;
     const apiJs = fs.readFileSync(path.join(publicDir, 'js/api.js'), 'utf8');
     assert.ok(apiJsEndpoints.includes('?cal_token=') && (apiJs.includes('/api/auth/calendar-token/regenerate') || apiJsEndpoints.includes('/api/auth/calendar-token/regenerate')), 'api.js subscribe panel must support personalized cal_token and token rotation');
@@ -836,7 +835,7 @@ module.exports = async function registerPwaCalendarTests(ctx, t9) {
     assert.equal(aboutRes.status, 200, 'GET /about.html must respond 200 OK');
 
     // 4. Verify API.renderNav places Profile/Login next to #nav-menu-dropdown with Clubhouse, Gallery, About Us, Donate, and role-gated Admin
-    const apiCode = ['api/i18n.js', 'api/ui.js', 'api/endpoints.js', 'api.js']
+    const apiCode = ['api/i18n.js', 'api/theme-banner.js', 'api/ui.js', 'api/endpoints.js', 'api/media-calendar.js', 'api.js']
       .map((rel) => path.join(publicDir, 'js', rel))
       .filter((p) => fs.existsSync(p))
       .map((p) => fs.readFileSync(p, 'utf8'))

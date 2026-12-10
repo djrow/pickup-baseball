@@ -188,6 +188,8 @@ function createDomVm(options = {}) {
   const ctx = vm.createContext(sandbox);
   const endpointsSrc = fs.readFileSync(path.join(PUBLIC_DIR, 'js/api/endpoints.js'), 'utf8');
   vm.runInContext(endpointsSrc, ctx, { filename: 'public/js/api/endpoints.js' });
+  const mediaCalendarSrc = fs.readFileSync(path.join(PUBLIC_DIR, 'js/api/media-calendar.js'), 'utf8');
+  vm.runInContext(mediaCalendarSrc, ctx, { filename: 'public/js/api/media-calendar.js' });
 
   return { ctx, windowObj, documentObj, byId, docListeners, timers };
 }
@@ -362,8 +364,10 @@ function registerWalkupYoutubeTests(ctx) {
       env.windowObj.API.isFeatureEnabled = () => true;
       env.windowObj.API.t = (_k, fb) => fb || '';
 
-      const profileSrc = fs.readFileSync(path.join(PUBLIC_DIR, 'js/profile.js'), 'utf8');
-      vm.runInContext(profileSrc, env.ctx, { filename: 'public/js/profile.js' });
+      for (const rel of ['js/profile/walkup-player.js', 'js/profile/walkup-picker.js', 'js/profile.js']) {
+      const pSrc = fs.readFileSync(path.join(PUBLIC_DIR, rel), 'utf8');
+      vm.runInContext(pSrc, env.ctx, { filename: 'public/' + rel });
+    }
 
       for (const fn of (env.docListeners.DOMContentLoaded || [])) {
         await fn();
@@ -442,8 +446,10 @@ function registerWalkupYoutubeTests(ctx) {
         'ch-bp-dj-bar', 'ch-bp-dj-now', 'btn-bp-dj-prev', 'btn-bp-dj-play', 'btn-bp-dj-next', 'ch-bp-dj-yt-wrap']
         .forEach((id) => createEl(id, 'div', env.byId));
 
-      const panelsSrc = fs.readFileSync(path.join(PUBLIC_DIR, 'js/clubhouse/panels.js'), 'utf8');
-      vm.runInContext(panelsSrc, env.ctx, { filename: 'public/js/clubhouse/panels.js' });
+      for (const rel of ['js/clubhouse/bp-dj.js', 'js/clubhouse/directory-mod.js', 'js/clubhouse/panels.js']) {
+    const chSrc = fs.readFileSync(path.join(PUBLIC_DIR, rel), 'utf8');
+    vm.runInContext(chSrc, env.ctx, { filename: 'public/' + rel });
+  }
 
       const UI = env.windowObj.ClubhouseStore._ui;
       UI.initPanelsDomEvents();
@@ -535,12 +541,14 @@ function registerWalkupYoutubeTests(ctx) {
         'ch-voice-status-bar', 'ch-voice-status-name']
         .forEach((id) => createEl(id, 'div', env.byId));
 
-      const layoutSrc = fs.readFileSync(path.join(PUBLIC_DIR, 'js/clubhouse/layout.js'), 'utf8');
-      const messagesSrc = fs.readFileSync(path.join(PUBLIC_DIR, 'js/clubhouse/messages.js'), 'utf8');
-      const panelsSrc = fs.readFileSync(path.join(PUBLIC_DIR, 'js/clubhouse/panels.js'), 'utf8');
+      const layoutSrc = ['js/clubhouse/layout.js', 'js/clubhouse/shell-controls.js'].map((f) => fs.readFileSync(path.join(PUBLIC_DIR, f), 'utf8')).join('\n');
+      const messagesSrc = ['js/clubhouse/reactions.js', 'js/clubhouse/messages.js', 'js/clubhouse/composer.js'].map((f) => fs.readFileSync(path.join(PUBLIC_DIR, f), 'utf8')).join('\n');
       vm.runInContext(layoutSrc, env.ctx, { filename: 'public/js/clubhouse/layout.js' });
       vm.runInContext(messagesSrc, env.ctx, { filename: 'public/js/clubhouse/messages.js' });
-      vm.runInContext(panelsSrc, env.ctx, { filename: 'public/js/clubhouse/panels.js' });
+      for (const rel of ['js/clubhouse/bp-dj.js', 'js/clubhouse/directory-mod.js', 'js/clubhouse/panels.js']) {
+        const chSrc = fs.readFileSync(path.join(PUBLIC_DIR, rel), 'utf8');
+        vm.runInContext(chSrc, env.ctx, { filename: 'public/' + rel });
+      }
 
       const UI = env.windowObj.ClubhouseStore._ui;
       UI.renderUserBar();
@@ -676,8 +684,10 @@ function registerWalkupYoutubeTests(ctx) {
         'bp-mod-clip-hint', 'bp-mod-yt-wrap', 'bp-mod-yt-select', 'ch-bp-mod-status', 'btn-bp-mod-remove', 'btn-save-bp-mod']
         .forEach((id) => createEl(id, id === 'ch-bp-mod-form' ? 'form' : 'div', env.byId));
 
-      const panelsSrc = fs.readFileSync(path.join(PUBLIC_DIR, 'js/clubhouse/panels.js'), 'utf8');
-      vm.runInContext(panelsSrc, env.ctx, { filename: 'public/js/clubhouse/panels.js' });
+      for (const rel of ['js/clubhouse/bp-dj.js', 'js/clubhouse/directory-mod.js', 'js/clubhouse/panels.js']) {
+    const chSrc = fs.readFileSync(path.join(PUBLIC_DIR, rel), 'utf8');
+    vm.runInContext(chSrc, env.ctx, { filename: 'public/' + rel });
+  }
 
       const UI = env.windowObj.ClubhouseStore._ui;
       UI.initPanelsDomEvents();

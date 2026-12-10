@@ -103,6 +103,7 @@ test('Security Scan: Recursive PWA Asset & Version Parity', async (t) => {
       const result = checkPwaAssetSync(tmpRoot, { silent: true });
       assert.equal(result.status, 'PASS');
       assert.deepEqual(result.missingFromSw, []);
+      assert.deepEqual(result.staleInSw, []);
       assert.deepEqual(result.versionIssues, []);
       assert.ok(result.expectedAssets.includes('/js/api/i18n.js'));
       assert.ok(result.expectedAssets.includes('/js/clubhouse/deep/panels.js'));
@@ -112,10 +113,22 @@ test('Security Scan: Recursive PWA Asset & Version Parity', async (t) => {
     }
   });
 
-  await t.test('fails when a nested JS file under public/js/<subpath> is missing from sw.js', () => {
+  await t.test('fails when a nested JS file referenced by core index.html is missing from sw.js', () => {
     const { checkPwaAssetSync } = require('../../scripts/security-scan.js');
     const tmpRoot = createPwaFixture({
-      jsFiles: ['api.js', 'api/i18n.js', 'clubhouse/deep/panels.js', 'features/unregistered.js']
+      jsFiles: ['api.js', 'api/i18n.js', 'clubhouse/deep/panels.js', 'features/unregistered.js'],
+      htmlContent: [
+        '<!DOCTYPE html>',
+        '<html><head>',
+        '<link rel="stylesheet" href="/css/style.css?v=42">',
+        '<link rel="stylesheet" href="/css/components/dialog.css?v=42">',
+        '</head><body>',
+        '<script src="/js/api.js?v=42"></script>',
+        '<script src="/js/api/i18n.js?v=42"></script>',
+        '<script src="/js/clubhouse/deep/panels.js?v=42"></script>',
+        '<script src="/js/features/unregistered.js?v=42"></script>',
+        '</body></html>'
+      ].join('\n')
     });
     try {
       const result = checkPwaAssetSync(tmpRoot, { silent: true });
@@ -127,16 +140,71 @@ test('Security Scan: Recursive PWA Asset & Version Parity', async (t) => {
     }
   });
 
-  await t.test('fails when a nested CSS file under public/css/<subpath> is missing from sw.js', () => {
+  await t.test('fails when a nested CSS file referenced by core index.html is missing from sw.js', () => {
     const { checkPwaAssetSync } = require('../../scripts/security-scan.js');
     const tmpRoot = createPwaFixture({
-      cssFiles: ['style.css', 'components/dialog.css', 'pages/event-admin.css']
+      cssFiles: ['style.css', 'components/dialog.css', 'pages/event-admin.css'],
+      htmlContent: [
+        '<!DOCTYPE html>',
+        '<html><head>',
+        '<link rel="stylesheet" href="/css/style.css?v=42">',
+        '<link rel="stylesheet" href="/css/components/dialog.css?v=42">',
+        '<link rel="stylesheet" href="/css/pages/event-admin.css?v=42">',
+        '</head><body>',
+        '<script src="/js/api.js?v=42"></script>',
+        '<script src="/js/api/i18n.js?v=42"></script>',
+        '<script src="/js/clubhouse/deep/panels.js?v=42"></script>',
+        '</body></html>'
+      ].join('\n')
     });
     try {
       const result = checkPwaAssetSync(tmpRoot, { silent: true });
       assert.equal(result.status, 'FAIL');
       assert.ok(result.missingFromSw.includes('/css/pages/event-admin.css'));
       assert.match(result.detail, /missing from sw\.js: \/css\/pages\/event-admin\.css/);
+    } finally {
+      fs.rmSync(tmpRoot, { recursive: true, force: true });
+    }
+  });
+
+  await t.test('passes when non-core page assets are omitted from sw.js but have matching ?v=', () => {
+    const { checkPwaAssetSync } = require('../../scripts/security-scan.js');
+    const tmpRoot = createPwaFixture({
+      jsFiles: ['api.js', 'api/i18n.js', 'clubhouse/deep/panels.js', 'gallery.js']
+    });
+    fs.writeFileSync(
+      path.join(tmpRoot, 'public', 'gallery.html'),
+      '<!DOCTYPE html><html><body><script src="/js/gallery.js?v=42"></script></body></html>',
+      'utf8'
+    );
+    try {
+      const result = checkPwaAssetSync(tmpRoot, { silent: true });
+      assert.equal(result.status, 'PASS');
+      assert.ok(!result.expectedAssets.includes('/gallery.html'));
+      assert.ok(!result.expectedAssets.includes('/js/gallery.js'));
+    } finally {
+      fs.rmSync(tmpRoot, { recursive: true, force: true });
+    }
+  });
+
+  await t.test('fails when sw.js STATIC_ASSETS references a stale non-existent file', () => {
+    const { checkPwaAssetSync } = require('../../scripts/security-scan.js');
+    const tmpRoot = createPwaFixture({
+      swAssets: [
+        '/index.html',
+        '/js/api.js',
+        '/js/api/i18n.js',
+        '/js/clubhouse/deep/panels.js',
+        '/css/style.css',
+        '/css/components/dialog.css',
+        '/js/deleted-script.js'
+      ]
+    });
+    try {
+      const result = checkPwaAssetSync(tmpRoot, { silent: true });
+      assert.equal(result.status, 'FAIL');
+      assert.ok(result.staleInSw.includes('/js/deleted-script.js'));
+      assert.match(result.detail, /stale in sw\.js: \/js\/deleted-script\.js/);
     } finally {
       fs.rmSync(tmpRoot, { recursive: true, force: true });
     }

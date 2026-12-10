@@ -35,367 +35,30 @@
 (function (/** @type {any} */ root) {
   'use strict';
 
-  var CRYPTO_DB_NAME = 'pickup_clubhouse_crypto';
-  var CRYPTO_DB_VERSION = 1;
-  var KEY_STORE_NAME = 'keystore';
-  var PIN_DB_NAME = 'pickup_clubhouse_pins';
-  var PIN_DB_VERSION = 1;
-  var PIN_STORE_NAME = 'pins';
   var PBKDF2_ITERATIONS = 600000;
 
   var subtle = (root.crypto && root.crypto.subtle) ? root.crypto.subtle : null;
-  var memoryKeyStore = {};
-  var memoryPinStore = {};
-
-  function getRandomBytes(length) {
-    if (!root.crypto || typeof root.crypto.getRandomValues !== 'function') {
-      throw new Error('Cryptographically secure randomness is unavailable in this environment.');
-    }
-    var arr = new Uint8Array(length);
-    root.crypto.getRandomValues(arr);
-    return arr;
-  }
-
-  function arrayBufferToBase64(buffer) {
-    var bytes = buffer instanceof Uint8Array ? buffer : new Uint8Array(buffer);
-    var chunkSize = 0x8000;
-    var binary = '';
-    for (var i = 0; i < bytes.length; i += chunkSize) {
-      binary += String.fromCharCode.apply(null, bytes.subarray(i, i + chunkSize));
-    }
-    return btoa(binary);
-  }
-
-  function base64ToUint8Array(b64) {
-    var binStr = atob(String(b64 || ''));
-    var bytes = new Uint8Array(binStr.length);
-    for (var i = 0; i < binStr.length; i++) {
-      bytes[i] = binStr.charCodeAt(i);
-    }
-    return bytes;
-  }
-
-  /**
-   * Client-side JPEG EXIF / GPS / Comment segment stripper.
-   * Removes APP1..APP15 (0xFFE1..0xFFEF) and COM (0xFFFE) segments before upload.
-   */
-  function stripJpegMetadata(buffer) {
-    var bytes = buffer instanceof Uint8Array ? buffer : new Uint8Array(buffer);
-    if (bytes.length < 4 || bytes[0] !== 0xFF || bytes[1] !== 0xD8) {
-      return buffer;
-    }
-    var chunks = [bytes.slice(0, 2)];
-    var pos = 2;
-    while (pos + 4 <= bytes.length) {
-      if (bytes[pos] !== 0xFF) {
-        chunks.push(bytes.slice(pos));
-        break;
-      }
-      var marker = bytes[pos + 1];
-      if (marker === 0xDA || marker === 0xD9) {
-        chunks.push(bytes.slice(pos));
-        break;
-      }
-      var segLen = (bytes[pos + 2] << 8) | bytes[pos + 3];
-      if (segLen < 2 || pos + 2 + segLen > bytes.length) {
-        chunks.push(bytes.slice(pos));
-        break;
-      }
-      var isExifOrComment = (marker >= 0xE1 && marker <= 0xEF) || marker === 0xFE;
-      if (!isExifOrComment) {
-        chunks.push(bytes.slice(pos, pos + 2 + segLen));
-      }
-      pos += 2 + segLen;
-    }
-    var totalLen = 0;
-    for (var i = 0; i < chunks.length; i++) {
-      totalLen += chunks[i].length;
-    }
-    var out = new Uint8Array(totalLen);
-    var offset = 0;
-    for (var j = 0; j < chunks.length; j++) {
-      out.set(chunks[j], offset);
-      offset += chunks[j].length;
-    }
-    return out.buffer;
-  }
-
-  /**
-   * Open IndexedDB keystore (falls back to in-memory map in headless/private environments).
-   */
-  var cachedKeyDbPromise = null;
-  var openKeyDbInstance = null;
-
-  function closeKeyDbHandle() {
-    if (openKeyDbInstance) {
-      try { openKeyDbInstance.close(); } catch (e) { /* best-effort IDB handle close */ }
-      openKeyDbInstance = null;
-    }
-    cachedKeyDbPromise = null;
-  }
-
-  if (typeof window !== 'undefined' && typeof BroadcastChannel !== 'undefined') {
+  var storageApi = root._ClubhouseCryptoStorage;
+  if ((typeof window === 'undefined' || (typeof module !== 'undefined' && module.exports)) && typeof require === 'function') {
     try {
-      /** @type {any} */
-      var keyClearChannel = new BroadcastChannel('pickup_clubhouse_clear');
-      if (typeof keyClearChannel.unref === 'function') {
-        keyClearChannel.unref();
-      }
-      keyClearChannel.addEventListener('message', function (/** @type {any} */ ev) {
-        if (ev && ev.data && ev.data.type === 'clear') {
-          memoryKeyStore = {};
-          closeKeyDbHandle();
-        }
-      });
-    } catch (e) { /* BroadcastChannel unavailable */ }
+      var storagePath = require.resolve('./crypto/storage.js');
+      if (require.cache && require.cache[storagePath]) delete require.cache[storagePath];
+      storageApi = require('./crypto/storage.js');
+    } catch (e) { /* ignore in non-Node contexts */ }
   }
+  var getRandomBytes = storageApi.getRandomBytes;
+  var arrayBufferToBase64 = storageApi.arrayBufferToBase64;
+  var base64ToUint8Array = storageApi.base64ToUint8Array;
+  var stripJpegMetadata = storageApi.stripJpegMetadata;
+  var closeKeyDbHandle = storageApi.closeKeyDbHandle;
+  var idbGet = storageApi.idbGet;
+  var idbPut = storageApi.idbPut;
+  var idbDelete = storageApi.idbDelete;
+  var idbDeleteByPrefix = storageApi.idbDeleteByPrefix;
+  var pinDbGet = storageApi.pinDbGet;
+  var pinDbPut = storageApi.pinDbPut;
+  var pinDbDelete = storageApi.pinDbDelete;
 
-  function openKeyDb() {
-    if (cachedKeyDbPromise) return cachedKeyDbPromise;
-    cachedKeyDbPromise = new Promise(function (resolve) {
-      if (!root.indexedDB) {
-        resolve(null);
-        return;
-      }
-      try {
-        var req = root.indexedDB.open(CRYPTO_DB_NAME, CRYPTO_DB_VERSION);
-        req.onupgradeneeded = function (/** @type {any} */ ev) {
-          var db = ev.target.result;
-          if (!db.objectStoreNames.contains(KEY_STORE_NAME)) {
-            db.createObjectStore(KEY_STORE_NAME);
-          }
-        };
-        req.onsuccess = function (/** @type {any} */ ev) {
-          var db = ev.target.result;
-          openKeyDbInstance = db;
-          db.onversionchange = function () {
-            try { db.close(); } catch (e) { /* best-effort close on versionchange */ }
-            if (openKeyDbInstance === db) openKeyDbInstance = null;
-            cachedKeyDbPromise = null;
-          };
-          db.onclose = function () {
-            if (openKeyDbInstance === db) openKeyDbInstance = null;
-            cachedKeyDbPromise = null;
-          };
-          resolve(db);
-        };
-        req.onerror = function () {
-          cachedKeyDbPromise = null;
-          resolve(null);
-        };
-        req.onblocked = function () {
-          cachedKeyDbPromise = null;
-          resolve(null);
-        };
-      } catch (e) {
-        cachedKeyDbPromise = null;
-        resolve(null);
-      }
-    });
-    return cachedKeyDbPromise;
-  }
-
-  function idbGet(key) {
-    return openKeyDb().then(function (db) {
-      if (!db) {
-        return memoryKeyStore[key] !== undefined ? memoryKeyStore[key] : null;
-      }
-      return new Promise(function (resolve) {
-        try {
-          var tx = db.transaction([KEY_STORE_NAME], 'readonly');
-          var store = tx.objectStore(KEY_STORE_NAME);
-          var req = store.get(key);
-          req.onsuccess = function () {
-            resolve(req.result !== undefined ? req.result : null);
-          };
-          req.onerror = function () {
-            resolve(memoryKeyStore[key] !== undefined ? memoryKeyStore[key] : null);
-          };
-        } catch (e) {
-          resolve(memoryKeyStore[key] !== undefined ? memoryKeyStore[key] : null);
-        }
-      });
-    });
-  }
-
-  function idbPut(key, value) {
-    memoryKeyStore[key] = value;
-    return openKeyDb().then(function (db) {
-      if (!db) return true;
-      return new Promise(function (resolve) {
-        try {
-          var tx = db.transaction([KEY_STORE_NAME], 'readwrite');
-          var store = tx.objectStore(KEY_STORE_NAME);
-          var req = store.put(value, key);
-          req.onsuccess = function () { resolve(true); };
-          req.onerror = function () { resolve(false); };
-        } catch (e) {
-          resolve(false);
-        }
-      });
-    });
-  }
-
-  function idbDelete(key) {
-    delete memoryKeyStore[key];
-    return openKeyDb().then(function (db) {
-      if (!db) return true;
-      return new Promise(function (resolve) {
-        try {
-          var tx = db.transaction([KEY_STORE_NAME], 'readwrite');
-          var store = tx.objectStore(KEY_STORE_NAME);
-          var req = store.delete(key);
-          req.onsuccess = function () { resolve(true); };
-          req.onerror = function () { resolve(false); };
-        } catch (e) {
-          resolve(false);
-        }
-      });
-    });
-  }
-
-  function idbDeleteByPrefix(prefix) {
-    var pfx = String(prefix || '');
-    if (!pfx) return Promise.resolve(true);
-    var memKeys = Object.keys(memoryKeyStore);
-    for (var i = 0; i < memKeys.length; i++) {
-      if (memKeys[i].indexOf(pfx) === 0) {
-        delete memoryKeyStore[memKeys[i]];
-      }
-    }
-    return openKeyDb().then(function (db) {
-      if (!db) return true;
-      return new Promise(function (resolve) {
-        try {
-          var tx = db.transaction([KEY_STORE_NAME], 'readwrite');
-          tx.oncomplete = function () { resolve(true); };
-          tx.onerror = function () { resolve(false); };
-          tx.onabort = function () { resolve(false); };
-          var store = tx.objectStore(KEY_STORE_NAME);
-          var req = store.openCursor();
-          req.onsuccess = function (ev) {
-            var cursor = ev.target.result;
-            if (!cursor) return;
-            if (cursor.key !== undefined && String(cursor.key).indexOf(pfx) === 0) {
-              cursor.delete();
-            }
-            cursor.continue();
-          };
-          req.onerror = function () { resolve(false); };
-        } catch (e) {
-          resolve(false);
-        }
-      });
-    });
-  }
-
-  var cachedPinDbPromise = null;
-
-  function openPinDb() {
-    if (cachedPinDbPromise) return cachedPinDbPromise;
-    cachedPinDbPromise = new Promise(function (resolve) {
-      if (!root.indexedDB) {
-        resolve(null);
-        return;
-      }
-      try {
-        var req = root.indexedDB.open(PIN_DB_NAME, PIN_DB_VERSION);
-        req.onupgradeneeded = function (/** @type {any} */ ev) {
-          var db = ev.target.result;
-          if (!db.objectStoreNames.contains(PIN_STORE_NAME)) {
-            db.createObjectStore(PIN_STORE_NAME);
-          }
-        };
-        req.onsuccess = function (/** @type {any} */ ev) {
-          var db = ev.target.result;
-          db.onversionchange = function () {
-            try { db.close(); } catch (e) { /* best-effort close on versionchange */ }
-            cachedPinDbPromise = null;
-          };
-          db.onclose = function () {
-            cachedPinDbPromise = null;
-          };
-          resolve(db);
-        };
-        req.onerror = function () {
-          cachedPinDbPromise = null;
-          resolve(null);
-        };
-        req.onblocked = function () {
-          cachedPinDbPromise = null;
-          resolve(null);
-        };
-      } catch (e) {
-        cachedPinDbPromise = null;
-        resolve(null);
-      }
-    });
-    return cachedPinDbPromise;
-  }
-
-  function pinDbGet(key) {
-    return openPinDb().then(function (db) {
-      if (!db) {
-        return memoryPinStore[key] !== undefined ? memoryPinStore[key] : null;
-      }
-      return new Promise(function (resolve) {
-        try {
-          var tx = db.transaction([PIN_STORE_NAME], 'readonly');
-          var store = tx.objectStore(PIN_STORE_NAME);
-          var req = store.get(key);
-          req.onsuccess = function () {
-            resolve(req.result !== undefined ? req.result : null);
-          };
-          req.onerror = function () {
-            resolve(memoryPinStore[key] !== undefined ? memoryPinStore[key] : null);
-          };
-        } catch (e) {
-          resolve(memoryPinStore[key] !== undefined ? memoryPinStore[key] : null);
-        }
-      });
-    });
-  }
-
-  function pinDbPut(key, value) {
-    memoryPinStore[key] = value;
-    return openPinDb().then(function (db) {
-      if (!db) return true;
-      return new Promise(function (resolve) {
-        try {
-          var tx = db.transaction([PIN_STORE_NAME], 'readwrite');
-          var store = tx.objectStore(PIN_STORE_NAME);
-          var req = store.put(value, key);
-          req.onsuccess = function () { resolve(true); };
-          req.onerror = function () { resolve(false); };
-        } catch (e) {
-          resolve(false);
-        }
-      });
-    });
-  }
-
-  function pinDbDelete(key) {
-    delete memoryPinStore[key];
-    return openPinDb().then(function (db) {
-      if (!db) return true;
-      return new Promise(function (resolve) {
-        try {
-          var tx = db.transaction([PIN_STORE_NAME], 'readwrite');
-          var store = tx.objectStore(PIN_STORE_NAME);
-          var req = store.delete(key);
-          req.onsuccess = function () { resolve(true); };
-          req.onerror = function () { resolve(false); };
-        } catch (e) {
-          resolve(false);
-        }
-      });
-    });
-  }
-
-  /**
-   * Generate ECDH P-256 and ECDSA P-256 identity keypairs.
-   * Stores non-extractable private keys in IndexedDB while returning JWK exports for vault backup.
-   */
   function generateIdentityKeyPair() {
     var ecdhExportable;
     var ecdsaExportable;
@@ -983,11 +646,10 @@
   }
 
   function clearMemoryKeys() {
-    memoryKeyStore = {};
-    pinOwnerId = 0;
-    if (typeof indexedDB !== 'undefined') {
-      memoryPinStore = {};
+    if (storageApi && typeof storageApi.clearMemoryStores === 'function') {
+      storageApi.clearMemoryStores();
     }
+    pinOwnerId = 0;
     closeKeyDbHandle();
   }
 

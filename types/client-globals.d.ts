@@ -378,6 +378,9 @@ interface PBFApiFacade {
   updateOfflineUi?(): void;
   _eventUi?: Record<string, any>;
   _adminUi?: PBFAdminUIFacade;
+  _appUi?: Record<string, any>;
+  _galleryUi?: Record<string, any>;
+  _profileUi?: Record<string, any>;
 }
 
 interface WeatherServiceFacade {

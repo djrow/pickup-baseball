@@ -580,12 +580,12 @@ function registerVisitorPrivacyTests() {
     });
 
     await t.test('6. public/js/event.js Visitor UI renders discussion privacy notice, sign-in comment CTA, and never caches comments', async () => {
-      const apiCode = ['api/i18n.js', 'api/ui.js', 'api/endpoints.js', 'api.js']
+      const apiCode = ['api/i18n.js', 'api/theme-banner.js', 'api/ui.js', 'api/endpoints.js', 'api/media-calendar.js', 'api.js']
         .map((rel) => path.join(ROOT_DIR, 'public', 'js', rel))
         .filter((p) => fs.existsSync(p))
         .map((p) => fs.readFileSync(p, 'utf8'))
         .join('\n');
-      const eventCode = ['event/rsvp.js', 'event/organizer.js', 'event/bp.js', 'event.js']
+      const eventCode = ['event/roster.js', 'event/rsvp.js', 'event/organizer.js', 'event/bp.js', 'event.js']
         .map((rel) => fs.readFileSync(path.join(ROOT_DIR, 'public', 'js', rel), 'utf8'))
         .join('\n');
 

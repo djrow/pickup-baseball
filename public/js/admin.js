@@ -56,6 +56,7 @@
   if ((typeof window === 'undefined' || (typeof module !== 'undefined' && module.exports)) && typeof require === 'function' && typeof AdminUI.setupAdminBackupButton !== 'function') {
     var adminSubmodules = [
       './admin/backup.js',
+      './admin/events-create.js',
       './admin/events-tasks.js',
       './admin/users-moderation.js',
       './admin/content-media.js'

@@ -89,6 +89,7 @@ const DOMAIN_RULES = [
       || rel === 'public/js/login.js'
       || rel === 'public/profile.html'
       || rel === 'public/js/profile.js'
+      || rel.startsWith('public/js/profile/')
     ),
     verifySuites: ['auth-rbac', 'attendance-history', 'privacy-consent', 'data-export', 'two-tier-erasure', 'visitor-erasure', 'walkup-youtube'],
     workerdTests: ['tests/workerd/attendance-history.test.js', 'tests/workerd/routing-parity.test.js']
@@ -103,6 +104,9 @@ const DOMAIN_RULES = [
       || rel.startsWith('public/js/event/')
       || rel === 'public/index.html'
       || rel === 'public/js/app.js'
+      || rel.startsWith('public/js/app/')
+      || rel === 'public/js/weather.js'
+      || rel.startsWith('public/js/weather/')
     ),
     verifySuites: ['events-rsvp', 'invite-links', 'duty-feature-flags', 'visitor-privacy', 'pwa-calendar', 'cache-batching'],
     workerdTests: ['tests/workerd/wave2-organizing.test.js', 'tests/workerd/d1-concurrency.test.js']
@@ -121,8 +125,10 @@ const DOMAIN_RULES = [
       || rel === 'public/js/store.js'
       || rel.startsWith('public/js/store/')
       || rel === 'public/js/crypto.js'
+      || rel.startsWith('public/js/crypto/')
       || rel === 'public/js/rtc.js'
       || rel === 'public/css/clubhouse.css'
+      || rel.startsWith('public/css/clubhouse/')
     ),
     verifySuites: ['clubhouse', 'clubhouse-sync-voice', 'clubhouse-waiver', 'key-rotation-audit', 'turn-relay', 'peer-block-ui']
   },
@@ -136,6 +142,7 @@ const DOMAIN_RULES = [
       || rel === 'src/app/gdrive.js'
       || rel === 'public/gallery.html'
       || rel === 'public/js/gallery.js'
+      || rel.startsWith('public/js/gallery/')
       || rel === 'public/art.html'
       || rel === 'public/js/art.js'
     ),

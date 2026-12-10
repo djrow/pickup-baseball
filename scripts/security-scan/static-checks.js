@@ -411,33 +411,59 @@ function checkPwaAssetSync(rootDir = ROOT, options = {}) {
   const appVer = verMatch ? verMatch[1] : null;
 
   const htmlFilePaths = walkFiles(publicDir, (f) => f.endsWith('.html'));
-  const htmlAssets = htmlFilePaths.map((f) => toPosixAssetPath(publicDir, f));
-  const jsAssets = walkFiles(path.join(publicDir, 'js'), (f) => f.endsWith('.js')).map((f) => toPosixAssetPath(publicDir, f));
-  const cssAssets = walkFiles(path.join(publicDir, 'css'), (f) => f.endsWith('.css')).map((f) => toPosixAssetPath(publicDir, f));
-  const expectedAssets = [...htmlAssets, ...jsAssets, ...cssAssets];
-
-  const missingFromSw = expectedAssets.filter((p) => !swSrc.includes(`'${p}'`) && !swSrc.includes(`"${p}"`));
+  const CORE_PRECACHE_HTML = new Set(['/index.html', '/event.html', '/404.html']);
+  const expectedAssetSet = new Set();
   const versionIssues = [];
-  if (appVer) {
-    if (!swSrc.includes(`pbf-cache-v${appVer}`)) {
-      versionIssues.push(`sw.js CACHE_NAME missing pbf-cache-v${appVer}`);
-    }
-    for (const htmlFilePath of htmlFilePaths) {
-      const htmlRel = path.relative(publicDir, htmlFilePath).replace(/\\/g, '/');
-      const html = fs.readFileSync(htmlFilePath, 'utf8');
-      for (const m of html.matchAll(/(?:src|href)=(["'])(\/(?:js|css)\/[^"']+)\1/g)) {
-        if (!m[2].endsWith(`?v=${appVer}`)) {
-          versionIssues.push(`${htmlRel} -> ${m[2]} (expected ?v=${appVer})`);
-        }
-      }
-    }
-  } else {
+
+  if (!appVer) {
     versionIssues.push('Could not parse CURRENT_APP_VERSION in src/app/version.js');
+  } else if (!swSrc.includes(`pbf-cache-v${appVer}`)) {
+    versionIssues.push(`sw.js CACHE_NAME missing pbf-cache-v${appVer}`);
   }
 
-  const details = [...missingFromSw.map((p) => `missing from sw.js: ${p}`), ...versionIssues];
+  for (const htmlFilePath of htmlFilePaths) {
+    const htmlPosix = toPosixAssetPath(publicDir, htmlFilePath);
+    const isCoreHtml = CORE_PRECACHE_HTML.has(htmlPosix);
+    if (isCoreHtml) expectedAssetSet.add(htmlPosix);
+
+    const htmlRel = path.relative(publicDir, htmlFilePath).replace(/\\/g, '/');
+    const html = fs.readFileSync(htmlFilePath, 'utf8');
+    for (const m of html.matchAll(/(?:src|href)=(["'])(\/(?:js|css)\/[^"']+)\1/g)) {
+      const refUrl = m[2];
+      const cleanPath = refUrl.split('?')[0];
+      if (!fs.existsSync(path.join(publicDir, cleanPath.replace(/^\//, '')))) {
+        versionIssues.push(`${htmlRel} -> ${cleanPath} (missing on disk)`);
+      }
+      if (appVer && !refUrl.endsWith(`?v=${appVer}`)) {
+        versionIssues.push(`${htmlRel} -> ${refUrl} (expected ?v=${appVer})`);
+      }
+      if (isCoreHtml) expectedAssetSet.add(cleanPath);
+    }
+  }
+
+  const swAssetSet = new Set();
+  const staticBlockMatch = swSrc.match(/const\s+STATIC_ASSETS\s*=\s*\[([\s\S]*?)\];/);
+  if (staticBlockMatch) {
+    for (const m of staticBlockMatch[1].matchAll(/['"]([^'"]+)['"]/g)) {
+      swAssetSet.add(m[1]);
+    }
+  }
+
+  const expectedAssets = Array.from(expectedAssetSet);
+  const missingFromSw = expectedAssets.filter((p) => !swAssetSet.has(p));
+  const staleInSw = Array.from(swAssetSet).filter(
+    (p) => p !== '/' && !fs.existsSync(path.join(publicDir, p.replace(/^\//, '')))
+  );
+
+  const details = [
+    ...missingFromSw.map((p) => `missing from sw.js: ${p}`),
+    ...staleInSw.map((p) => `stale in sw.js: ${p}`),
+    ...versionIssues
+  ];
   const status = details.length ? 'FAIL' : 'PASS';
-  const detail = details.length ? details.join('; ') : `${expectedAssets.length} static assets synced at v${appVer}`;
+  const detail = details.length
+    ? details.join('; ')
+    : `${expectedAssets.length} core shell assets synced at v${appVer} (${swAssetSet.size} total precached)`;
   report(status, 'PWA Asset & Version Parity', detail);
 
   return {
@@ -446,6 +472,7 @@ function checkPwaAssetSync(rootDir = ROOT, options = {}) {
     detail,
     expectedAssets,
     missingFromSw,
+    staleInSw,
     versionIssues,
     appVer
   };

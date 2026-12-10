@@ -31,7 +31,7 @@ module.exports = async function registerWeatherGalleryTests(ctx, t9) {
     // 1. Verify public/js/weather.js exists and is syntactically valid ES6
     const weatherJsPath = path.join(publicDir, 'js', 'weather.js');
     assert.ok(fs.existsSync(weatherJsPath), 'public/js/weather.js must exist');
-    const weatherJsCode = fs.readFileSync(weatherJsPath, 'utf8');
+    const weatherJsCode = ['weather/drainage.js', 'weather/render.js', 'weather.js'].map((f) => fs.readFileSync(path.join(publicDir, 'js', f), 'utf8')).join('\n');
     assert.ok(!weatherJsCode.includes('?.'), 'weather.js must not contain optional chaining (?.)');
     assert.ok(!weatherJsCode.includes('??'), 'weather.js must not contain nullish coalescing (??)');
 
@@ -313,7 +313,7 @@ module.exports = async function registerWeatherGalleryTests(ctx, t9) {
     assert.ok(surfLineMatch && surfLineMatch[1].trim().split(/\s+/).length === 120, '5-day surface water line must plot all 120 individual hours (24h x 5 days)');
 
     // 4. Verify UI Card & Page Integrations
-    const appJs = fs.readFileSync(path.join(publicDir, 'js', 'app.js'), 'utf8');
+    const appJs = ['app/calendar.js', 'app.js'].map((f) => fs.readFileSync(path.join(publicDir, 'js', f), 'utf8')).join('\n');
     assert.ok(appJs.includes('sunday-weather-badge'), 'app.js must render .sunday-weather-badge container on calendar cards');
     assert.ok(appJs.includes('drawer-weather-'), 'app.js must render drawer weather element');
     assert.ok(appJs.includes('drawer-5day-weather-'), 'app.js must render 5-day rainfall daily strip container in drawer');
@@ -440,7 +440,7 @@ module.exports = async function registerWeatherGalleryTests(ctx, t9) {
     const adminHtml = fs.readFileSync(path.join(publicDir, 'admin.html'), 'utf8');
     assert.ok(adminHtml.includes('/js/weather.js'), 'admin.html must script-load weather.js');
 
-    const adminJs = ['admin/backup.js', 'admin/events-tasks.js', 'admin/users-moderation.js', 'admin/content-media.js', 'admin.js']
+    const adminJs = ['admin/backup.js', 'admin/events-create.js', 'admin/events-tasks.js', 'admin/users-moderation.js', 'admin/content-media.js', 'admin.js']
       .map((f) => fs.readFileSync(path.join(publicDir, 'js', f), 'utf8'))
       .join('\n');
     assert.ok(adminJs.includes('toggleAdminWeatherPanel'), 'admin.js must define toggleAdminWeatherPanel');
@@ -737,10 +737,10 @@ module.exports = async function registerWeatherGalleryTests(ctx, t9) {
     const indexHtml = fs.readFileSync(path.join(publicDir, 'index.html'), 'utf8');
     assert.ok(indexHtml.includes('href="/gallery.html"'), 'index.html must include link to /gallery.html');
 
-    // 4. Verify Service Worker and CSS styling
+    // 4. Verify Service Worker on-demand caching & CSS styling
     const swJs = fs.readFileSync(path.join(publicDir, 'sw.js'), 'utf8');
-    assert.ok(swJs.includes('/art.html') || swJs.includes('/gallery.html'), 'sw.js must cache art / gallery assets');
-    assert.ok(swJs.includes('/js/art.js'), 'sw.js must cache /js/art.js');
+    assert.ok(swJs.includes('caches.open(CACHE_NAME)'), 'sw.js must cache page assets on demand');
+    assert.ok(!swJs.includes("'/art.html'") && !swJs.includes("'/js/art.js'"), 'sw.js must defer art assets to on-demand caching');
 
     const artCss = fs.readFileSync(path.join(publicDir, 'css', 'art.css'), 'utf8');
     assert.ok(artCss.includes('.pixel-canvas-frame'), 'art.css must define .pixel-canvas-frame');
@@ -778,7 +778,7 @@ module.exports = async function registerWeatherGalleryTests(ctx, t9) {
     // 2. Verify public/js/gallery.js strict ES6 compliance
     const galleryJsPath = path.join(publicDir, 'js', 'gallery.js');
     assert.ok(fs.existsSync(galleryJsPath), 'public/js/gallery.js must exist');
-    const galleryJsCode = fs.readFileSync(galleryJsPath, 'utf8');
+    const galleryJsCode = ['gallery/render.js', 'gallery/upload.js', 'gallery.js'].map((f) => fs.readFileSync(path.join(publicDir, 'js', f), 'utf8')).join('\n');
     assert.ok(!galleryJsCode.includes('?.'), 'gallery.js must not contain optional chaining (?.)');
     assert.ok(!galleryJsCode.includes('??'), 'gallery.js must not contain nullish coalescing (??)');
     assert.ok(galleryJsCode.includes('initGallery'), 'gallery.js must implement initGallery');
@@ -801,11 +801,12 @@ module.exports = async function registerWeatherGalleryTests(ctx, t9) {
     assert.ok(indexHtml.includes('href="/gallery.html"'), 'index.html must include static fallback link to /gallery.html');
 
     const swJs = fs.readFileSync(path.join(publicDir, 'sw.js'), 'utf8');
-    assert.ok(swJs.includes('/gallery.html'), 'sw.js must cache /gallery.html');
-    assert.ok(swJs.includes('/js/gallery.js'), 'sw.js must cache /js/gallery.js');
+    assert.ok(swJs.includes('caches.open(CACHE_NAME)'), 'sw.js must cache gallery assets on demand');
+    assert.ok(!swJs.includes("'/gallery.html'") && !swJs.includes("'/js/gallery.js'"), 'sw.js must defer gallery assets to on-demand caching');
 
     const galleryCss = fs.readFileSync(path.join(publicDir, 'css', 'gallery.css'), 'utf8');
-    const styleCss = fs.readFileSync(path.join(publicDir, 'css', 'style.css'), 'utf8');
+    const styleCss = ['style.css', 'style/components.css', 'style/theme-calendar.css', 'style/rsvp-layout.css']
+      .map((f) => fs.readFileSync(path.join(publicDir, 'css', f), 'utf8')).join('\n');
     assert.ok(styleCss.includes('.nav-link-gallery'), 'style.css must define .nav-link-gallery');
     assert.ok(galleryCss.includes('.album-bookmarks-scroll'), 'gallery.css must define .album-bookmarks-scroll');
     assert.ok(galleryCss.includes('.album-bookmark-pill'), 'gallery.css must define .album-bookmark-pill');
@@ -1021,7 +1022,7 @@ module.exports = async function registerWeatherGalleryTests(ctx, t9) {
     assert.ok(adminHtml.includes('setting-appscript-url'), 'admin.html must contain #setting-appscript-url for Google Drive');
     assert.ok(adminHtml.includes('id="setting-disallow-zero-login-media"'), 'admin.html must contain #setting-disallow-zero-login-media checkbox');
 
-    const adminJs = ['admin/backup.js', 'admin/events-tasks.js', 'admin/users-moderation.js', 'admin/content-media.js', 'admin.js']
+    const adminJs = ['admin/backup.js', 'admin/events-create.js', 'admin/events-tasks.js', 'admin/users-moderation.js', 'admin/content-media.js', 'admin.js']
       .map((f) => fs.readFileSync(path.join(publicDir, 'js', f), 'utf8'))
       .join('\n');
     assert.ok(adminJs.includes('setupMediaCarouselsAdmin'), 'admin.js must implement setupMediaCarouselsAdmin');
@@ -1191,9 +1192,8 @@ module.exports = async function registerWeatherGalleryTests(ctx, t9) {
     assert.ok(securityTxt.includes('Contact: mailto:'), 'security.txt must specify a Contact address');
     assert.ok(securityTxt.includes('Expires:'), 'security.txt must specify an Expires timestamp');
     assert.ok(fs.existsSync(path.resolve(ctx.rootDir, 'SECURITY.md')), 'SECURITY.md must exist');
-    const apiSrc = fs.existsSync(path.join(publicDir, 'js', 'api', 'ui.js'))
-      ? fs.readFileSync(path.join(publicDir, 'js', 'api', 'ui.js'), 'utf8')
-      : fs.readFileSync(path.join(publicDir, 'js', 'api.js'), 'utf8');
+    const apiSrc = ['theme-banner.js', 'ui.js']
+      .map((f) => fs.readFileSync(path.join(publicDir, 'js', 'api', f), 'utf8')).join('\n');
     assert.ok(apiSrc.includes('footer-security-badges'), 'api.js footer must render security verification badges');
     assert.ok(apiSrc.includes('ssllabs.com/ssltest/analyze.html'), 'api.js footer must link to SSL Labs report');
     assert.ok(apiSrc.includes('developer.mozilla.org/en-US/observatory/analyze'), 'api.js footer must link to Mozilla HTTP Observatory');
@@ -1215,7 +1215,7 @@ module.exports = async function registerWeatherGalleryTests(ctx, t9) {
     assert.ok(eventHtml.includes('id="bp-signup-modal"'), 'event.html must include bp-signup-modal');
     assert.ok(eventHtml.includes('id="rsvp-bp-signup"'), 'event.html must include rsvp-bp-signup checkbox');
 
-    const eventJs = ['event/rsvp.js', 'event/organizer.js', 'event/bp.js', 'event.js']
+    const eventJs = ['event/roster.js', 'event/rsvp.js', 'event/organizer.js', 'event/bp.js', 'event.js']
       .map((rel) => fs.readFileSync(path.join(publicDir, 'js', rel), 'utf8'))
       .join('\n');
     assert.ok(eventJs.includes('function renderBpOrder'), 'event.js must define renderBpOrder');

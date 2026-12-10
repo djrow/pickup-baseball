@@ -31,15 +31,15 @@ Mounted under `/api` in `src/app/index.js`:
 
 ### Frontend (`public/`)
 Vanilla **ES6** IIFEs on `window` loaded via `<script>` tags across 13 HTML pages (`index.html`, `event.html`, `admin.html`, `clubhouse.html`, `gallery.html`, `art.html`, `archive.html`, `login.html`, `profile.html`, `waiver.html`, `about.html`, `donate.html`, `404.html`):
-- **`public/js/`:** `api.js` (`api/{i18n,ui,endpoints}.js`), `dialog.js`, `weather.js`, `nav-init.js`, `crypto.js`, `rtc.js`, `store.js` (`store/{idb,e2ee,sync,actions}.js`), `app.js`, `event.js` (`event/{rsvp,organizer,bp}.js`), `admin.js` (`admin/{backup,events-tasks,users-moderation,content-media}.js`), `clubhouse.js` (`clubhouse/{layout,messages,e2ee-ui,panels}.js`), `gallery.js`, `art.js`, `archive.js`, `login.js`, `profile.js`, `waiver.js`.
-- **CSS, i18n & PWA:** `public/css/` (`style,dialog,weather,event,gallery,art,themes,clubhouse.css`), `public/i18n/*.json` (14 non-English locales + per-surface bundles), `public/sw.js`, `public/_headers`.
+- **`public/js/`:** `api.js` (`api/{i18n,theme-banner,ui,endpoints,media-calendar}.js`), `dialog.js`, `weather.js` (`weather/{drainage,render}.js`), `nav-init.js`, `crypto.js` (`crypto/storage.js`), `rtc.js`, `store.js` (`store/{idb,e2ee,sync,actions}.js`), `app.js` (`app/calendar.js`), `event.js` (`event/{roster,rsvp,organizer,bp}.js`), `admin.js` (`admin/{backup,events-create,events-tasks,users-moderation,content-media}.js`), `clubhouse.js` (`clubhouse/{layout,shell-controls,reactions,messages,composer,e2ee-ui,bp-dj,directory-mod,panels}.js`), `gallery.js` (`gallery/{render,upload}.js`), `art.js`, `archive.js`, `login.js`, `profile.js` (`profile/{walkup-player,walkup-picker}.js`), `waiver.js`.
+- **CSS, i18n & PWA:** `public/css/` (`style.css`, `style/{components,theme-calendar,rsvp-layout}.css`, `dialog,weather,event,gallery,art,themes,clubhouse.css`, `clubhouse/{composer-context,modals-themes}.css`), `public/i18n/*.json` (14 non-English locales + per-surface bundles), `public/sw.js`, `public/_headers`.
 
 ## 2. Hard Invariants (Must Never Break)
 1. **Strict CSP (`public/_headers`, `src/server.js`):** Never add inline `<script>` tags, `javascript:` URLs, `eval()`, `new Function()`, or inline HTML event handlers (`onclick=`, `onchange=`, etc.). Bind events in `.js` files.
 2. **Client JS Compatibility:** Keep `public/js/*.js` strict vanilla ES6 without optional chaining (`?.`), nullish coalescing (`??`), or module imports. Escape dynamic strings rendered into HTML with `API.escapeHtml` / `esc`.
 3. **Storage Policy:** Never store GIF binaries or heavy media in Cloudflare D1 (`clubhouse_gifs.local_data_base64` must never be written for GIFs); route media/external imports through the configured `STORAGE_PROVIDER` (Cloudflare R2 / Google Drive).
 4. **Parameterized SQL:** Always pass `?` parameters via `.prepare(...).bind(...)`; never interpolate variables into SQL strings.
-5. **PWA Cache & Asset Registration:** Every new file in `public/*.html`, `public/js/*.js`, or `public/css/*.css` must be added to `STATIC_ASSETS` in `public/sw.js` and use `?v=<N>` query strings managed by `scripts/bump-version.js`.
+5. **PWA Cache & Asset Registration:** Every new file in `public/index.html`, `public/event.html`, `public/404.html`, or their referenced `/js/*.js` and `/css/*.css` core shell bundles must be added to `STATIC_ASSETS` in `public/sw.js`; all `public/*.html` local `/js/` and `/css/` tags must use `?v=<N>` query strings managed by `scripts/bump-version.js`.
 6. **Never commit secrets:** Keep `.dev.vars`, `.env`, and SQLite/backup files untracked; never place credentials inside `scripts/`.
 
 ## 3. Verification Commands

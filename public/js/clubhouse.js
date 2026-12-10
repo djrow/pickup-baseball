@@ -40,7 +40,7 @@
 
   // Auto-compose Clubhouse UI submodules when loaded directly via require() in Node CommonJS test environments
   if ((typeof window === 'undefined' || (typeof module !== 'undefined' && module.exports)) && typeof require === 'function' && typeof UI.renderMessageStream !== 'function') {
-    var uiSubmodules = ['./clubhouse/layout.js', './clubhouse/messages.js', './clubhouse/e2ee-ui.js', './clubhouse/panels.js'];
+    var uiSubmodules = ['./clubhouse/layout.js', './clubhouse/shell-controls.js', './clubhouse/reactions.js', './clubhouse/messages.js', './clubhouse/composer.js', './clubhouse/e2ee-ui.js', './clubhouse/bp-dj.js', './clubhouse/directory-mod.js', './clubhouse/panels.js'];
     for (var smIdx = 0; smIdx < uiSubmodules.length; smIdx++) {
       var smRel = uiSubmodules[smIdx];
       try {

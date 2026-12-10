@@ -577,13 +577,13 @@ function registerPrivacyConsentTests() {
       const profileHtml = fs.readFileSync(path.join(ROOT_DIR, 'public', 'profile.html'), 'utf8');
       const profileJs = fs.readFileSync(path.join(ROOT_DIR, 'public', 'js', 'profile.js'), 'utf8');
       const eventHtml = fs.readFileSync(path.join(ROOT_DIR, 'public', 'event.html'), 'utf8');
-      const eventJs = ['event/rsvp.js', 'event/organizer.js', 'event/bp.js', 'event.js']
+      const eventJs = ['event/roster.js', 'event/rsvp.js', 'event/organizer.js', 'event/bp.js', 'event.js']
         .map((rel) => fs.readFileSync(path.join(ROOT_DIR, 'public', 'js', rel), 'utf8'))
         .join('\n');
       const apiEndpointsJs = fs.existsSync(path.join(ROOT_DIR, 'public', 'js', 'api', 'endpoints.js'))
         ? fs.readFileSync(path.join(ROOT_DIR, 'public', 'js', 'api', 'endpoints.js'), 'utf8')
         : fs.readFileSync(path.join(ROOT_DIR, 'public', 'js', 'api.js'), 'utf8');
-      const apiJs = ['api/i18n.js', 'api/ui.js', 'api/endpoints.js', 'api.js']
+      const apiJs = ['api/i18n.js', 'api/theme-banner.js', 'api/ui.js', 'api/endpoints.js', 'api/media-calendar.js', 'api.js']
         .map((rel) => path.join(ROOT_DIR, 'public', 'js', rel))
         .filter((p) => fs.existsSync(p))
         .map((p) => fs.readFileSync(p, 'utf8'))

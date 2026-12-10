@@ -1,0 +1,828 @@
+/*
+ * Copyright 2026 Pickup Baseball Foundation
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *     http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+/* Reactions & Thread Action Bar */
+.ch-msg-Reactions-row {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 6px;
+}
+
+.ch-reaction-pill {
+  background-color: var(--ch-bg-sidebar);
+  border: 1px solid var(--ch-border);
+  color: var(--ch-text-secondary);
+  border-radius: 999px;
+  padding: 3px 8px;
+  min-height: 26px;
+  font-size: 12px;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.ch-reaction-pill:hover,
+.ch-reaction-pill.active {
+  border-color: var(--ch-accent);
+  background-color: var(--ch-bg-active);
+  color: var(--ch-text-primary);
+}
+
+.ch-rx-count {
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
+}
+
+/* Floating top-right message action toolbar (hidden until hover/focus/rx-open/touch-tap) */
+.ch-msg-actions {
+  position: absolute;
+  top: -10px;
+  right: 10px;
+  z-index: 10;
+  max-width: calc(100% - 20px);
+  display: inline-flex;
+  align-items: center;
+  flex-wrap: nowrap;
+  gap: 2px;
+  padding: 2px 4px;
+  border-radius: 999px;
+  background-color: var(--ch-bg-elevated);
+  border: 1px solid var(--ch-border);
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.22);
+  opacity: 0;
+  pointer-events: none;
+  transform: translateY(2px);
+  transition: opacity 0.14s ease, transform 0.14s ease;
+}
+
+[dir="rtl"] .ch-msg-actions {
+  right: auto;
+  left: 10px;
+}
+
+.ch-msg-card:hover .ch-msg-actions,
+.ch-msg-card:focus-within .ch-msg-actions,
+.ch-msg-card.rx-open .ch-msg-actions,
+.ch-msg-card.actions-open .ch-msg-actions {
+  opacity: 1;
+  pointer-events: auto;
+  transform: translateY(0);
+}
+
+.ch-msg-action-btn {
+  background: transparent;
+  border: 1px solid transparent;
+  color: var(--ch-text-secondary);
+  border-radius: 999px;
+  min-width: 28px;
+  min-height: 26px;
+  padding: 2px 6px;
+  font-size: 13px;
+  line-height: 1;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 auto;
+  transition: background-color 0.1s ease, border-color 0.1s ease, color 0.1s ease;
+}
+
+.ch-msg-action-btn.ch-rx-toggle {
+  font-size: 12.5px;
+  font-weight: 600;
+}
+
+.ch-msg-action-btn:hover,
+.ch-msg-action-btn:focus-visible,
+.ch-msg-action-btn.open {
+  background-color: var(--ch-bg-active);
+  border-color: var(--ch-accent);
+  color: var(--ch-text-primary);
+}
+
+.ch-msg-action-btn.ch-msg-action-danger:hover,
+.ch-msg-action-btn.ch-msg-action-danger:focus-visible {
+  background-color: rgba(239, 68, 68, 0.18);
+  border-color: rgba(239, 68, 68, 0.55);
+  color: #fca5a5;
+}
+
+/* Shared Floating Slide-Out Emoji Drawer */
+.ch-rx-popover {
+  position: fixed;
+  z-index: 95;
+  width: min(304px, calc(100vw - 16px));
+  background-color: var(--ch-bg-elevated);
+  border: 1px solid var(--ch-border);
+  border-radius: 12px;
+  box-shadow: 0 12px 30px rgba(0, 0, 0, 0.35);
+  padding: 8px;
+  opacity: 0;
+  transform: translateY(-6px) scale(0.97);
+  pointer-events: none;
+  transition: transform 0.18s cubic-bezier(0.2, 0.8, 0.2, 1), opacity 0.16s ease;
+}
+
+.ch-rx-popover.open {
+  opacity: 1;
+  transform: translateY(0) scale(1);
+  pointer-events: auto;
+}
+
+.ch-rx-popover.hidden {
+  display: none;
+}
+
+.ch-rx-popover-head {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 6px;
+}
+
+.ch-rx-search {
+  flex: 1;
+  min-width: 0;
+  font-size: 12.5px;
+  padding: 5px 8px;
+  border-radius: 7px;
+  border: 1px solid var(--ch-border);
+  background-color: var(--ch-bg-sidebar);
+  color: var(--ch-text-primary);
+}
+
+.ch-rx-search:focus {
+  outline: none;
+  border-color: var(--ch-accent);
+}
+
+.ch-rx-tabs {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  overflow-x: auto;
+  padding-bottom: 6px;
+  margin-bottom: 6px;
+  border-bottom: 1px solid var(--ch-border);
+  scrollbar-width: none;
+}
+
+.ch-rx-tabs::-webkit-scrollbar {
+  display: none;
+}
+
+.ch-rx-tab {
+  border-radius: 999px;
+  padding: 3px 8px;
+  font-size: 12px;
+  background: transparent;
+  border: 1px solid transparent;
+  color: var(--ch-text-secondary);
+  cursor: pointer;
+  flex: 0 0 auto;
+  white-space: nowrap;
+}
+
+.ch-rx-tab:hover,
+.ch-rx-tab.active {
+  background-color: var(--ch-bg-active);
+  border-color: var(--ch-accent);
+  color: var(--ch-text-primary);
+}
+
+.ch-rx-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(34px, 1fr));
+  gap: 4px;
+  max-height: 204px;
+  overflow-y: auto;
+  scrollbar-width: thin;
+  padding: 2px;
+}
+
+.ch-rx-choice {
+  width: 100%;
+  height: 34px;
+  border-radius: 7px;
+  border: 1px solid transparent;
+  background: transparent;
+  font-size: 18px;
+  line-height: 1;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  transition: background-color 0.1s ease, transform 0.1s ease;
+}
+
+.ch-rx-choice:hover {
+  background-color: var(--ch-bg-hover);
+  transform: scale(1.08);
+}
+
+.ch-rx-choice.active {
+  background-color: var(--ch-bg-active);
+  border-color: var(--ch-accent);
+}
+
+.ch-rx-empty {
+  grid-column: 1 / -1;
+  text-align: center;
+  font-size: 12px;
+  color: var(--ch-text-muted);
+  padding: 14px 6px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ch-msg-actions,
+  .ch-msg-action-btn,
+  .ch-rx-popover,
+  .ch-rx-popover.open,
+  .ch-rx-choice {
+    transition: none;
+  }
+}
+
+.ch-thread-btn {
+  background: transparent;
+  border: none;
+  color: var(--ch-accent);
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  padding: 3px 6px;
+  min-height: 26px;
+}
+
+/* Composer Bar */
+.ch-composer-wrap {
+  padding: 10px 18px 16px;
+  border-top: 1px solid var(--ch-border);
+  background-color: var(--ch-bg-stage);
+}
+
+.ch-upload-progress {
+  margin-bottom: 8px;
+  background-color: var(--ch-bg-sidebar);
+  border: 1px solid var(--ch-border);
+  border-radius: 6px;
+  padding: 6px 10px;
+  font-size: 12px;
+}
+
+.ch-upload-progress.hidden {
+  display: none;
+}
+
+.ch-progress-track {
+  width: 100%;
+  height: 6px;
+  background-color: var(--ch-bg-elevated);
+  border-radius: 3px;
+  overflow: hidden;
+  margin-top: 4px;
+}
+
+.ch-progress-fill {
+  height: 100%;
+  background-color: var(--ch-accent);
+  width: 0%;
+  transition: width 0.2s ease;
+}
+
+.ch-typing-indicator {
+  font-size: 11.5px;
+  color: var(--ch-text-secondary);
+  min-height: 16px;
+  margin-bottom: 4px;
+}
+
+.ch-composer-box {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  background-color: var(--ch-bg-sidebar);
+  border: 1px solid var(--ch-border);
+  border-radius: 8px;
+  padding: 6px 10px;
+}
+
+.ch-composer-input {
+  flex: 1 1 auto;
+  min-width: 0;
+  background: transparent;
+  border: none;
+  color: var(--ch-text-primary);
+  font-size: 14px;
+  font-family: var(--ch-font);
+  resize: none;
+  height: 24px;
+  max-height: 110px;
+  outline: none;
+}
+
+.ch-send-btn {
+  background-color: var(--ch-accent);
+  color: var(--ch-on-accent);
+  border: none;
+  border-radius: 6px;
+  padding: 6px 14px;
+  font-weight: 700;
+  font-size: 13px;
+  cursor: pointer;
+}
+
+.ch-send-btn:hover {
+  background-color: var(--ch-accent-hover);
+}
+
+/* ============================================================================
+   4. RIGHT CONTEXT PANEL (320px): SUNDAY GAME-DAY CARD, THREADS & MEMBERS
+   ============================================================================ */
+.ch-context-panel {
+  background-color: var(--ch-bg-sidebar);
+  border-inline-start: 1px solid var(--ch-border);
+  display: flex;
+  flex-direction: column;
+  height: 100vh;
+  height: 100dvh;
+  min-width: 0;
+  min-height: 0;
+  overflow: hidden;
+}
+
+.ch-context-tabs {
+  height: 54px;
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  border-bottom: 1px solid var(--ch-border);
+}
+
+.ch-context-tab {
+  background: transparent;
+  border: none;
+  border-bottom: 2px solid transparent;
+  color: var(--ch-text-secondary);
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.ch-context-tab.active {
+  color: var(--ch-text-primary);
+  border-bottom-color: var(--ch-accent);
+  background-color: var(--ch-bg-active);
+}
+
+.ch-context-body {
+  flex: 1;
+  overflow-y: auto;
+  padding: 14px;
+}
+
+.ch-widget-card {
+  background-color: var(--ch-bg-stage);
+  border: 1px solid var(--ch-border);
+  border-radius: 10px;
+  padding: 12px;
+  margin-bottom: 12px;
+}
+
+.ch-widget-title {
+  font-size: 13px;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--ch-text-secondary);
+  margin: 0 0 8px 0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.ch-rsvp-btn-group {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  margin-top: 10px;
+}
+
+.ch-rsvp-btn {
+  padding: 8px 10px;
+  border-radius: 6px;
+  border: 1px solid var(--ch-border);
+  background-color: var(--ch-bg-elevated);
+  color: var(--ch-text-primary);
+  font-weight: 700;
+  font-size: 12.5px;
+  cursor: pointer;
+}
+
+.ch-rsvp-btn.attending.active {
+  background-color: var(--ch-green);
+  color: #ffffff;
+  border-color: var(--ch-green);
+}
+
+.ch-rsvp-btn.declined.active {
+  background-color: rgba(220, 38, 38, 0.14);
+  color: var(--ch-danger);
+  border-color: var(--ch-danger);
+}
+
+/* 28-Slot Batting Practice Grid */
+.ch-bp-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 6px;
+  margin-top: 8px;
+}
+
+.ch-bp-slot {
+  background-color: var(--ch-bg-sidebar);
+  border: 1px solid var(--ch-border);
+  border-radius: 5px;
+  padding: 5px 4px;
+  font-size: 11px;
+  text-align: center;
+  cursor: pointer;
+  color: var(--ch-text-secondary);
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  min-width: 0;
+}
+
+.ch-bp-slot-name {
+  display: block;
+  width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.ch-bp-slot-song {
+  display: block;
+  width: 100%;
+  font-size: 9.5px;
+  font-weight: 500;
+  color: var(--ch-text-muted);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.ch-bp-slot.taken {
+  background-color: var(--ch-bg-surface);
+  color: var(--ch-text-muted);
+}
+
+.ch-bp-slot.mine {
+  background-color: var(--ch-bg-active);
+  border-color: var(--ch-accent);
+  color: var(--ch-text-primary);
+  font-weight: 700;
+}
+
+.ch-bp-slot.dj-playing {
+  border-color: var(--ch-gold, #fbbf24);
+  box-shadow: 0 0 0 1px var(--ch-gold, #fbbf24);
+}
+
+.ch-bp-slot-play {
+  display: inline-block;
+  margin-top: 2px;
+  padding: 1px 5px;
+  font-size: 9px;
+  border-radius: 3px;
+  background: rgba(251, 191, 36, 0.16);
+  color: var(--ch-gold, #fbbf24);
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.ch-bp-slot-play:hover {
+  background: rgba(251, 191, 36, 0.3);
+}
+
+.ch-bp-slot-actions-row {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  margin-top: 2px;
+}
+
+.ch-bp-slot-actions-row .ch-bp-slot-play {
+  margin-top: 0;
+}
+
+.ch-bp-slot-edit {
+  display: inline-block;
+  padding: 1px 4px;
+  font-size: 9px;
+  border-radius: 3px;
+  background: rgba(255, 255, 255, 0.08);
+  color: var(--ch-text-secondary);
+  cursor: pointer;
+}
+
+.ch-bp-slot-edit:hover {
+  background: var(--ch-bg-active);
+  color: var(--ch-accent);
+}
+
+.ch-bp-song-results {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 100%;
+  margin-top: 4px;
+  z-index: 120;
+  background: var(--ch-bg-sidebar);
+  border: 1px solid var(--ch-border);
+  border-radius: 6px;
+  box-shadow: var(--ch-shadow-float);
+  max-height: 220px;
+  overflow-y: auto;
+}
+
+.ch-bp-song-results.hidden {
+  display: none;
+}
+
+.ch-bp-song-option {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  text-align: left;
+  padding: 7px 9px;
+  border: none;
+  border-bottom: 1px solid var(--ch-border);
+  background: transparent;
+  color: var(--ch-text-primary);
+  cursor: pointer;
+  font-size: 12px;
+}
+
+.ch-bp-song-option:hover {
+  background: var(--ch-bg-hover);
+}
+
+.ch-bp-dj-bar {
+  background: var(--ch-bg-surface);
+  border: 1px solid var(--ch-border);
+  border-radius: 6px;
+  padding: 8px 9px;
+  margin-bottom: 8px;
+}
+
+.ch-bp-dj-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.ch-bp-dj-label {
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--ch-gold, #fbbf24);
+  letter-spacing: 0.02em;
+}
+
+.ch-bp-dj-controls {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.ch-bp-dj-btn {
+  background: var(--ch-bg-sidebar);
+  border: 1px solid var(--ch-border);
+  color: var(--ch-text-primary);
+  border-radius: 4px;
+  padding: 2px 7px;
+  font-size: 11px;
+  cursor: pointer;
+}
+
+.ch-bp-dj-btn:hover {
+  border-color: var(--ch-accent);
+}
+
+.ch-bp-dj-btn.ch-bp-dj-play {
+  background: var(--ch-accent);
+  border-color: var(--ch-accent);
+  color: #fff;
+  font-weight: 700;
+}
+
+.ch-bp-dj-now {
+  font-size: 11px;
+  color: var(--ch-text-secondary);
+  margin-top: 5px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.ch-bp-dj-yt-wrap {
+  margin-top: 6px;
+  border-radius: 5px;
+  overflow: hidden;
+  border: 1px solid var(--ch-border);
+}
+
+/* Modals */
+.ch-modal-backdrop {
+  position: fixed;
+  inset: 0;
+  background-color: rgba(0, 0, 0, 0.72);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 100;
+}
+
+.ch-modal-backdrop.hidden {
+  display: none;
+}
+
+.ch-modal {
+  background-color: var(--ch-bg-stage);
+  border: 1px solid var(--ch-border);
+  border-radius: 12px;
+  width: 92%;
+  max-width: 480px;
+  padding: 20px;
+  color: var(--ch-text-primary);
+}
+
+.ch-input {
+  width: 100%;
+  padding: 8px 10px;
+  border-radius: 6px;
+  border: 1px solid var(--ch-border);
+  background-color: var(--ch-bg-sidebar);
+  color: var(--ch-text-primary);
+  margin-top: 4px;
+  margin-bottom: 12px;
+}
+
+.ch-mobile-toggle-btn,
+.ch-context-toggle-btn,
+.ch-mobile-close-btn,
+.ch-context-close-btn {
+  display: none;
+}
+
+.ch-mobile-backdrop {
+  display: none;
+}
+
+.ch-auth-banner,
+.ch-muted-banner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+  padding: 10px 16px;
+  background-color: rgba(253, 90, 30, 0.14);
+  border-bottom: 1px solid rgba(253, 90, 30, 0.35);
+  color: var(--ch-text-primary);
+  font-size: 13px;
+  flex-shrink: 0;
+}
+
+.ch-muted-banner {
+  background-color: rgba(231, 76, 60, 0.16);
+  border-bottom-color: rgba(231, 76, 60, 0.4);
+}
+
+.ch-auth-banner.hidden,
+.ch-muted-banner.hidden,
+.hidden {
+  display: none !important;
+}
+
+.ch-context-tabs.has-mod {
+  grid-template-columns: repeat(4, 1fr);
+}
+
+.ch-context-tabs.has-mod .ch-context-tab {
+  font-size: 11px;
+  padding: 0 3px;
+  white-space: nowrap;
+}
+
+.ch-channel-item {
+  position: relative;
+}
+
+.ch-channel-edit-btn {
+  background: transparent;
+  border: none;
+  color: var(--ch-text-muted);
+  cursor: pointer;
+  font-size: 12px;
+  padding: 2px 4px;
+  min-width: 26px;
+  min-height: 26px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 4px;
+  line-height: 1;
+}
+
+.ch-channel-edit-btn:hover {
+  color: var(--ch-text-primary);
+  background: var(--ch-bg-hover);
+}
+
+.ch-dm-hide-btn {
+  opacity: 0.72;
+  transition: opacity 0.15s ease, color 0.15s ease, background 0.15s ease;
+}
+
+.ch-channel-item:hover .ch-dm-hide-btn,
+.ch-dm-hide-btn:focus-visible {
+  opacity: 1;
+}
+
+.ch-dm-hide-btn:hover {
+  color: var(--ch-danger);
+  background: rgba(239, 68, 68, 0.18);
+}
+
+.ch-msg-hidden-notice {
+  background: rgba(243, 156, 18, 0.12);
+  border: 1px dashed rgba(243, 156, 18, 0.45);
+  border-radius: 6px;
+  padding: 7px 10px;
+  font-size: 12.5px;
+  color: var(--ch-gold);
+  margin: 4px 0;
+}
+
+.ch-msg-muted-stub {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+  padding: 6px 10px;
+  border-radius: 6px;
+  background: var(--ch-bg-surface);
+  border: 1px dashed var(--ch-border);
+  font-size: 12px;
+  color: var(--ch-text-muted);
+}
+
+.ch-msg-blocked-stub {
+  border-color: rgba(239, 68, 68, 0.35);
+}
+
+.ch-mod-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  font-size: 12.5px;
+}
+
+.ch-mod-item {
+  background: var(--ch-bg-surface);
+  border: 1px solid var(--ch-border);
+  border-radius: 6px;
+  padding: 8px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.ch-mod-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+}

@@ -552,9 +552,8 @@ function registerVisitorErasureTests() {
     await t.test('7. Self-service Visitor erasure UI, ES6 safety, and 14-locale i18n key parity', () => {
       const loginHtml = fs.readFileSync(path.join(ROOT_DIR, 'public', 'login.html'), 'utf8');
       const loginJs = fs.readFileSync(path.join(ROOT_DIR, 'public', 'js', 'login.js'), 'utf8');
-      const apiJs = fs.existsSync(path.join(ROOT_DIR, 'public', 'js', 'api', 'ui.js'))
-        ? fs.readFileSync(path.join(ROOT_DIR, 'public', 'js', 'api', 'ui.js'), 'utf8')
-        : fs.readFileSync(path.join(ROOT_DIR, 'public', 'js', 'api.js'), 'utf8');
+      const apiJs = ['theme-banner.js', 'ui.js']
+        .map((f) => fs.readFileSync(path.join(ROOT_DIR, 'public', 'js', 'api', f), 'utf8')).join('\n');
       const apiEndpointsJs = fs.existsSync(path.join(ROOT_DIR, 'public', 'js', 'api', 'endpoints.js'))
         ? fs.readFileSync(path.join(ROOT_DIR, 'public', 'js', 'api', 'endpoints.js'), 'utf8')
         : apiJs;

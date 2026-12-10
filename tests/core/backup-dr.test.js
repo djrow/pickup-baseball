@@ -737,7 +737,7 @@ function registerBackupDrTests() {
 
     await t.test('5. Admin UI & 14-locale i18n parity for two-mode backup controls', () => {
       const adminHtml = fs.readFileSync(path.join(ROOT_DIR, 'public', 'admin.html'), 'utf8');
-      const adminJs = ['admin/backup.js', 'admin/events-tasks.js', 'admin/users-moderation.js', 'admin/content-media.js', 'admin.js']
+      const adminJs = ['admin/backup.js', 'admin/events-create.js', 'admin/events-tasks.js', 'admin/users-moderation.js', 'admin/content-media.js', 'admin.js']
         .map((f) => fs.readFileSync(path.join(ROOT_DIR, 'public', 'js', f), 'utf8'))
         .join('\n');
       const apiJs = fs.existsSync(path.join(ROOT_DIR, 'public', 'js', 'api', 'i18n.js'))
@@ -789,7 +789,7 @@ function registerBackupDrTests() {
 
       // Verify 5-module Admin split (backup, events-tasks, users-moderation, content-media, admin) exposes zero window.* page functions
       const vm = require('node:vm');
-      const adminModules = ['admin/backup.js', 'admin/events-tasks.js', 'admin/users-moderation.js', 'admin/content-media.js', 'admin.js'];
+      const adminModules = ['admin/backup.js', 'admin/events-create.js', 'admin/events-tasks.js', 'admin/users-moderation.js', 'admin/content-media.js', 'admin.js'];
       const baselineWindow = {
         API: {
           isFeatureEnabled: () => true,

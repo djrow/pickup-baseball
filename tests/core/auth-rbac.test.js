@@ -584,7 +584,8 @@ test('T3: User Role Management & Session Persistence', async (t) => {
     assert.ok(adminHtml.includes('class="table-responsive admin-users-scroll-container"'), 'admin.html must have scrollable container class');
     assert.ok(adminHtml.includes('data-table-compact'), 'admin.html accounts table must use data-table-compact class');
 
-    const styleCss = fs.readFileSync(path.join(ctx.rootDir, 'public', 'css', 'style.css'), 'utf8');
+    const styleCss = ['style.css', 'style/components.css', 'style/theme-calendar.css', 'style/rsvp-layout.css']
+      .map((f) => fs.readFileSync(path.join(ctx.rootDir, 'public', 'css', f), 'utf8')).join('\n');
     assert.ok(styleCss.includes('.admin-users-scroll-container'), 'style.css must define .admin-users-scroll-container');
     assert.ok(styleCss.includes('max-height: 380px'), 'style.css must constrain max-height for user accounts container');
     assert.ok(styleCss.includes('overflow-y: auto'), 'style.css must enable vertical scroll on container');
@@ -592,7 +593,7 @@ test('T3: User Role Management & Session Persistence', async (t) => {
     assert.ok(styleCss.includes('.data-table-compact'), 'style.css must define compact table styling');
     assert.ok(styleCss.includes('padding: 5px 10px'), 'style.css must compactify vertical padding on table cells');
 
-    const adminJs = ['admin/backup.js', 'admin/events-tasks.js', 'admin/users-moderation.js', 'admin/content-media.js', 'admin.js']
+    const adminJs = ['admin/backup.js', 'admin/events-create.js', 'admin/events-tasks.js', 'admin/users-moderation.js', 'admin/content-media.js', 'admin.js']
       .map((f) => fs.readFileSync(path.join(ctx.rootDir, 'public', 'js', f), 'utf8'))
       .join('\n');
     assert.ok(adminJs.includes('admin-user-search-input'), 'admin.js must query search input');
@@ -612,7 +613,7 @@ test('T3: User Role Management & Session Persistence', async (t) => {
     assert.ok(adminHtml.includes('href="#admin-security-section"'), 'admin.html top nav must link directly to #admin-security-section');
     assert.ok(!adminHtml.includes('href="/login.html#security-management-section"'), 'admin.html must not bounce to login.html for security settings');
 
-    const adminJs = ['admin/backup.js', 'admin/events-tasks.js', 'admin/users-moderation.js', 'admin/content-media.js', 'admin.js']
+    const adminJs = ['admin/backup.js', 'admin/events-create.js', 'admin/events-tasks.js', 'admin/users-moderation.js', 'admin/content-media.js', 'admin.js']
       .map((f) => fs.readFileSync(path.join(ctx.rootDir, 'public', 'js', f), 'utf8'))
       .join('\n');
     assert.ok(adminJs.includes('setupAdminSecurity'), 'admin.js must define setupAdminSecurity');
@@ -638,7 +639,7 @@ test('T3: User Role Management & Session Persistence', async (t) => {
     assert.ok(res.data.error.includes('Invalid role'), 'Error message must specify invalid role');
 
     // 2. Verify admin.js, login.js, and profile.js do not have facilitator role references
-    const adminJs = ['admin/backup.js', 'admin/events-tasks.js', 'admin/users-moderation.js', 'admin/content-media.js', 'admin.js']
+    const adminJs = ['admin/backup.js', 'admin/events-create.js', 'admin/events-tasks.js', 'admin/users-moderation.js', 'admin/content-media.js', 'admin.js']
       .map((f) => fs.readFileSync(path.join(ctx.rootDir, 'public', 'js', f), 'utf8'))
       .join('\n');
     assert.ok(!adminJs.includes('value="facilitator"'), 'admin.js must not contain facilitator role option');
@@ -710,7 +711,7 @@ test('T3: User Role Management & Session Persistence', async (t) => {
 
   await t.test('T3.11: Display name formatting renders First L. with collision disambiguation across community UI', async () => {
     const vm = require('node:vm');
-    const apiCode = ['api/i18n.js', 'api/ui.js', 'api/endpoints.js', 'api.js']
+    const apiCode = ['api/i18n.js', 'api/theme-banner.js', 'api/ui.js', 'api/endpoints.js', 'api/media-calendar.js', 'api.js']
       .map((rel) => path.join(ctx.rootDir, 'public', 'js', rel))
       .filter((p) => fs.existsSync(p))
       .map((p) => fs.readFileSync(p, 'utf8'))
@@ -773,11 +774,11 @@ test('T3: User Role Management & Session Persistence', async (t) => {
 
     // 5. Verify public/community modules wire through display-name formatting
     const appJs = fs.readFileSync(path.join(ctx.rootDir, 'public', 'js', 'app.js'), 'utf8');
-    const eventJs = ['event/rsvp.js', 'event/organizer.js', 'event/bp.js', 'event.js']
+    const eventJs = ['event/roster.js', 'event/rsvp.js', 'event/organizer.js', 'event/bp.js', 'event.js']
       .map((f) => fs.readFileSync(path.join(ctx.rootDir, 'public', 'js', f), 'utf8'))
       .join('\n');
-    const galleryJs = fs.readFileSync(path.join(ctx.rootDir, 'public', 'js', 'gallery.js'), 'utf8');
-    const clubhouseJs = ['clubhouse/layout.js', 'clubhouse/messages.js', 'clubhouse/e2ee-ui.js', 'clubhouse/panels.js', 'clubhouse.js']
+    const galleryJs = ['gallery/render.js', 'gallery/upload.js', 'gallery.js'].map((f) => fs.readFileSync(path.join(ctx.rootDir, 'public', 'js', f), 'utf8')).join('\n');
+    const clubhouseJs = ['clubhouse/layout.js', 'clubhouse/shell-controls.js', 'clubhouse/reactions.js', 'clubhouse/messages.js', 'clubhouse/composer.js', 'clubhouse/e2ee-ui.js', 'clubhouse/bp-dj.js', 'clubhouse/directory-mod.js', 'clubhouse/panels.js', 'clubhouse.js']
       .map((f) => fs.readFileSync(path.join(ctx.rootDir, 'public', 'js', f), 'utf8'))
       .join('\n');
     assert.ok(appJs.includes('API.formatDisplayName(data.user.name') && appJs.includes('API.formatDisplayName(post.author_name'), 'app.js must abbreviate welcome & post author names');
@@ -992,7 +993,7 @@ test('T3: User Role Management & Session Persistence', async (t) => {
     assert.ok(adminUsers.data.users.some((u) => u.id === legacyId));
 
     // Verify shared API.isMemberRole helper and admin UI dropdown compatibility
-    const apiCode = ['api/i18n.js', 'api/ui.js', 'api/endpoints.js', 'api.js']
+    const apiCode = ['api/i18n.js', 'api/theme-banner.js', 'api/ui.js', 'api/endpoints.js', 'api/media-calendar.js', 'api.js']
       .map((rel) => path.join(ctx.rootDir, 'public', 'js', rel))
       .filter((p) => fs.existsSync(p))
       .map((p) => fs.readFileSync(p, 'utf8'))

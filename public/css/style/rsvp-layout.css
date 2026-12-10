@@ -1,0 +1,956 @@
+/*
+ * Copyright 2026 Pickup Baseball Foundation
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *     http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+/* ==========================================================================
+   Simplified Group RSVP Steppers, Tasks Checklist & Spectator Badges (v26)
+   ========================================================================== */
+
+.rsvp-counters-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
+  gap: 12px;
+  margin-bottom: 10px;
+}
+
+.rsvp-counter-card {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px 14px;
+  border-radius: var(--radius-sm);
+  border: 1.5px solid var(--border);
+  background: var(--bg-subtle);
+  transition: border-color 0.15s, background-color 0.15s, box-shadow 0.15s;
+}
+
+.rsvp-counter-card.is-active {
+  border-color: var(--as-green-border);
+  background: var(--bg-card);
+  box-shadow: var(--shadow-sm);
+}
+
+.rsvp-counter-info {
+  min-width: 0;
+}
+
+.rsvp-counter-title {
+  font-weight: 800;
+  font-size: 0.98rem;
+  color: var(--secondary);
+  line-height: 1.25;
+}
+
+.rsvp-counter-sub {
+  font-size: 0.77rem;
+  color: var(--text-muted);
+  margin-top: 2px;
+}
+
+.rsvp-stepper {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+}
+
+.stepper-btn {
+  width: 34px;
+  height: 34px;
+  border-radius: 8px;
+  border: 1.5px solid var(--border);
+  background: var(--bg-card);
+  color: var(--secondary);
+  font-size: 1.15rem;
+  font-weight: 800;
+  line-height: 1;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  user-select: none;
+  transition: background-color 0.12s, border-color 0.12s, color 0.12s, transform 0.05s;
+}
+
+.stepper-btn:hover:not(:disabled) {
+  border-color: var(--giants-orange);
+  color: var(--giants-orange);
+  background: var(--giants-orange-light);
+}
+
+.stepper-btn:active:not(:disabled) {
+  transform: translateY(1px);
+}
+
+.stepper-btn:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+.stepper-input {
+  width: 44px !important;
+  height: 34px;
+  padding: 0 4px !important;
+  text-align: center;
+  font-weight: 800;
+  font-size: 1rem !important;
+  font-variant-numeric: tabular-nums;
+  border-radius: 8px !important;
+  border: 1.5px solid var(--border) !important;
+  background: var(--bg-input) !important;
+  color: var(--text-main) !important;
+  -moz-appearance: textfield;
+}
+
+.stepper-input::-webkit-outer-spin-button,
+.stepper-input::-webkit-inner-spin-button {
+  -webkit-appearance: none;
+  margin: 0;
+}
+
+.rsvp-group-summary {
+  font-size: 0.84rem;
+  font-weight: 600;
+  color: var(--secondary);
+  background: var(--as-green-subtle);
+  border: 1px solid var(--as-green-border);
+  border-radius: 8px;
+  padding: 7px 12px;
+  margin-bottom: 14px;
+}
+
+.rsvp-group-summary.is-empty {
+  background: var(--giants-orange-light);
+  border-color: var(--giants-orange-border);
+  color: var(--giants-orange);
+}
+
+.rsvp-tasks-checklist {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(265px, 1fr));
+  gap: 8px;
+}
+
+.rsvp-task-row {
+  display: flex;
+  align-items: flex-start;
+  gap: 9px;
+  padding: 9px 12px;
+  border: 1.5px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--bg-card);
+  cursor: pointer;
+  margin-bottom: 0;
+  font-weight: normal;
+  transition: border-color 0.12s, background-color 0.12s;
+}
+
+.rsvp-task-row:hover:not(.is-disabled):not(.is-readonly) {
+  border-color: var(--giants-orange);
+}
+
+.rsvp-task-row.is-checked {
+  border-color: var(--as-green);
+  background: var(--as-green-subtle);
+}
+
+.rsvp-task-row.is-disabled {
+  background: var(--bg-subtle);
+  cursor: not-allowed;
+  opacity: 0.85;
+}
+
+.rsvp-task-row.is-readonly {
+  cursor: default;
+  background: var(--bg-subtle);
+}
+
+.rsvp-task-row input[type="checkbox"] {
+  width: 17px;
+  height: 17px;
+  margin-top: 2px;
+  flex-shrink: 0;
+  accent-color: var(--as-green);
+  cursor: inherit;
+}
+
+.rsvp-optional-details {
+  border: 1px dashed var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--bg-subtle);
+  margin-bottom: 16px;
+}
+
+.rsvp-optional-details summary {
+  padding: 9px 14px;
+  font-size: 0.86rem;
+  font-weight: 700;
+  color: var(--secondary);
+  cursor: pointer;
+  list-style: none;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  user-select: none;
+}
+
+.rsvp-optional-details summary::-webkit-details-marker {
+  display: none;
+}
+
+.rsvp-optional-details summary::before {
+  content: "+";
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  font-weight: 800;
+  font-size: 0.85rem;
+  line-height: 1;
+}
+
+.rsvp-optional-details[open] summary::before {
+  content: "−";
+}
+
+.rsvp-optional-body {
+  padding: 4px 14px 14px 14px;
+  border-top: 1px solid var(--border);
+  padding-top: 12px;
+}
+
+.rsvp-actions-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.rsvp-cancel-btn {
+  border-color: var(--border) !important;
+  color: var(--text-muted) !important;
+  font-size: 0.88rem;
+  padding: 9px 14px;
+}
+
+.rsvp-cancel-btn:hover {
+  border-color: #ef4444 !important;
+  background: rgba(239, 68, 68, 0.08) !important;
+  color: #ef4444 !important;
+}
+
+.badge-spectator {
+  background: var(--bg-subtle);
+  color: var(--secondary);
+  border: 1px solid var(--border);
+}
+
+.badge-volunteer {
+  background: var(--giants-orange-light);
+  color: var(--giants-orange);
+  border: 1px solid var(--giants-orange-border);
+}
+
+/* ==========================================================================
+   Live Cloud Calendar Sync Pill & Subscription Panel (.ics / webcal://)
+   ========================================================================== */
+.calendar-subtitle-row {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 3px;
+}
+
+.calendar-subtitle-row .calendar-subtitle {
+  margin: 0;
+}
+
+.calendar-sync-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 10px;
+  min-height: 28px;
+  border-radius: 999px;
+  font-size: 0.75rem;
+  font-weight: 700;
+  font-family: inherit;
+  line-height: 1.4;
+  border: 1px solid var(--border);
+  background: var(--bg-subtle);
+  color: var(--text-muted);
+  cursor: pointer;
+  transition: border-color 0.15s, background-color 0.15s, color 0.15s;
+}
+
+.calendar-sync-pill:hover {
+  border-color: var(--secondary);
+  color: var(--secondary);
+}
+
+.calendar-sync-pill .sync-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--text-muted);
+  flex-shrink: 0;
+}
+
+.calendar-sync-pill .sync-refresh-icon {
+  font-size: 0.82rem;
+  line-height: 1;
+  opacity: 0.78;
+}
+
+.calendar-sync-pill.is-synced {
+  background: rgba(22, 163, 74, 0.1);
+  border-color: rgba(22, 163, 74, 0.32);
+  color: #116932;
+}
+
+[data-theme="dark"] .calendar-sync-pill.is-synced {
+  background: rgba(34, 197, 94, 0.14);
+  border-color: rgba(34, 197, 94, 0.38);
+  color: #4ade80;
+}
+
+.calendar-sync-pill.is-synced .sync-dot {
+  background: #16a34a;
+}
+
+[data-theme="dark"] .calendar-sync-pill.is-synced .sync-dot {
+  background: #4ade80;
+}
+
+.calendar-sync-pill.is-offline {
+  background: rgba(217, 119, 6, 0.14);
+  border-color: rgba(217, 119, 6, 0.45);
+  color: #b45309;
+}
+
+[data-theme="dark"] .calendar-sync-pill.is-offline {
+  background: rgba(245, 158, 11, 0.18);
+  border-color: rgba(245, 158, 11, 0.48);
+  color: #fbbf24;
+}
+
+.calendar-sync-pill.is-offline .sync-dot {
+  background: #d97706;
+}
+
+[data-theme="dark"] .calendar-sync-pill.is-offline .sync-dot {
+  background: #fbbf24;
+}
+
+@keyframes pbfSyncSpin {
+  from { transform: rotate(0deg); }
+  to { transform: rotate(360deg); }
+}
+
+.calendar-sync-pill.is-syncing .sync-refresh-icon {
+  display: inline-block;
+  animation: pbfSyncSpin 0.9s linear infinite;
+}
+
+.calendar-subscribe-panel {
+  background: var(--bg-subtle);
+  border: 1.5px solid var(--border);
+  border-inline-start: 4px solid var(--primary);
+  border-radius: var(--radius-sm);
+  padding: 14px 16px;
+  margin-bottom: 16px;
+}
+
+.subscribe-panel-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 12px;
+  margin-bottom: 10px;
+}
+
+.subscribe-panel-title {
+  font-size: 1rem;
+  font-weight: 800;
+  color: var(--secondary);
+  margin: 0 0 3px 0;
+}
+
+.subscribe-panel-desc {
+  font-size: 0.84rem;
+  color: var(--text-muted);
+  margin: 0;
+  line-height: 1.45;
+}
+
+.subscribe-actions-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 10px;
+}
+
+.subscribe-url-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.subscribe-url-input {
+  flex: 1;
+  min-width: 220px;
+  font-size: 16px !important;
+  padding: 6px 10px !important;
+  border-radius: var(--radius-sm) !important;
+  border: 1.5px solid var(--border) !important;
+  background: var(--bg-card) !important;
+  color: var(--text-muted) !important;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+}
+
+/* ==========================================================================
+   Community Highlights & RSS Feed Cards
+   ========================================================================== */
+
+.feed-posts-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+  gap: 22px;
+}
+
+@media (max-width: 640px) {
+  .feed-posts-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+.feed-post-card {
+  display: flex;
+  flex-direction: column;
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  overflow: hidden;
+  box-shadow: var(--shadow-sm);
+  transition: transform 0.15s ease, box-shadow 0.15s ease;
+}
+
+.feed-post-card:hover {
+  transform: translateY(-2px);
+  box-shadow: var(--shadow-md);
+}
+
+.feed-post-media {
+  width: 100%;
+  background: #000;
+  position: relative;
+  overflow: hidden;
+}
+
+.feed-media-youtube {
+  position: relative;
+  width: 100%;
+  padding-top: 56.25%; /* 16:9 Aspect Ratio */
+  background: #000;
+}
+
+.feed-media-youtube iframe {
+  position: absolute;
+  top: 0;
+  inset-inline-start: 0;
+  width: 100%;
+  height: 100%;
+  border: 0;
+}
+
+.feed-post-img {
+  width: 100%;
+  max-height: 380px;
+  object-fit: cover;
+  display: block;
+  background: var(--bg-subtle);
+  cursor: pointer;
+  transition: opacity 0.2s ease;
+}
+
+.feed-post-img:hover {
+  opacity: 0.95;
+}
+
+.feed-post-video {
+  width: 100%;
+  max-height: 380px;
+  background: #000;
+  display: block;
+}
+
+.feed-post-audio-container {
+  padding: 16px;
+  background: var(--bg-subtle);
+  border-bottom: 1px solid var(--border);
+}
+
+.feed-post-audio {
+  width: 100%;
+  display: block;
+}
+
+.feed-post-body {
+  padding: 18px;
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+}
+
+.feed-post-meta {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  font-size: 0.8rem;
+  color: var(--text-muted);
+  margin-bottom: 8px;
+}
+
+.feed-post-title {
+  font-size: 1.15rem;
+  font-weight: 700;
+  color: var(--text-primary);
+  margin: 0 0 8px 0;
+  line-height: 1.35;
+}
+
+.feed-post-text {
+  font-size: 0.92rem;
+  color: var(--text-muted);
+  line-height: 1.55;
+  margin: 0 0 14px 0;
+  white-space: pre-line;
+  flex: 1;
+}
+
+.feed-post-game-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: var(--primary);
+  background: var(--as-green-subtle);
+  border: 1px solid var(--as-green-border);
+  padding: 3px 8px;
+  border-radius: var(--radius-sm);
+  text-decoration: none;
+  width: fit-content;
+  margin-bottom: 10px;
+}
+
+.feed-post-game-tag:hover {
+  text-decoration: underline;
+}
+
+.feed-post-footer {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  margin-top: auto;
+  padding-top: 10px;
+  border-top: 1px solid var(--border);
+  font-size: 0.8rem;
+  color: var(--text-muted);
+}
+
+.feed-empty-state {
+  text-align: center;
+  padding: 48px 20px;
+  border: 1.5px dashed var(--border);
+  border-radius: var(--radius-md);
+  background: var(--bg-subtle);
+}
+
+.feed-empty-state-icon {
+  font-size: 2.2rem;
+  margin-bottom: 8px;
+}
+
+.feed-empty-state-title {
+  font-size: 1.1rem;
+  font-weight: 700;
+  color: var(--secondary);
+  margin-bottom: 6px;
+}
+
+.feed-empty-state-desc {
+  font-size: 0.9rem;
+  color: var(--text-muted);
+  max-width: 460px;
+  margin: 0 auto;
+}
+
+/* ==========================================================================
+   Shared Layout & Subpanel Utilities
+   ========================================================================== */
+.grid-2,
+.grid-2col { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 16px; }
+.flex-between { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; }
+.flex-row-wrap { display: flex; align-items: center; flex-wrap: wrap; gap: 10px; }
+.subpanel { background: var(--bg-subtle); padding: 16px 20px; border-radius: var(--radius-sm); border: 1px solid var(--border); }
+.subpanel-card { background: var(--bg-card); padding: 14px 16px; border-radius: var(--radius-sm); border: 1px solid var(--border); }
+.routine-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 10px; }
+.routine-step { background: var(--bg-card); border: 1px solid var(--border); border-inline-start: 4px solid var(--primary); padding: 10px 14px; border-radius: var(--radius-sm); }
+.routine-step.alt { border-inline-start-color: var(--secondary); }
+.text-muted-sm { font-size: 0.85rem; color: var(--text-muted); margin: 0; }
+
+/* Footer Security Verification Badges */
+.footer-security-badges {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 14px;
+}
+
+.footer-security-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 10px;
+  border-radius: var(--radius-full);
+  background: var(--bg-subtle);
+  border: 1px solid var(--border);
+  color: var(--text-main);
+  font-size: 0.75rem;
+  font-weight: 600;
+  text-decoration: none;
+  line-height: 1.3;
+  transition: transform 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.footer-security-badge:hover {
+  border-color: var(--giants-orange);
+  transform: translateY(-1px);
+  box-shadow: var(--shadow-sm);
+  text-decoration: none;
+}
+
+.footer-security-grade {
+  display: inline-flex;
+  align-items: center;
+  padding: 1px 6px;
+  border-radius: var(--radius-full);
+  background: var(--success-bg);
+  border: 1px solid var(--success-border);
+  color: var(--success);
+  font-size: 0.7rem;
+  font-weight: 800;
+  letter-spacing: 0.02em;
+}
+
+/* ==========================================================================
+   Variant B v3 ("Dugout Split") — Flat Desktop Nav & Shared Two-Column Layout
+   ========================================================================== */
+.nav-inline-links {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  margin-inline-end: 6px;
+}
+
+.nav-inline-link {
+  display: inline-flex;
+  align-items: center;
+  padding: 5px 10px;
+  border-radius: var(--radius-sm);
+  font-size: 0.86rem;
+  font-weight: 600;
+  color: var(--text-muted) !important;
+  text-decoration: none !important;
+  white-space: nowrap;
+  transition: background-color 0.14s ease, color 0.14s ease;
+}
+
+.nav-inline-link:hover {
+  color: var(--text-main) !important;
+  background: var(--bg-subtle);
+}
+
+.nav-inline-link.active {
+  color: var(--as-green) !important;
+  background: var(--as-green-subtle);
+  font-weight: 700;
+}
+
+.nav-inline-link.nav-inline-admin {
+  color: var(--giants-orange) !important;
+}
+
+.nav-inline-link.nav-inline-admin.active,
+.nav-inline-link.nav-inline-admin:hover {
+  background: var(--giants-orange-light);
+}
+
+@media (min-width: 861px) {
+  #nav-menu-dropdown {
+    display: none;
+  }
+}
+
+@media (max-width: 860px) {
+  .nav-inline-links {
+    display: none;
+  }
+}
+
+/* Shared Dugout Split Two-Column Grid */
+.pbf-split {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 344px;
+  gap: 20px;
+  align-items: start;
+}
+
+.pbf-split-main {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.pbf-split-rail {
+  position: sticky;
+  top: 66px;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.pbf-eyebrow {
+  font-size: 0.72rem;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+}
+
+.pbf-num {
+  font-variant-numeric: tabular-nums;
+}
+
+.pbf-card {
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  padding: 18px 20px;
+}
+
+.pbf-card-subtle {
+  background: var(--bg-subtle);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  padding: 14px 16px;
+}
+
+.pbf-section-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-bottom: 12px;
+}
+
+.pbf-section-title {
+  margin: 0;
+  font-size: 1.08rem;
+  font-weight: 800;
+  letter-spacing: -0.025em;
+  color: var(--text-main);
+}
+
+/* Compact Shared Photo Album Hero Banner (preserves API.initHeroBannerSlideshow) */
+section.hero.pbf-hero-compact {
+  padding: 28px 20px 30px;
+  border-bottom: 1px solid var(--border);
+}
+
+section.hero.pbf-hero-compact .hero-title {
+  font-size: clamp(1.55rem, 3vw, 2.05rem);
+  margin-bottom: 6px;
+  letter-spacing: -0.025em;
+}
+
+section.hero.pbf-hero-compact .hero-desc {
+  font-size: 0.94rem;
+  max-width: 600px;
+  margin: 0 auto 14px;
+  line-height: 1.48;
+}
+
+.pbf-hero-actions {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.pbf-hero-ghost-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 14px;
+  border-radius: var(--radius-sm);
+  font-size: 0.85rem;
+  font-weight: 700;
+  color: #ffffff;
+  background: rgba(255, 255, 255, 0.12);
+  border: 1px solid rgba(255, 255, 255, 0.3);
+  text-decoration: none;
+  backdrop-filter: blur(4px);
+  transition: background-color 0.15s ease, border-color 0.15s ease;
+}
+
+.pbf-hero-ghost-btn:hover {
+  background: rgba(255, 255, 255, 0.22);
+  border-color: rgba(255, 255, 255, 0.55);
+  color: #ffffff;
+}
+
+/* Home This Sunday Right-Rail Card */
+.pbf-next-sunday-card {
+  border-top: 3px solid var(--giants-orange);
+}
+
+.pbf-next-sunday-metrics {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+  margin: 12px 0;
+}
+
+.pbf-metric-cell {
+  background: var(--bg-subtle);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  padding: 8px 9px;
+}
+
+.pbf-metric-k {
+  font-size: 0.68rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--text-muted);
+}
+
+.pbf-metric-v {
+  font-size: 0.92rem;
+  font-weight: 800;
+  color: var(--text-main);
+  font-variant-numeric: tabular-nums;
+  margin-top: 2px;
+}
+
+.pbf-privacy-list {
+  margin: 8px 0 10px;
+  padding-inline-start: 16px;
+  font-size: 0.82rem;
+  line-height: 1.5;
+  color: var(--text-muted);
+}
+
+.pbf-privacy-list li {
+  margin-bottom: 5px;
+}
+
+.pbf-privacy-list strong {
+  color: var(--text-main);
+}
+
+.pbf-how-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.pbf-how-item {
+  background: var(--bg-subtle);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  padding: 12px 14px;
+  font-size: 0.84rem;
+  line-height: 1.48;
+  color: var(--text-muted);
+}
+
+.pbf-how-item strong {
+  display: block;
+  color: var(--text-main);
+  font-size: 0.88rem;
+  margin-bottom: 3px;
+}
+
+.pbf-how-item-wide {
+  grid-column: 1 / -1;
+}
+
+@media (max-width: 880px) {
+  .pbf-split {
+    grid-template-columns: 1fr;
+    gap: 16px;
+  }
+
+  .pbf-split-rail {
+    position: static;
+  }
+
+  /* Event Detail Mobile Eye-Path Order: Header/Weather -> Join Us This Sunday Rail -> BP & Roster -> Field Notes */
+  .pbf-split.pbf-split-event {
+    display: flex;
+    flex-direction: column;
+  }
+
+  .pbf-split.pbf-split-event > .pbf-split-main {
+    display: contents;
+  }
+
+  .pbf-split.pbf-split-event .pbf-ev-order-1 { order: 1; }
+  .pbf-split.pbf-split-event .pbf-ev-order-2 { order: 2; }
+  .pbf-split.pbf-split-event > .pbf-split-rail { order: 3; }
+  .pbf-split.pbf-split-event .pbf-ev-order-4 { order: 4; }
+  .pbf-split.pbf-split-event .pbf-ev-order-5 { order: 5; }
+}
+
+@media (max-width: 600px) {
+  .pbf-how-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .pbf-card {
+    padding: 15px 14px;
+  }
+}
+

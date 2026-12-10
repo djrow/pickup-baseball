@@ -34,6 +34,9 @@ test('Clubhouse Frontend & Native Waiver Verification', async (t) => {
     const requiredFiles = [
       'clubhouse.html',
       'css/clubhouse.css',
+      'css/clubhouse/composer-context.css',
+      'css/clubhouse/modals-themes.css',
+      'js/crypto/storage.js',
       'js/crypto.js',
       'js/store.js',
       'js/store/idb.js',
@@ -42,8 +45,13 @@ test('Clubhouse Frontend & Native Waiver Verification', async (t) => {
       'js/store/actions.js',
       'js/rtc.js',
       'js/clubhouse/layout.js',
+      'js/clubhouse/shell-controls.js',
+      'js/clubhouse/reactions.js',
       'js/clubhouse/messages.js',
+      'js/clubhouse/composer.js',
       'js/clubhouse/e2ee-ui.js',
+      'js/clubhouse/bp-dj.js',
+      'js/clubhouse/directory-mod.js',
       'js/clubhouse/panels.js',
       'js/clubhouse.js'
     ];
@@ -59,7 +67,7 @@ test('Clubhouse Frontend & Native Waiver Verification', async (t) => {
     assert.ok(!clubhouseHtml.includes('href="/gallery.html"'), 'clubhouse.html must remove left rail gallery button');
     assert.ok(!clubhouseHtml.includes('HANDBOOK.md'), 'clubhouse.html must remove left rail handbook button');
     assert.ok(clubhouseHtml.includes('id="btn-user-settings"') && clubhouseHtml.includes('id="ch-user-settings-card"'), 'clubhouse.html must place expandable settings button and card in user bar');
-    const layoutJs = fs.readFileSync(path.join(publicDir, 'js/clubhouse/layout.js'), 'utf8');
+    const layoutJs = ['js/clubhouse/layout.js', 'js/clubhouse/shell-controls.js'].map((f) => fs.readFileSync(path.join(publicDir, f), 'utf8')).join('\n');
     assert.ok(layoutJs.includes("href: '/index.html'"), 'layout.js More Pages menu must include Game Calendar (/index.html)');
     assert.ok(clubhouseHtml.includes('id="btn-user-vault"'), 'clubhouse.html must place Security Vault button in user card');
     assert.ok(clubhouseHtml.includes('id="ch-channel-list"'), 'clubhouse.html must include channel sidebar');
@@ -67,12 +75,12 @@ test('Clubhouse Frontend & Native Waiver Verification', async (t) => {
     assert.ok(clubhouseHtml.includes('id="ch-bp-grid"'), 'clubhouse.html must include 28-slot BP grid');
     assert.ok(clubhouseHtml.includes('id="ch-privacy-relay-toggle"'), 'clubhouse.html must include Privacy Relay toggle');
 
-    for (const jsRel of ['js/crypto.js', 'js/store.js', 'js/store/idb.js', 'js/store/e2ee.js', 'js/store/sync.js', 'js/store/actions.js', 'js/rtc.js', 'js/clubhouse/layout.js', 'js/clubhouse/messages.js', 'js/clubhouse/e2ee-ui.js', 'js/clubhouse/panels.js', 'js/clubhouse.js', 'js/waiver.js']) {
+    for (const jsRel of ['js/crypto/storage.js', 'js/crypto.js', 'js/store.js', 'js/store/idb.js', 'js/store/e2ee.js', 'js/store/sync.js', 'js/store/actions.js', 'js/rtc.js', 'js/clubhouse/layout.js', 'js/clubhouse/shell-controls.js', 'js/clubhouse/reactions.js', 'js/clubhouse/messages.js', 'js/clubhouse/composer.js', 'js/clubhouse/e2ee-ui.js', 'js/clubhouse/bp-dj.js', 'js/clubhouse/directory-mod.js', 'js/clubhouse/panels.js', 'js/clubhouse.js', 'js/waiver.js']) {
       const code = fs.readFileSync(path.join(publicDir, jsRel), 'utf8');
       assert.ok(!code.includes('?.'), `${jsRel} must not use optional chaining (?.)`);
       assert.ok(!code.includes('??'), `${jsRel} must not use nullish coalescing (??)`);
     }
-    for (const chRel of ['js/clubhouse/layout.js', 'js/clubhouse/messages.js', 'js/clubhouse/e2ee-ui.js', 'js/clubhouse/panels.js', 'js/clubhouse.js']) {
+    for (const chRel of ['js/clubhouse/layout.js', 'js/clubhouse/shell-controls.js', 'js/clubhouse/reactions.js', 'js/clubhouse/messages.js', 'js/clubhouse/composer.js', 'js/clubhouse/e2ee-ui.js', 'js/clubhouse/bp-dj.js', 'js/clubhouse/directory-mod.js', 'js/clubhouse/panels.js', 'js/clubhouse.js']) {
       const code = fs.readFileSync(path.join(publicDir, chRel), 'utf8');
       assert.ok(code.startsWith('// @ts-check'), `${chRel} must start with // @ts-check`);
     }

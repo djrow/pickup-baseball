@@ -48,7 +48,7 @@
 
   // Auto-compose Event submodules when loaded directly via require() in Node CommonJS test environments
   if ((typeof window === 'undefined' || (typeof module !== 'undefined' && module.exports)) && typeof require === 'function' && typeof EventUI.renderAttendeesRoster !== 'function') {
-    var eventSubmodules = ['./event/rsvp.js', './event/organizer.js', './event/bp.js'];
+    var eventSubmodules = ['./event/roster.js', './event/rsvp.js', './event/organizer.js', './event/bp.js'];
     for (var smIdx = 0; smIdx < eventSubmodules.length; smIdx++) {
       var smRel = eventSubmodules[smIdx];
       try {

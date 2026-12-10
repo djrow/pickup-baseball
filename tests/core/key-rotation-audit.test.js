@@ -511,7 +511,7 @@ function registerKeyRotationAuditTests() {
       const storeJs = ['store.js', 'store/idb.js', 'store/e2ee.js', 'store/sync.js', 'store/actions.js']
         .map((f) => fs.readFileSync(path.join(ROOT_DIR, 'public', 'js', f), 'utf8'))
         .join('\n');
-      const clubhouseJs = ['clubhouse/layout.js', 'clubhouse/messages.js', 'clubhouse/e2ee-ui.js', 'clubhouse/panels.js', 'clubhouse.js']
+      const clubhouseJs = ['clubhouse/layout.js', 'clubhouse/shell-controls.js', 'clubhouse/reactions.js', 'clubhouse/messages.js', 'clubhouse/composer.js', 'clubhouse/e2ee-ui.js', 'clubhouse/bp-dj.js', 'clubhouse/directory-mod.js', 'clubhouse/panels.js', 'clubhouse.js']
         .map((f) => fs.readFileSync(path.join(ROOT_DIR, 'public', 'js', f), 'utf8'))
         .join('\n');
 

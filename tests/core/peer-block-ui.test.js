@@ -288,7 +288,7 @@ function createUiSandbox({ fetchImpl, enDict }) {
   vm.runInNewContext(rtcSrc, sandbox, { filename: 'public/js/rtc.js' });
 
   sandbox.module = { exports: {} };
-  for (const rel of ['clubhouse/layout.js', 'clubhouse/messages.js', 'clubhouse/e2ee-ui.js', 'clubhouse/panels.js', 'clubhouse.js']) {
+  for (const rel of ['clubhouse/layout.js', 'clubhouse/shell-controls.js', 'clubhouse/reactions.js', 'clubhouse/messages.js', 'clubhouse/composer.js', 'clubhouse/e2ee-ui.js', 'clubhouse/bp-dj.js', 'clubhouse/directory-mod.js', 'clubhouse/panels.js', 'clubhouse.js']) {
     const clubhouseSrc = fs.readFileSync(path.join(PUBLIC_DIR, 'js', rel), 'utf8');
     vm.runInNewContext(clubhouseSrc, sandbox, { filename: 'public/js/' + rel });
   }
@@ -742,7 +742,7 @@ function registerPeerBlockUiTests() {
       browserSandbox.addEventListener = function () {};
       browserSandbox.ClubhouseStore = { state: { channels: [], voiceParticipants: [], members: [] }, subscribe() { return function () {}; } };
       browserSandbox.ClubhouseRTC = {};
-      const clubhouseSrc = ['clubhouse/layout.js', 'clubhouse/messages.js', 'clubhouse/e2ee-ui.js', 'clubhouse/panels.js', 'clubhouse.js']
+      const clubhouseSrc = ['clubhouse/layout.js', 'clubhouse/shell-controls.js', 'clubhouse/reactions.js', 'clubhouse/messages.js', 'clubhouse/composer.js', 'clubhouse/e2ee-ui.js', 'clubhouse/bp-dj.js', 'clubhouse/directory-mod.js', 'clubhouse/panels.js', 'clubhouse.js']
         .map((rel) => {
           const src = fs.readFileSync(path.join(PUBLIC_DIR, 'js', rel), 'utf8');
           vm.runInNewContext(src, browserSandbox, { filename: 'public/js/' + rel });
@@ -753,7 +753,7 @@ function registerPeerBlockUiTests() {
 
       // Verify Wave 1b UI files wire new strings through data-i18n / API.t / tClubhouse
       const adminHtml = fs.readFileSync(path.join(PUBLIC_DIR, 'admin.html'), 'utf8');
-      const adminJs = ['admin/backup.js', 'admin/events-tasks.js', 'admin/users-moderation.js', 'admin/content-media.js', 'admin.js']
+      const adminJs = ['admin/backup.js', 'admin/events-create.js', 'admin/events-tasks.js', 'admin/users-moderation.js', 'admin/content-media.js', 'admin.js']
         .map((f) => fs.readFileSync(path.join(PUBLIC_DIR, 'js', f), 'utf8'))
         .join('\n');
       const profileJs = fs.readFileSync(path.join(PUBLIC_DIR, 'js', 'profile.js'), 'utf8');
