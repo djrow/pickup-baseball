@@ -19,12 +19,22 @@
  */
 import { Hono } from 'hono';
 import { verifyUnsubscribeToken, applyUnsubscribe } from '../mailer/preferences.js';
+import { escapeHtml } from '../security.js';
 
 export const notificationsRouter = /** @type {AppHono} */ (new Hono());
 
-async function handle(c) {
+notificationsRouter.get('/unsubscribe', async (c) => {
+  const token = c.req.query('token') || '';
+  const subject = await verifyUnsubscribeToken(c.env, token);
+  if (!subject) return c.json({ error: 'Invalid or tampered unsubscribe token.' }, 400);
+  const safeToken = escapeHtml(token);
+  const html = `<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><title>Unsubscribe</title></head><body><h1>Confirm Unsubscribe</h1><p>Click below to opt out of these email notifications.</p><form method="POST" action="/api/notifications/unsubscribe"><input type="hidden" name="token" value="${safeToken}"><button type="submit">Confirm Unsubscribe</button></form></body></html>`;
+  return c.html(html, 200, { 'Cache-Control': 'no-store' });
+});
+
+notificationsRouter.post('/unsubscribe', async (c) => {
   let token = c.req.query('token') || '';
-  if (!token && c.req.method === 'POST') {
+  if (!token) {
     try {
       const form = await c.req.parseBody();
       token = (form && form.token) ? String(form.token) : '';
@@ -34,7 +44,4 @@ async function handle(c) {
   if (!subject) return c.json({ error: 'Invalid or tampered unsubscribe token.' }, 400);
   await applyUnsubscribe(c.env.DB, c.env, subject);
   return c.json({ success: true, preference: subject.pref, message: 'You have been unsubscribed.' });
-}
-
-notificationsRouter.get('/unsubscribe', handle);
-notificationsRouter.post('/unsubscribe', handle);
+});

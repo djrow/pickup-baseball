@@ -301,6 +301,13 @@ module.exports = function registerSecurityBarrelTests() {
     const readTooBig = await sec.readResponseWithByteCap(bigRes, 4);
     assert.equal(readTooBig.ok, false);
     assert.equal(readTooBig.status, 413);
+
+    const badApps = sec.validateAppscriptRedirectUrl('https://1.2.3.4.bc.googleusercontent.com/x');
+    assert.equal(badApps.ok, false);
+    assert.equal(badApps.status, 403);
+
+    const okApps = sec.validateAppscriptRedirectUrl('https://script.googleusercontent.com/macros/echo?foo=1');
+    assert.equal(okApps.ok, true);
   });
 };
 

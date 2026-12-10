@@ -57,9 +57,10 @@ const DR_TABLE_QUERIES = {
   posts: 'SELECT rowid AS __backup_rowid, * FROM "posts" WHERE rowid > ? ORDER BY rowid ASC LIMIT ?',
   media_items: 'SELECT rowid AS __backup_rowid, * FROM "media_items" WHERE rowid > ? ORDER BY rowid ASC LIMIT ?',
   banned_emails: 'SELECT rowid AS __backup_rowid, * FROM "banned_emails" WHERE rowid > ? ORDER BY rowid ASC LIMIT ?',
-  app_settings: `SELECT rowid AS __backup_rowid, * FROM "app_settings" WHERE key NOT IN ('waiver_provenance_secret', 'appscript_upload_url', 'rate_limit_hmac_secret') AND rowid > ? ORDER BY rowid ASC LIMIT ?`,
+  app_settings: `SELECT rowid AS __backup_rowid, * FROM "app_settings" WHERE key NOT IN ('waiver_provenance_secret', 'appscript_upload_url', 'rate_limit_hmac_secret', 'invite_token_secret') AND rowid > ? ORDER BY rowid ASC LIMIT ?`,
   batting_practice_signups: 'SELECT rowid AS __backup_rowid, * FROM "batting_practice_signups" WHERE rowid > ? ORDER BY rowid ASC LIMIT ?',
   waivers: 'SELECT rowid AS __backup_rowid, * FROM "waivers" WHERE rowid > ? ORDER BY rowid ASC LIMIT ?',
+  push_subscriptions: 'SELECT rowid AS __backup_rowid, * FROM "push_subscriptions" WHERE rowid > ? ORDER BY rowid ASC LIMIT ?',
   consent_records: 'SELECT rowid AS __backup_rowid, * FROM "consent_records" WHERE rowid > ? ORDER BY rowid ASC LIMIT ?',
   email_suppressions: 'SELECT rowid AS __backup_rowid, * FROM "email_suppressions" WHERE rowid > ? ORDER BY rowid ASC LIMIT ?',
   channels: 'SELECT rowid AS __backup_rowid, * FROM "channels" WHERE rowid > ? ORDER BY rowid ASC LIMIT ?',
@@ -74,7 +75,8 @@ const DR_TABLE_QUERIES = {
   user_mutes: 'SELECT rowid AS __backup_rowid, * FROM "user_mutes" WHERE rowid > ? ORDER BY rowid ASC LIMIT ?',
   user_blocks: 'SELECT rowid AS __backup_rowid, * FROM "user_blocks" WHERE rowid > ? ORDER BY rowid ASC LIMIT ?',
   clubhouse_gifs: 'SELECT rowid AS __backup_rowid, * FROM "clubhouse_gifs" WHERE rowid > ? ORDER BY rowid ASC LIMIT ?',
-  clubhouse_opted_out: 'SELECT rowid AS __backup_rowid, * FROM "clubhouse_opted_out" WHERE rowid > ? ORDER BY rowid ASC LIMIT ?'
+  clubhouse_opted_out: 'SELECT rowid AS __backup_rowid, * FROM "clubhouse_opted_out" WHERE rowid > ? ORDER BY rowid ASC LIMIT ?',
+  chat_meta: 'SELECT rowid AS __backup_rowid, * FROM "chat_meta" WHERE rowid > ? ORDER BY rowid ASC LIMIT ?'
 };
 
 function resolveBackupTargetConfig(c, dbParam, dateStr) {
@@ -94,7 +96,7 @@ function resolveBackupTargetConfig(c, dbParam, dateStr) {
         'users', 'events', 'event_duties', 'attendees',
         'duty_assignments', 'comments', 'default_duties',
         'posts', 'media_items', 'banned_emails', 'app_settings',
-        'batting_practice_signups', 'waivers', 'consent_records', 'email_suppressions'
+        'batting_practice_signups', 'waivers', 'push_subscriptions', 'consent_records', 'email_suppressions'
       ]
     },
     chat: {
@@ -110,7 +112,7 @@ function resolveBackupTargetConfig(c, dbParam, dateStr) {
         'channels', 'channel_members', 'messages', 'message_reactions',
         'chat_attachments', 'user_crypto_keys', 'channel_key_shares',
         'sync_events', 'chat_reports', 'user_mutes', 'user_blocks',
-        'clubhouse_gifs', 'clubhouse_opted_out'
+        'clubhouse_gifs', 'clubhouse_opted_out', 'chat_meta'
       ]
     }
   };

@@ -74,7 +74,7 @@ function parseKeyValueFile(filePath) {
 }
 
 function formatEnvValue(val) {
-  const str = val === undefined || val === null ? '' : String(val);
+  const str = (val === undefined || val === null ? '' : String(val)).replace(/[\r\n]+/g, ' ');
   if (!str) return '';
   if (/[\s#"']/.test(str)) {
     return `"${str.replace(/\\/g, '\\\\').replace(/"/g, '\\"')}"`;

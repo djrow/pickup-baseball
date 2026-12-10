@@ -146,9 +146,11 @@
         pad(d.getUTCMinutes()) +
         pad(d.getUTCSeconds()) + 'Z';
     };
-    const title = encodeURIComponent(ev.title || 'Sunday Pickup Baseball - Noon Game');
-    const details = encodeURIComponent('Free community pickup baseball. Check headcount, coordinate gear & volunteer for tasks at https://www.pickupbaseballfoundation.org/event.html?id=' + ev.id);
-    const location = encodeURIComponent(ev.location || 'Bushrod Park Field 1, Oakland, CA');
+    const origin = (typeof window !== 'undefined' && window.location && window.location.origin) || 'https://www.pickupbaseballfoundation.org';
+    const communityName = (API.publicConfig && API.publicConfig.communityName) || 'Community Hub';
+    const title = encodeURIComponent(ev.title || communityName);
+    const details = encodeURIComponent(communityName + ' — Check headcount, coordinate gear & volunteer for tasks at ' + origin + '/event.html?id=' + ev.id);
+    const location = encodeURIComponent(ev.location || '');
     return 'https://calendar.google.com/calendar/render?action=TEMPLATE&text=' + title + '&dates=' + formatGCal(startDate) + '/' + formatGCal(endDate) + '&details=' + details + '&location=' + location;
   }
   void buildGoogleCalendarUrl;

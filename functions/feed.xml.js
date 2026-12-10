@@ -30,7 +30,7 @@ export async function onRequest(context) {
     });
   }
   const edgeCache = (typeof caches !== 'undefined' && caches && caches.default) ? caches.default : null;
-  const cacheKey = new Request(context.request.url, { method: 'GET' });
+  const cacheKey = new Request(`${reqUrl.origin}/feed.xml`, { method: 'GET' });
   if (edgeCache) {
     try {
       const match = await edgeCache.match(cacheKey);

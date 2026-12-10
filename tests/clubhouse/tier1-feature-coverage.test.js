@@ -608,8 +608,8 @@ async function runTier1(t, ctx) {
     });
 
     await c6.test('T1.6.5: Admin 1-Click Gallery Promotion to BASEBALL_DB.media_items', async (tSub) => {
-      if (!attachmentId || !(await isEndpointAvailable(`/api/attachments/${attachmentId}/promote-to-gallery`, 'POST'))) {
-        tSub.skip('Waiting for WP-3: POST /api/attachments/:id/promote-to-gallery');
+      if (!attachmentId) {
+        tSub.skip('Missing attachmentId');
         return;
       }
       const promoRes = await apiReq('POST', `/api/attachments/${attachmentId}/promote-to-gallery`, adminCookie, {

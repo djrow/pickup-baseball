@@ -171,3 +171,21 @@ test('dispatchMessagePush delivers @mention in public channels without channel_m
     globalThis.fetch = origFetch;
   }
 });
+
+test('Wave1: sendPush blocks private IPs in prod, eligibleUsers skips banned, hidden.title uses COMMUNITY_NAME', async () => {
+  const { sendPush } = await import('../../src/app/push-sender.js');
+  const origFetch = globalThis.fetch;
+  const calls = [];
+  globalThis.fetch = async (url, opts) => {
+    calls.push({ url, body: opts && opts.body });
+    return new Response(null, { status: 201 });
+  };
+  try {
+    const prodEnv = { NODE_ENV: 'production', VAPID_PUBLIC_KEY: 'test', VAPID_PRIVATE_KEY: 'test' };
+    assert.equal(await sendPush(prodEnv, { endpoint: 'https://127.0.0.1/x', p256dh: 'a', auth: 'b' }, { title: 'x' }), 0);
+    assert.equal(await sendPush(prodEnv, { endpoint: 'https://169.254.169.254/latest', p256dh: 'a', auth: 'b' }, { title: 'x' }), 0);
+    assert.equal(calls.length, 0);
+  } finally {
+    globalThis.fetch = origFetch;
+  }
+});

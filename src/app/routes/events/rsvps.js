@@ -237,7 +237,8 @@ eventsRsvpsRouter.post('/:id/rsvp', async (c) => {
         }
         return c.json({ error: 'RSVP for this game is restricted to invited player accounts. Please sign in with an invited account or use a valid invite link.' }, 403);
       }
-    } else if (registeredUser) {
+    }
+    if (registeredUser) {
       return c.json({ error: 'This email belongs to a registered account. Please sign in to RSVP.' }, 401);
     }
     const wasAttending = existingAttendee && existingAttendee.status === 'attending';

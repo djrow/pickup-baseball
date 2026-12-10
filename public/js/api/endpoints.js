@@ -117,7 +117,7 @@
     if (tokenVal) queryParts.push('token=' + encodeURIComponent(tokenVal));
     if (inviteVal) queryParts.push('invite=' + encodeURIComponent(inviteVal));
     var url = '/api/events/' + safeId + (queryParts.length > 0 ? '?' + queryParts.join('&') : '');
-    return this.request('GET', url).then(function (data) {
+    return this.request('GET', url, null, { noStore: true }).then(function (data) {
       if (data && data.user !== undefined) {
         API.currentUser = data.user || null;
         if (typeof API.setCachedUser === 'function') {

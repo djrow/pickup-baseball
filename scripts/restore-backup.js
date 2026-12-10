@@ -200,6 +200,9 @@ function parseCliArgs(argv) {
  */
 function runRestoreCli(argv = process.argv.slice(2), options = {}) {
   const args = parseCliArgs(argv);
+  if (args.passphrase) {
+    console.warn('[restore-backup] Warning: passing --passphrase on the command line exposes it in shell history/process lists. Prefer PBF_BACKUP_PASSPHRASE.');
+  }
   const passphrase = args.passphrase || process.env.PBF_BACKUP_PASSPHRASE || '';
   if (!args.input) {
     throw new Error('Usage: node scripts/restore-backup.js --input <file.pbfenc> --passphrase <pass> [--output <restored.sql>]');

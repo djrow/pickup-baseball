@@ -6,45 +6,45 @@ Summary: 173 mounted routes | 36 DB tables | 69 exported modules | 13 HTML pages
 ## 1. Mounted API Routes (`src/app/`)
 
 ### `src/app/index.js`
-- `GET /api/admin/storage-status` [requireAdmin] `:296`
-- `GET /api/admin/suppressions` [requireAdmin] `:297`
-- `DELETE /api/admin/suppressions/:email` [requireAdmin] `:298`
-- `GET /api/config/public` [public/token] `:229`
-- `GET /api/feed.xml` [public/token] `:289`
-- `GET /api/health` [public/token] `:219`
-- `GET /api/mailing-list/count` [public/token] `:236`
-- `GET /api/settings` [public/token] `:286`
-- `PUT /api/settings` [requireAdmin] `:287`
-- `POST /api/settings/test-appscript` [requireAdmin] `:288`
-- `GET /api/users/:id/avatar` [requireAuth] `:285`
-- `GET /api/version` [public/token] `:211`
+- `GET /api/admin/storage-status` [requireAdmin] `:297`
+- `GET /api/admin/suppressions` [requireAdmin] `:298`
+- `DELETE /api/admin/suppressions/:email` [requireAdmin] `:299`
+- `GET /api/config/public` [public/token] `:230`
+- `GET /api/feed.xml` [public/token] `:290`
+- `GET /api/health` [public/token] `:220`
+- `GET /api/mailing-list/count` [public/token] `:237`
+- `GET /api/settings` [public/token] `:287`
+- `PUT /api/settings` [requireAdmin] `:288`
+- `POST /api/settings/test-appscript` [requireAdmin] `:289`
+- `GET /api/users/:id/avatar` [requireAuth] `:286`
+- `GET /api/version` [public/token] `:212`
 
 ### `src/app/routes/auth/admin.js`
-- `GET /api/auth/admin/setup-health` [requireAdmin] `:302`
-- `GET /api/auth/banned-emails` [requireAdmin] `:262`
-- `POST /api/auth/banned-emails` [requireAdmin] `:267`
-- `DELETE /api/auth/banned-emails/:id` [requireAdmin] `:293`
+- `GET /api/auth/admin/setup-health` [requireAdmin] `:305`
+- `GET /api/auth/banned-emails` [requireAdmin] `:265`
+- `POST /api/auth/banned-emails` [requireAdmin] `:270`
+- `DELETE /api/auth/banned-emails/:id` [requireAdmin] `:296`
 - `GET /api/auth/users` [requireAdmin] `:43`
-- `DELETE /api/auth/users/:id` [requireAdmin] `:206`
+- `DELETE /api/auth/users/:id` [requireAdmin] `:209`
 - `PUT /api/auth/users/:id/badges` [requireAdmin] `:154`
 - `PUT /api/auth/users/:id/moderator` [requireAdmin] `:120`
 - `PUT /api/auth/users/:id/role` [requireAdmin] `:84`
 
 ### `src/app/routes/auth/export-erasure.js`
-- `POST /api/auth/erasure/confirm` [public/token] `:462`
-- `POST /api/auth/erasure/request` [public/token] `:393`
+- `POST /api/auth/erasure/confirm` [public/token] `:463`
+- `POST /api/auth/erasure/request` [public/token] `:394`
 - `GET /api/auth/export` [requireAuth] `:300`
 - `DELETE /api/auth/me` [requireAuth] `:340`
 
 ### `src/app/routes/auth/login-sessions.js`
 - `POST /api/auth/calendar-token/regenerate` [requireAuth] `:212`
-- `POST /api/auth/logout` [public/token] `:300`
-- `POST /api/auth/logout-other-devices` [requireAuth] `:270`
+- `POST /api/auth/logout` [public/token] `:301`
+- `POST /api/auth/logout-other-devices` [requireAuth] `:271`
 - `GET /api/auth/me` [public/token] `:158`
 - `GET /api/auth/me/history` [requireAuth] `:176`
 - `POST /api/auth/request-code` [public/token] `:48`
 - `POST /api/auth/send-code` [public/token] `:47`
-- `GET /api/auth/sessions` [requireAuth] `:236`
+- `GET /api/auth/sessions` [requireAuth] `:237`
 - `POST /api/auth/verify-code` [public/token] `:50`
 - `GET /api/auth/verify-magic` [public/token] `:103`
 
@@ -63,10 +63,10 @@ Summary: 173 mounted routes | 36 DB tables | 69 exported modules | 13 HTML pages
 - `GET /api/auth/youtube-search` [requireAuth] `:375`
 
 ### `src/app/routes/baseball.js`
-- `POST /api/baseball/events/:eventId/quick-bp` [requireAuth] `:409`
-- `POST /api/baseball/events/:eventId/quick-rsvp` [requireAuth] `:216`
-- `POST /api/baseball/events/:eventId/sync-channel` [requireOrganizer] `:618`
-- `GET /api/baseball/upcoming` [public/token] `:59`
+- `POST /api/baseball/events/:eventId/quick-bp` [requireAuth] `:414`
+- `POST /api/baseball/events/:eventId/quick-rsvp` [requireAuth] `:218`
+- `POST /api/baseball/events/:eventId/sync-channel` [requireOrganizer] `:626`
+- `GET /api/baseball/upcoming` [public/token] `:61`
 
 ### `src/app/routes/chat/blocks.js`
 - `GET /api/blocks` [requireAuth] `:30`
@@ -76,10 +76,10 @@ Summary: 173 mounted routes | 36 DB tables | 69 exported modules | 13 HTML pages
 ### `src/app/routes/chat/channels.js`
 - `GET /api/channels` [requireAuth] `:68`
 - `POST /api/channels` [requireAuth] `:79`
-- `DELETE /api/channels/:id` [requireModerator] `:509`
-- `PATCH /api/channels/:id` [requireAuth] `:297`
-- `POST /api/channels/:id/hide` [requireAuth] `:589`
-- `POST /api/channels/:id/unhide` [requireAuth] `:590`
+- `DELETE /api/channels/:id` [requireModerator] `:511`
+- `PATCH /api/channels/:id` [requireAuth] `:299`
+- `POST /api/channels/:id/hide` [requireAuth] `:591`
+- `POST /api/channels/:id/unhide` [requireAuth] `:592`
 - `GET /api/public/channels` [public/token] `:57`
 
 ### `src/app/routes/chat/messages.js`
@@ -108,18 +108,18 @@ Summary: 173 mounted routes | 36 DB tables | 69 exported modules | 13 HTML pages
 - `GET /api/sync` [requireAuth] `:252`
 
 ### `src/app/routes/events/backup.js`
-- `GET /api/events/admin/backup-db` [requireAdmin] `:235`
-- `POST /api/events/admin/backup-db` [requireAdmin] `:289`
+- `GET /api/events/admin/backup-db` [requireAdmin] `:237`
+- `POST /api/events/admin/backup-db` [requireAdmin] `:291`
 
 ### `src/app/routes/events/bp-duties.js`
 - `GET /api/events/:id/bp-order` [public/token] `:156`
-- `POST /api/events/:id/bp-order` [public/token] `:226`
-- `DELETE /api/events/:id/bp-order/:signupId` [public/token] `:466`
-- `PUT /api/events/:id/bp-order/:signupId` [public/token] `:406`
-- `POST /api/events/:id/bp-order/clear` [requireOrganizer] `:486`
-- `POST /api/events/:id/duties` [requireOrganizer] `:503`
-- `DELETE /api/events/:id/duties/:dutyId` [requireOrganizer] `:603`
-- `PUT /api/events/:id/duties/:dutyId` [requireOrganizer] `:547`
+- `POST /api/events/:id/bp-order` [public/token] `:217`
+- `DELETE /api/events/:id/bp-order/:signupId` [public/token] `:457`
+- `PUT /api/events/:id/bp-order/:signupId` [public/token] `:397`
+- `POST /api/events/:id/bp-order/clear` [requireOrganizer] `:477`
+- `POST /api/events/:id/duties` [requireOrganizer] `:494`
+- `DELETE /api/events/:id/duties/:dutyId` [requireOrganizer] `:594`
+- `PUT /api/events/:id/duties/:dutyId` [requireOrganizer] `:538`
 - `GET /api/events/default-duties` [public/token] `:110`
 - `PUT /api/events/default-duties` [requireAdmin] `:115`
 
@@ -137,25 +137,25 @@ Summary: 173 mounted routes | 36 DB tables | 69 exported modules | 13 HTML pages
 - `ALL /api/events/reminders/check` [public/token] `:156`
 
 ### `src/app/routes/events/core.js`
-- `GET /api/events` [public/token] `:58`
-- `POST /api/events` [requireOrganizer] `:635`
-- `DELETE /api/events/:id` [requireAdmin] `:833`
-- `GET /api/events/:id` [public/token] `:137`
-- `PUT /api/events/:id` [requireOrganizer] `:723`
-- `GET /api/events/attendee-candidates` [requireOrganizer] `:127`
+- `GET /api/events` [public/token] `:61`
+- `POST /api/events` [requireOrganizer] `:638`
+- `DELETE /api/events/:id` [requireAdmin] `:857`
+- `GET /api/events/:id` [public/token] `:140`
+- `PUT /api/events/:id` [requireOrganizer] `:726`
+- `GET /api/events/attendee-candidates` [requireOrganizer] `:130`
 
 ### `src/app/routes/events/rsvps.js`
-- `DELETE /api/events/:id/attendees/:attendeeId` [requireOrganizer] `:888`
-- `POST /api/events/:id/comments` [requireAuth] `:811`
-- `DELETE /api/events/:id/comments/:commentId` [requireAuth] `:866`
+- `DELETE /api/events/:id/attendees/:attendeeId` [requireOrganizer] `:889`
+- `POST /api/events/:id/comments` [requireAuth] `:812`
+- `DELETE /api/events/:id/comments/:commentId` [requireAuth] `:867`
 - `POST /api/events/:id/rsvp` [public/token] `:96`
-- `POST /api/events/:id/rsvp/edit-link` [public/token] `:732`
+- `POST /api/events/:id/rsvp/edit-link` [public/token] `:733`
 
 ### `src/app/routes/gifs.js`
 - `GET /api/gifs` [requireAuth] `:152`
-- `DELETE /api/gifs/:id` [requireAuth] `:446`
-- `GET /api/gifs/:id/stream` [public/token] `:384`
-- `POST /api/gifs/:id/use` [requireAuth] `:354`
+- `DELETE /api/gifs/:id` [requireAuth] `:453`
+- `GET /api/gifs/:id/stream` [public/token] `:387`
+- `POST /api/gifs/:id/use` [requireAuth] `:357`
 - `POST /api/gifs/import-url` [requireAuth] `:186`
 
 ### `src/app/routes/keys.js`
@@ -169,63 +169,63 @@ Summary: 173 mounted routes | 36 DB tables | 69 exported modules | 13 HTML pages
 - `GET /api/keys/vault` [requireAuth] `:404`
 
 ### `src/app/routes/media/attachments.js`
-- `DELETE /api/attachments/:id` [requireAuth] `:582`
-- `POST /api/attachments/:id/complete` [requireAuth] `:277`
-- `POST /api/attachments/:id/promote-to-gallery` [requireAdmin] `:489`
-- `GET /api/attachments/:id/stream` [public/token] `:358`
-- `PUT /api/attachments/:id/upload` [requireAuth] `:206`
-- `POST /api/attachments/init` [requireAuth] `:64`
+- `DELETE /api/attachments/:id` [requireAuth] `:586`
+- `POST /api/attachments/:id/complete` [requireAuth] `:278`
+- `POST /api/attachments/:id/promote-to-gallery` [requireAdmin] `:482`
+- `GET /api/attachments/:id/stream` [public/token] `:363`
+- `PUT /api/attachments/:id/upload` [requireAuth] `:207`
+- `POST /api/attachments/init` [requireAuth] `:65`
 
 ### `src/app/routes/media/gallery.js`
-- `GET /api/media` [public/token] `:74`
-- `POST /api/media` [public/token] `:694`
-- `DELETE /api/media/:id` [public/token] `:1258`
-- `PUT /api/media/:id` [requireOrganizer] `:1132`
-- `POST /api/media/:id/approve` [requireOrganizer] `:1052`
-- `PUT /api/media/:id/approve` [requireOrganizer] `:1036`
-- `POST /api/media/:id/complete` [public/token] `:592`
-- `POST /api/media/:id/delete` [public/token] `:1259`
-- `GET /api/media/:id/file` [public/token] `:176`
-- `POST /api/media/:id/update` [requireOrganizer] `:1133`
-- `PUT /api/media/:id/upload` [public/token] `:519`
-- `POST /api/media/init` [public/token] `:360`
+- `GET /api/media` [public/token] `:75`
+- `POST /api/media` [public/token] `:700`
+- `DELETE /api/media/:id` [public/token] `:1274`
+- `PUT /api/media/:id` [requireOrganizer] `:1128`
+- `POST /api/media/:id/approve` [requireOrganizer] `:1062`
+- `PUT /api/media/:id/approve` [requireOrganizer] `:1061`
+- `POST /api/media/:id/complete` [public/token] `:595`
+- `POST /api/media/:id/delete` [public/token] `:1275`
+- `GET /api/media/:id/file` [public/token] `:177`
+- `POST /api/media/:id/update` [requireOrganizer] `:1129`
+- `PUT /api/media/:id/upload` [public/token] `:517`
+- `POST /api/media/init` [public/token] `:361`
 
 ### `src/app/routes/notifications.js`
-- `GET /api/notifications/unsubscribe` [public/token] `:39`
-- `POST /api/notifications/unsubscribe` [public/token] `:40`
+- `GET /api/notifications/unsubscribe` [public/token] `:26`
+- `POST /api/notifications/unsubscribe` [public/token] `:35`
 
 ### `src/app/routes/posts.js`
-- `GET /api/posts` [public/token] `:24`
-- `POST /api/posts` [requireOrganizer] `:74`
-- `DELETE /api/posts/:id` [requireOrganizer] `:195`
-- `GET /api/posts/:id` [public/token] `:49`
-- `PUT /api/posts/:id` [requireOrganizer] `:133`
+- `GET /api/posts` [public/token] `:25`
+- `POST /api/posts` [requireOrganizer] `:75`
+- `DELETE /api/posts/:id` [requireOrganizer] `:200`
+- `GET /api/posts/:id` [public/token] `:50`
+- `PUT /api/posts/:id` [requireOrganizer] `:136`
 
 ### `src/app/routes/push.js`
 - `GET /api/push/preferences` [requireAuth] `:85`
-- `PUT /api/push/preferences` [requireAuth] `:140`
-- `DELETE /api/push/subscribe` [requireAuth] `:161`
-- `POST /api/push/subscribe` [requireAuth] `:100`
+- `PUT /api/push/preferences` [requireAuth] `:183`
+- `DELETE /api/push/subscribe` [requireAuth] `:204`
+- `POST /api/push/subscribe` [requireAuth] `:123`
 - `GET /api/push/vapid-public-key` [public/token] `:77`
 
 ### `src/app/routes/rtc.js`
-- `GET /api/rtc/ice-servers` [requireAuth] `:313`
-- `POST /api/rtc/signal` [requireAuth] `:331`
+- `GET /api/rtc/ice-servers` [requireAuth] `:292`
+- `POST /api/rtc/signal` [requireAuth] `:310`
 - `POST /api/voice/:channelId/join` [requireAuth] `:50`
-- `POST /api/voice/:channelId/leave` [requireAuth] `:260`
+- `POST /api/voice/:channelId/leave` [requireAuth] `:239`
 - `POST /api/voice/:channelId/state` [requireAuth] `:145`
 
 ### `src/app/routes/waiver.js`
-- `GET /api/waiver` [public/token] `:558`
-- `GET /api/waiver/admin/quarantined` [requireAdmin] `:923`
-- `GET /api/waiver/admin/quarantined/:id` [requireAdmin] `:969`
-- `POST /api/waiver/admin/quarantined/purge` [requireAdmin] `:950`
-- `PUT /api/waiver/admin/users/:id` [requireAdmin] `:1072`
-- `GET /api/waiver/certificate/:id` [public/token] `:858`
-- `PUT /api/waiver/checkin/attendees/:id` [requireOrganizer] `:1075`
-- `PUT /api/waiver/checkin/users/:id` [requireOrganizer] `:1071`
-- `POST /api/waiver/sign` [requireAuth] `:562`
-- `GET /api/waiver/status` [public/token] `:559`
+- `GET /api/waiver` [public/token] `:559`
+- `GET /api/waiver/admin/quarantined` [requireAdmin] `:925`
+- `GET /api/waiver/admin/quarantined/:id` [requireAdmin] `:971`
+- `POST /api/waiver/admin/quarantined/purge` [requireAdmin] `:952`
+- `PUT /api/waiver/admin/users/:id` [requireAdmin] `:1078`
+- `GET /api/waiver/certificate/:id` [public/token] `:860`
+- `PUT /api/waiver/checkin/attendees/:id` [requireOrganizer] `:1081`
+- `PUT /api/waiver/checkin/users/:id` [requireOrganizer] `:1077`
+- `POST /api/waiver/sign` [requireAuth] `:563`
+- `GET /api/waiver/status` [public/token] `:560`
 
 ### `src/app/routes/webhooks.js`
 - `POST /api/webhooks/resend` [public/token] `:36`

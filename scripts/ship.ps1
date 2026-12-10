@@ -1,4 +1,4 @@
-﻿# Copyright 2026 Pickup Baseball Foundation
+# Copyright 2026 Pickup Baseball Foundation
 #
 # Licensed under the Apache License, Version 2.0 (the "License");
 # you may not use this file except in compliance with the License.
@@ -225,8 +225,10 @@ try {
         }
         Write-Host "    Watching GitHub Actions run #$RunId..." -ForegroundColor DarkGray
         gh run watch $RunId --exit-status
+        if ($LASTEXITCODE -eq 0) {
+          $script:CiCompleted = $true
+        }
       }
-      $CiCompleted = $true
     } else {
       Write-Host "`n==> GitHub CLI (gh) not found; skipping CI wait. Monitor deploy in GitHub Actions." -ForegroundColor Yellow
     }

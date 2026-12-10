@@ -162,7 +162,6 @@ eventsBpDutiesRouter.get('/:id/bp-order', async (c) => {
       return c.json({ error: 'Invalid event ID.' }, 400);
     }
     const user = c.get('user');
-    const token = c.req.query('token');
     const db = c.env.DB;
 
     const event = await db.prepare('SELECT id, title, status, allowed_emails FROM events WHERE id = ?').bind(eventId).first();
@@ -174,16 +173,7 @@ eventsBpDutiesRouter.get('/:id/bp-order', async (c) => {
       return c.json({ error: 'Access denied: this pickup game is restricted to an invite list.', restricted: true }, 403);
     }
 
-    let myAttendee = null;
-    if (user) {
-      myAttendee = await db.prepare('SELECT id, name FROM attendees WHERE event_id = ? AND (user_id = ? OR email = ?)').bind(eventId, user.id, user.email).first();
-    } else if (token) {
-      myAttendee = await findAttendeeByManagementToken(db, {
-        eventId,
-        rawToken: String(token),
-        columns: 'id, name'
-      });
-    }
+    const myAttendee = await db.prepare('SELECT id, name FROM attendees WHERE event_id = ? AND (user_id = ? OR email = ?)').bind(eventId, user.id, user.email).first();
 
     const { results: rows } = await db.prepare(`
       SELECT bp.id, bp.event_id, bp.user_id, bp.attendee_id, bp.slot_number,

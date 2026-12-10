@@ -341,7 +341,16 @@ export async function notifyConfirmedAttendees(c, event, note, emailBuilderOrFn,
     LIMIT ?
   `).bind(event.id, noticeKey, limit).all();
 
-  const candidates = await filterByPreference(db, (unsentRows || []).filter((att) => isDeliverableEmail(String(att.email || ''))), 'notify_rainouts');
+  const deliverableRows = (unsentRows || []).filter((att) => isDeliverableEmail(String(att.email || '')));
+  const candidates = await filterByPreference(db, deliverableRows, 'notify_rainouts');
+  const candidateIds = new Set(candidates.map((c) => c.id));
+  const optedOutDeliverableIds = deliverableRows.filter((att) => !candidateIds.has(att.id)).map((att) => att.id);
+  if (optedOutDeliverableIds.length > 0) {
+    const stampStmts = optedOutDeliverableIds.map((id) =>
+      db.prepare('UPDATE attendees SET last_notice_key = ?, last_notice_sent_at = CURRENT_TIMESTAMP WHERE id = ?').bind(noticeKey, id)
+    );
+    await db.batch(stampStmts);
+  }
 
   if (candidates.length === 0) {
     const countRow = await db.prepare(`

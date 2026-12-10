@@ -256,5 +256,22 @@ module.exports = function registerStorageProviderTests(ctx) {
       }
     });
 
+    await t.test('Wave2: r2StorageAdapter fails closed in production without credentials/bucket and resolveConfig detects MEDIA_BUCKET', async () => {
+      const { r2StorageAdapter } = await import('../../src/app/storage/index.js');
+      const { resolveConfig } = await import('../../src/app/config.js');
+      assert.equal(resolveConfig({ MEDIA_BUCKET: {} }).STORAGE_PROVIDER, 'r2');
+
+      await assert.rejects(
+        () => r2StorageAdapter.uploadInit({ NODE_ENV: 'production' }, {
+          kind: 'media', fileName: 'a.jpg', mimeType: 'image/jpeg', fileSize: 100
+        }),
+        /R2 S3 credentials/
+      );
+      const fin = await r2StorageAdapter.finalizeUpload({ NODE_ENV: 'production' }, {
+        kind: 'media', objectKey: 'media/1/a.jpg', expectedSize: 100, mimeType: 'image/jpeg'
+      });
+      assert.equal(fin.ok, false);
+    });
+
   });
 };

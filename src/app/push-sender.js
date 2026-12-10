@@ -26,6 +26,8 @@
  */
 
 import { logEvent } from './errors.js';
+import { isPrivateIpOrHost } from './security.js';
+import { resolveConfig } from './config.js';
 import { canUserAccessChannel, isPrivateEncryptedBoard, chunkArray } from './routes/chat/helpers.js';
 
 const enc = new TextEncoder();
@@ -118,9 +120,23 @@ async function vapidAuthHeader(env, endpoint) {
  * @param {Record<string, any>} payload
  */
 export async function sendPush(env, sub, payload) {
+  const isTestEnv = (env && env.NODE_ENV === 'production')
+    ? false
+    : Boolean((env && env.NODE_ENV === 'test') || (typeof process !== 'undefined' && process.env && process.env.NODE_ENV === 'test'));
+  let parsed;
+  try {
+    parsed = new URL(String(sub && sub.endpoint || ''));
+  } catch (e) {
+    return 0;
+  }
+  if (parsed.protocol !== 'https:' || isPrivateIpOrHost(parsed.hostname, isTestEnv)) {
+    return 0;
+  }
   const body = await encryptPayload(sub.p256dh, sub.auth, JSON.stringify(payload));
   const res = await fetch(sub.endpoint, {
     method: 'POST',
+    redirect: 'manual',
+    signal: typeof AbortSignal !== 'undefined' && typeof AbortSignal.timeout === 'function' ? AbortSignal.timeout(8000) : undefined,
     headers: {
       Authorization: await vapidAuthHeader(env, sub.endpoint),
       'Content-Encoding': 'aes128gcm',
@@ -222,7 +238,7 @@ async function eligibleUsers(env, channel, candidateIds, actorId, opts) {
   for (const chunk of chunkArray(ids, 50)) {
     const placeholders = chunk.map(() => '?').join(',');
     const { results: users } = await db.prepare(
-      `SELECT id, role, is_admin, is_moderator FROM users WHERE id IN (${placeholders})`
+      `SELECT id, role, is_admin, is_moderator FROM users WHERE id IN (${placeholders}) AND NOT EXISTS (SELECT 1 FROM banned_emails b WHERE LOWER(b.email) = LOWER(users.email))`
     ).bind(...chunk).all();
     const { results: members } = await chatDb.prepare(
       `SELECT user_id, COALESCE(muted, 0) AS muted FROM channel_members WHERE channel_id = ? AND user_id IN (${placeholders})`
@@ -332,11 +348,12 @@ export async function dispatchMessagePush(env, ev) {
   const ok = await eligibleUsers(env, channel, Array.from(all), author.id, { requireMember: isRestrictedChannel, keyEpoch });
   if (ok.size === 0) return;
 
+  const communityName = resolveConfig(env).COMMUNITY_NAME || 'Community Hub';
   const body = encrypted ? 'Open Clubhouse to read it.' : preview(message.content);
   const mk = (/** @type {string} */ kind, /** @type {string} */ flag, /** @type {string} */ title, /** @type {string} */ hiddenBody) => ({
     flag,
     payload: { title, body, url, tag },
-    hidden: { title: 'Pickup Baseball', body: hiddenBody, url, tag }
+    hidden: { title: communityName, body: hiddenBody, url, tag }
   });
   /** @type {Map<number, PushOption[]>} */
   const targets = new Map();

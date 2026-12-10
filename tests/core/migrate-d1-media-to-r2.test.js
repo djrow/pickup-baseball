@@ -442,6 +442,7 @@ function registerMigrateD1MediaTests() {
           [
             SCRIPT_PATH,
             '--apply',
+            '--allow-mock',
             `--baseball-db=${baseballPath}`,
             `--chat-db=${chatPath}`,
             `--manifest=${manifestPath}`

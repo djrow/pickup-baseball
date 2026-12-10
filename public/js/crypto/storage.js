@@ -70,26 +70,38 @@
     }
     var chunks = [bytes.slice(0, 2)];
     var pos = 2;
-    while (pos + 4 <= bytes.length) {
+    while (pos + 2 <= bytes.length) {
       if (bytes[pos] !== 0xFF) {
         chunks.push(bytes.slice(pos));
         break;
       }
-      var marker = bytes[pos + 1];
+      var mPos = pos + 1;
+      while (mPos < bytes.length && bytes[mPos] === 0xFF) mPos++;
+      if (mPos >= bytes.length) break;
+      var marker = bytes[mPos];
       if (marker === 0xDA || marker === 0xD9) {
         chunks.push(bytes.slice(pos));
         break;
       }
-      var segLen = (bytes[pos + 2] << 8) | bytes[pos + 3];
-      if (segLen < 2 || pos + 2 + segLen > bytes.length) {
+      if (marker === 0x00 || marker === 0x01 || (marker >= 0xD0 && marker <= 0xD7)) {
+        chunks.push(bytes.slice(pos, mPos + 1));
+        pos = mPos + 1;
+        continue;
+      }
+      if (mPos + 2 >= bytes.length) {
+        chunks.push(bytes.slice(pos));
+        break;
+      }
+      var segLen = (bytes[mPos + 1] << 8) | bytes[mPos + 2];
+      if (segLen < 2 || mPos + 1 + segLen > bytes.length) {
         chunks.push(bytes.slice(pos));
         break;
       }
       var isExifOrComment = (marker >= 0xE1 && marker <= 0xEF) || marker === 0xFE;
       if (!isExifOrComment) {
-        chunks.push(bytes.slice(pos, pos + 2 + segLen));
+        chunks.push(bytes.slice(pos, mPos + 1 + segLen));
       }
-      pos += 2 + segLen;
+      pos = mPos + 1 + segLen;
     }
     var totalLen = 0;
     for (var i = 0; i < chunks.length; i++) {

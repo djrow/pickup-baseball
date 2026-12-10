@@ -375,7 +375,8 @@ authExportErasureRouter.delete('/me', requireAuth, async (c) => {
 
   await promoteFutureEventWaitlists(c, result.affectedFutureEventIds);
 
-  deleteCookie(c, SESSION_COOKIE_NAME, { path: '/' });
+  const isHttps = new URL(c.req.url).protocol === 'https:';
+  deleteCookie(c, SESSION_COOKIE_NAME, { path: '/', httpOnly: true, sameSite: 'Lax', secure: isHttps });
   const notice = buildWaiverRetentionNotice(result);
 
   return c.json({
@@ -428,7 +429,7 @@ authExportErasureRouter.post('/erasure/request', async (c) => {
 
       await db.batch([
         db.prepare(
-          "UPDATE auth_codes SET used_at = CURRENT_TIMESTAMP WHERE LOWER(email) = LOWER(?) AND used_at IS NULL AND token LIKE 'erasure:%'"
+          "DELETE FROM auth_codes WHERE LOWER(email) = LOWER(?) AND used_at IS NULL AND token LIKE 'erasure:%'"
         ).bind(cleanEmail),
         db.prepare(
           'INSERT INTO auth_codes (email, name, code, token, attempts, shared_device, expires_at) VALUES (?, ?, ?, ?, 0, 0, ?)'
@@ -512,7 +513,8 @@ authExportErasureRouter.post('/erasure/confirm', async (c) => {
 
     const callerUser = c.get('user');
     if (targetUserId || (callerUser && String(callerUser.email || '').trim().toLowerCase() === cleanEmail)) {
-      deleteCookie(c, SESSION_COOKIE_NAME, { path: '/' });
+      const isHttps = new URL(c.req.url).protocol === 'https:';
+  deleteCookie(c, SESSION_COOKIE_NAME, { path: '/', httpOnly: true, sameSite: 'Lax', secure: isHttps });
     }
 
     const notice = buildWaiverRetentionNotice(result, !targetUserId);

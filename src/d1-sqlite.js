@@ -19,6 +19,8 @@
  * Enables the unified Hono app in src/app/ to run identically on local Node.js and Cloudflare Pages.
  */
 
+const { Readable } = require('stream');
+
 function normalizeParam(val) {
   if (val === undefined || val === null) return null;
   if (typeof val === 'boolean') return val ? 1 : 0;
@@ -147,6 +149,17 @@ async function sendWebResponse(webRes, res) {
 
   if (webRes.status === 204 || webRes.status === 304) {
     return res.end();
+  }
+  if (webRes.body && typeof Readable.fromWeb === 'function') {
+    const nodeStream = Readable.fromWeb(webRes.body);
+    await new Promise((resolve, reject) => {
+      nodeStream.on('error', reject);
+      res.on('error', reject);
+      res.on('finish', resolve);
+      res.on('close', resolve);
+      nodeStream.pipe(res);
+    });
+    return;
   }
   const buf = Buffer.from(await webRes.arrayBuffer());
   res.end(buf);

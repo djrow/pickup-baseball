@@ -28,6 +28,8 @@
 
 import { resolveConfig } from './config.js';
 import { logEvent } from './errors.js';
+import { purgeUserSessionCache } from './security.js';
+import { canonicalObjectKey, r2StorageAdapter } from './storage/index.js';
 import { deleteGDriveFile, isGDriveConfigured } from './gdrive.js';
 import { extractGoogleDriveFileId } from './routes/media-helpers.js';
 import {
@@ -130,10 +132,25 @@ async function resolveAppscriptUrl(db, env) {
 async function deleteMediaStorageAssets({ db, chatDb, env, row, appscriptUrl }) {
   const bucket = (env && (env.MEDIA_BUCKET || env.R2_BUCKET)) || null;
   if (row.r2_key && bucket && typeof bucket.delete === 'function') {
-    try {
-      await bucket.delete(String(row.r2_key));
-    } catch (err) {
-      logEvent('warn', 'erasure_r2_delete_failed', { mediaId: row.id, err });
+    const otherR2Ref = await db.prepare(
+      'SELECT 1 FROM media_items WHERE id != ? AND r2_key = ? LIMIT 1'
+    ).bind(row.id, String(row.r2_key)).first();
+    let chatR2Ref = null;
+    if (chatDb) {
+      try {
+        chatR2Ref = await chatDb.prepare(
+          'SELECT 1 FROM chat_attachments WHERE r2_key = ? LIMIT 1'
+        ).bind(String(row.r2_key)).first();
+      } catch (e) {
+        logEvent('warn', 'erasure_chat_r2_ref_check_failed', { mediaId: row.id, err: e });
+      }
+    }
+    if (!otherR2Ref && !chatR2Ref) {
+      try {
+        await bucket.delete(String(row.r2_key));
+      } catch (err) {
+        logEvent('warn', 'erasure_r2_delete_failed', { mediaId: row.id, err });
+      }
     }
   }
 
@@ -495,11 +512,14 @@ export async function purgeExpiredQuarantinedWaivers(db, env = null) {
   }
 
   const gdriveReady = isGDriveConfigured(env);
-  if (gdriveReady) {
-    for (const row of expiredRows) {
-      if (row.gdrive_file_id) {
-        await deleteGDriveFile(env, row.gdrive_file_id).catch(() => {});
-      }
+  for (const row of expiredRows) {
+    if (gdriveReady && row.gdrive_file_id) {
+      await deleteGDriveFile(env, row.gdrive_file_id).catch(() => {});
+    }
+    if (row.certificate_id) {
+      await r2StorageAdapter.deleteObject(env, {
+        objectKey: canonicalObjectKey('waivers', { certificateId: row.certificate_id })
+      }).catch(() => {});
     }
   }
 
@@ -932,11 +952,18 @@ export async function executeTwoTierErasure(params) {
   }
 
   // 8. Delete consent_records, sessions, auth_codes, clear FK refs, and delete user row
+  if (targetUserId) {
+    await purgeUserSessionCache(db, targetUserId);
+  }
   const step8Entries = [];
   if (targetUserId) {
     step8Entries.push({
       counterKey: 'consentRecordsDeleted',
       stmt: db.prepare('DELETE FROM consent_records WHERE user_id = ?').bind(targetUserId)
+    });
+    step8Entries.push({
+      counterKey: null,
+      stmt: db.prepare('DELETE FROM push_subscriptions WHERE user_id = ?').bind(targetUserId)
     });
   }
   if (cleanEmail) {
@@ -949,6 +976,11 @@ export async function executeTwoTierErasure(params) {
       counterKey: 'authCodesDeleted',
       stmt: db.prepare('DELETE FROM auth_codes WHERE LOWER(email) = LOWER(?)').bind(cleanEmail)
     });
+    try {
+      await db.prepare('DELETE FROM email_suppressions WHERE LOWER(email) = LOWER(?)').bind(cleanEmail).run();
+    } catch (_e) {
+      /* ignore if email_suppressions table absent in minimal mocks */
+    }
   }
   if (targetUserId) {
     step8Entries.push({

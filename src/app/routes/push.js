@@ -23,7 +23,7 @@
  */
 
 import { Hono } from 'hono';
-import { requireAuth } from '../security.js';
+import { requireAuth, checkRateLimit, isPrivateIpOrHost } from '../security.js';
 import { jsonError, ERROR_CODES } from '../errors.js';
 
 export const pushRouter = /** @type {AppHono} */ (new Hono());
@@ -97,10 +97,38 @@ pushRouter.get('/preferences', requireAuth, async (c) => {
   }, prefsToJson(list[0] || null)));
 });
 
+/** @param {string} rawUrl @param {boolean} isTestEnv */
+function validatePushEndpoint(rawUrl, isTestEnv) {
+  if (typeof rawUrl !== 'string' || !rawUrl || rawUrl.length > 2048) {
+    return { ok: false, status: 400, error: 'Valid HTTPS push subscription endpoint is required.' };
+  }
+  let parsed;
+  try {
+    parsed = new URL(rawUrl);
+  } catch (e) {
+    return { ok: false, status: 400, error: 'Invalid push subscription endpoint URL.' };
+  }
+  if (parsed.protocol !== 'https:' || parsed.username || parsed.password) {
+    return { ok: false, status: 400, error: 'Push subscription endpoint must be a clean HTTPS URL.' };
+  }
+  if (!isTestEnv && parsed.port && parsed.port !== '443') {
+    return { ok: false, status: 403, error: 'Push subscription endpoint must use standard HTTPS port 443.' };
+  }
+  if (isPrivateIpOrHost(parsed.hostname, isTestEnv) || (!isTestEnv && !parsed.hostname.includes('.'))) {
+    return { ok: false, status: 403, error: 'Push subscription endpoint host is not permitted.' };
+  }
+  return { ok: true };
+}
+
 pushRouter.post('/subscribe', requireAuth, async (c) => {
   const db = c.env && (c.env.BASEBALL_DB || c.env.DB);
   const user = c.get('user');
   if (!db || !user) return jsonError(c, 500, ERROR_CODES.INTERNAL_ERROR, 'Database unavailable.');
+
+  const rl = await checkRateLimit(db, `push_sub:${user.id}`, 20, 600, c.env);
+  if (!rl.allowed) {
+    return jsonError(c, 429, ERROR_CODES.RATE_LIMITED, 'Too many push subscription requests. Please wait.');
+  }
 
   let body;
   try {
@@ -114,8 +142,23 @@ pushRouter.post('/subscribe', requireAuth, async (c) => {
   const p256dh = typeof keys.p256dh === 'string' ? keys.p256dh.trim() : '';
   const auth = typeof keys.auth === 'string' ? keys.auth.trim() : '';
 
-  if (!endpoint || !endpoint.startsWith('https://') || !p256dh || !auth) {
-    return jsonError(c, 400, ERROR_CODES.VALIDATION_ERROR, 'Valid HTTPS push subscription endpoint and keys are required.');
+  const isTestEnv = Boolean(
+    (c.env && c.env.NODE_ENV === 'test') ||
+    (typeof process !== 'undefined' && process.env && process.env.NODE_ENV === 'test')
+  );
+  const endpointCheck = validatePushEndpoint(endpoint, isTestEnv);
+  if (!endpointCheck.ok) {
+    return jsonError(c, endpointCheck.status, endpointCheck.status === 403 ? ERROR_CODES.FORBIDDEN : ERROR_CODES.VALIDATION_ERROR, endpointCheck.error);
+  }
+  if (!p256dh || !auth || p256dh.length > 256 || auth.length > 128) {
+    return jsonError(c, 400, ERROR_CODES.VALIDATION_ERROR, 'Valid push subscription keys are required.');
+  }
+
+  const countRow = await db.prepare(
+    'SELECT COUNT(*) as c FROM push_subscriptions WHERE user_id = ? AND endpoint != ?'
+  ).bind(user.id, endpoint).first();
+  if (Number(countRow && countRow.c || 0) >= 10) {
+    return jsonError(c, 400, ERROR_CODES.VALIDATION_ERROR, 'Maximum of 10 push devices per account reached.');
   }
 
   const prefs = parsePrefs(body);
@@ -171,8 +214,10 @@ pushRouter.delete('/subscribe', requireAuth, async (c) => {
 
   if (endpoint) {
     await db.prepare('DELETE FROM push_subscriptions WHERE user_id = ? AND endpoint = ?').bind(user.id, endpoint).run();
-  } else {
-    await db.prepare('DELETE FROM push_subscriptions WHERE user_id = ?').bind(user.id).run();
+    const remRow = await db.prepare('SELECT COUNT(*) as c FROM push_subscriptions WHERE user_id = ?').bind(user.id).first();
+    const remaining = Number(remRow && remRow.c || 0);
+    return c.json({ ok: true, subscribed: remaining > 0 });
   }
+  await db.prepare('DELETE FROM push_subscriptions WHERE user_id = ?').bind(user.id).run();
   return c.json({ ok: true, subscribed: false });
 });

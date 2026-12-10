@@ -285,9 +285,11 @@
       if (safeMap) {
         mapLinkEl.href = safeMap;
         mapLinkEl.style.display = '';
-      } else {
-        mapLinkEl.href = 'https://maps.google.com/?q=' + encodeURIComponent(nextEv.location || 'Bushrod Park Oakland CA');
+      } else if (nextEv.location) {
+        mapLinkEl.href = 'https://maps.google.com/?q=' + encodeURIComponent(nextEv.location);
         mapLinkEl.style.display = '';
+      } else {
+        mapLinkEl.style.display = 'none';
       }
     }
 

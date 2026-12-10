@@ -46,13 +46,15 @@
         pad(d.getUTCMinutes()) +
         pad(d.getUTCSeconds()) + 'Z';
     };
+    var communityName = (this.publicConfig && this.publicConfig.communityName) || 'Community Hub';
+    var origin = (typeof window !== 'undefined' && window.location && window.location.origin) || 'https://www.pickupbaseballfoundation.org';
     var title = encodeURIComponent(
       (typeof this.translateEventTitle === 'function' ? this.translateEventTitle(ev) : '') ||
       ev.title ||
-      'Sunday Pickup Baseball - Noon Game'
+      communityName
     );
-    var details = encodeURIComponent('Free community pickup baseball. Check headcount, coordinate gear & volunteer for tasks at https://www.pickupbaseballfoundation.org/event.html?id=' + ev.id);
-    var location = encodeURIComponent(ev.location || 'Bushrod Park Field 1, Oakland, CA');
+    var details = encodeURIComponent(communityName + ' — Check headcount, coordinate gear & volunteer for tasks at ' + origin + '/event.html?id=' + ev.id);
+    var location = encodeURIComponent(ev.location || '');
     return 'https://calendar.google.com/calendar/render?action=TEMPLATE&text=' + title + '&dates=' + formatGCal(startDate) + '/' + formatGCal(endDate) + '&details=' + details + '&location=' + location;
   };
 
@@ -75,13 +77,15 @@
         pad(d.getUTCSeconds()) + 'Z';
     };
 
+    var communityName = (this.publicConfig && this.publicConfig.communityName) || 'Community Hub';
+    var origin = (typeof window !== 'undefined' && window.location && window.location.origin) || 'https://www.pickupbaseballfoundation.org';
     var icsLines = [
       'BEGIN:VCALENDAR',
       'VERSION:2.0',
-      'PRODID:-//Pickup Baseball Foundation//NONSGML Pickup Baseball Calendar//EN',
+      'PRODID:-//' + communityName + '//NONSGML Community Calendar//EN',
       'CALSCALE:GREGORIAN',
       'METHOD:PUBLISH',
-      'X-WR-CALNAME:Sunday Pickup Baseball',
+      'X-WR-CALNAME:' + communityName,
       'X-WR-TIMEZONE:America/Los_Angeles'
     ];
 
@@ -91,11 +95,11 @@
       if (isNaN(startDate.getTime())) continue;
       var endDate = new Date(startDate.getTime() + 3 * 60 * 60 * 1000);
       var isRainout = ev.status === 'rainout';
-      var baseTitle = ev.title || 'Sunday Pickup Baseball - Noon Game';
+      var baseTitle = ev.title || communityName;
       var summary = isRainout ? ('🌧️ RAINED OUT: ' + baseTitle) : baseTitle;
 
       icsLines.push('BEGIN:VEVENT');
-      icsLines.push('UID:pickup-baseball-event-' + ev.id + '@pickupbaseballfoundation.org');
+      icsLines.push('UID:community-event-' + ev.id + '@pickupbaseballfoundation.org');
       icsLines.push('DTSTAMP:' + formatIcsDate(new Date()));
       icsLines.push('DTSTART:' + formatIcsDate(startDate));
       icsLines.push('DTEND:' + formatIcsDate(endDate));
@@ -107,8 +111,8 @@
           .replace(/\r?\n/g, '\\n');
       };
       icsLines.push('SUMMARY:' + escapeIcsText(summary));
-      icsLines.push('LOCATION:' + escapeIcsText(ev.location || 'Bushrod Park Field 1, Oakland, CA'));
-      icsLines.push('DESCRIPTION:Free community pickup baseball. Check headcount and volunteer at https://www.pickupbaseballfoundation.org/event.html?id=' + ev.id);
+      icsLines.push('LOCATION:' + escapeIcsText(ev.location || ''));
+      icsLines.push('DESCRIPTION:' + escapeIcsText(communityName + ' — Check headcount and volunteer at ' + origin + '/event.html?id=' + ev.id));
       icsLines.push('STATUS:CONFIRMED');
       icsLines.push('END:VEVENT');
     }

@@ -206,8 +206,9 @@ gifsRouter.post('/import-url', requireAuth, async (c) => {
     return jsonError(c, urlCheck.status || 400, urlCheck.status === 403 ? ERROR_CODES.FORBIDDEN : ERROR_CODES.VALIDATION_ERROR, urlCheck.error);
   }
 
-  if (!isGDriveConfigured(c.env)) {
-    return jsonError(c, 500, ERROR_CODES.STORAGE_ERROR, 'Google Drive storage is not configured for Clubhouse GIFs.');
+  const provider = resolveStorageProvider(c.env);
+  if (provider !== 'r2' && !isGDriveConfigured(c.env)) {
+    return jsonError(c, 500, ERROR_CODES.STORAGE_ERROR, 'Cloudflare R2 or Google Drive storage must be configured for Clubhouse GIFs.');
   }
 
   const normalizedUrl = urlCheck.url;
@@ -254,7 +255,6 @@ gifsRouter.post('/import-url', requireAuth, async (c) => {
     return c.json({ success: true, deduplicated: true, gif: serializeGifMeta(existingByHash) });
   }
 
-  const provider = resolveStorageProvider(c.env);
   const gifId = 'gif_' + generateToken().slice(0, 24);
   const ext = mimeType === 'image/webp' ? 'webp' : 'gif';
   let driveFileId = null;
@@ -327,7 +327,7 @@ gifsRouter.post('/import-url', requireAuth, async (c) => {
       tags,
       mime_type: mimeType,
       file_size: bytes.byteLength,
-      storage_provider: 'gdrive',
+      storage_provider: provider === 'r2' ? 'r2' : 'gdrive',
       is_public: isPublic,
       use_count: 1,
       added_by: user.id,
@@ -341,6 +341,9 @@ gifsRouter.post('/import-url', requireAuth, async (c) => {
       gif: meta
     }, 201);
   } catch (err) {
+    if (r2Key) {
+      await r2StorageAdapter.deleteObject(c.env, { objectKey: r2Key }).catch(() => {});
+    }
     if (driveFileId) {
       await deleteGDriveFile(c.env, driveFileId).catch(() => {});
     }
@@ -399,6 +402,10 @@ gifsRouter.get('/:id/stream', async (c) => {
     }
     const optResp = rejectIfClubhouseOptedOut(c, user);
     if (optResp) return optResp;
+    const isStaff = Boolean(user.isAdmin || user.isModerator || user.canModerateChat);
+    if (!isStaff && Number(gif.added_by) !== Number(user.id)) {
+      return c.json({ error: 'Access denied.' }, 403);
+    }
   }
 
   const rangeHeader = c.req.header('Range');

@@ -156,7 +156,8 @@ function resolveStorageProvider(env) {
   if (VALID_STORAGE_PROVIDERS.has(explicit)) {
     return /** @type {'r2' | 'gdrive' | 'local'} */ (explicit);
   }
-  if (cleanString(env.GDRIVE_CLIENT_ID)) return 'gdrive';
+  if (env.MEDIA_BUCKET || env.R2_BUCKET || cleanString(env.R2_ACCOUNT_ID)) return 'r2';
+  if (cleanString(env.GDRIVE_CLIENT_ID) || cleanString(env.GOOGLE_DRIVE_FOLDER_ID) || cleanString(env.GDRIVE_FOLDER_ID)) return 'gdrive';
   return 'local';
 }
 

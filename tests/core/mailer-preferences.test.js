@@ -107,4 +107,12 @@ module.exports = function registerMailerPreferencesTests(ctx) {
       assert.equal(await sent(f, 'attending'), 0);
     });
   });
+
+  test('Wave1: verifyUnsubscribeToken fails closed in production without secret and accepts SESSION_SECRET', async () => {
+    const { signUnsubscribeToken, verifyUnsubscribeToken } = await import('../../src/app/mailer/preferences.js');
+    const tok = await signUnsubscribeToken({ NODE_ENV: 'production', SESSION_SECRET: 'sess-sec-123' }, { pref: 'notify_rainouts', userId: 42 });
+    assert.equal(await verifyUnsubscribeToken({ NODE_ENV: 'production' }, tok), null);
+    const ok = await verifyUnsubscribeToken({ NODE_ENV: 'production', SESSION_SECRET: 'sess-sec-123' }, tok);
+    assert.equal(ok && ok.userId, 42);
+  });
 };

@@ -15,7 +15,7 @@
  */
 
 // Service Worker for Pickup Baseball Foundation PWA
-const CACHE_NAME = 'pbf-cache-v200';
+const CACHE_NAME = 'pbf-cache-v201';
 /** @type {ServiceWorkerGlobalScope} */
 const sw = /** @type {any} */ (self);
 
@@ -115,7 +115,9 @@ sw.addEventListener('fetch', (event) => {
     const hasSensitiveParams =
       url.searchParams.has('token') ||
       url.searchParams.has('takedown') ||
-      url.searchParams.has('code');
+      url.searchParams.has('code') ||
+      url.searchParams.has('invite') ||
+      url.searchParams.has('cal_token');
     const normalizedNavKey = new Request(url.origin + url.pathname);
     event.respondWith(
       fetch(req)
@@ -169,7 +171,7 @@ sw.addEventListener('message', (event) => {
 
 // Web Push: display opt-in notification
 sw.addEventListener('push', (event) => {
-  let payload = { title: 'Pickup Baseball', body: 'New field or game update.', url: '/' };
+  let payload = { title: 'Community Update', body: 'New field or game update.', url: '/' };
   try {
     if (event.data) {
       const parsed = event.data.json();
@@ -181,7 +183,7 @@ sw.addEventListener('push', (event) => {
     if (event.data) payload.body = event.data.text();
   }
   event.waitUntil(
-    sw.registration.showNotification(payload.title || 'Pickup Baseball', {
+    sw.registration.showNotification(payload.title || 'Community Update', {
       body: payload.body || '',
       icon: '/icons/icon-192.png',
       badge: '/icons/icon-192.png',

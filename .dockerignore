@@ -11,3 +11,10 @@ docs
 *.md
 *.sql
 *.txt
+.agents
+.github
+.vscode
+.eslintcache
+types
+workers
+functions

@@ -375,27 +375,14 @@ module.exports = async function runTier6(t, ctx) {
         resolution_note: 'Reviewed'
       });
 
-      // 3. Group DM with 3rd member still works; hiding group DM does NOT auto-unhide on blocked sender's message
+      // 3. Group DM with a blocked peer is now rejected with 403 PEER_BLOCKED
       const groupDmRes = await ctx.apiReq('POST', '/api/channels', ctx.adminCookie, {
         channel_type: 'group_dm',
         name: 'Team Captains',
         member_ids: [ctx.playerUser.id, ctx.facilitatorUser.id]
       });
-      assert.ok(groupDmRes.status === 200 || groupDmRes.status === 201);
-      const groupDmId = groupDmRes.data.channel.id;
-
-      await ctx.apiReq('POST', `/api/channels/${groupDmId}/hide`, ctx.playerCookie, {});
-      const gdmPost = await ctx.apiReq('POST', `/api/channels/${groupDmId}/messages`, ctx.facilitatorCookie, {
-        content: 'Z3JvdXAtZG0tbXNn',
-        iv: 'CCCCCCCCCCCCCCCC'
-      });
-      assert.equal(gdmPost.status, 201);
-
-      const playerBoot = await ctx.apiReq('GET', '/api/bootstrap', ctx.playerCookie);
-      assert.ok(
-        !(playerBoot.data.channels || []).some((ch) => Number(ch.id) === Number(groupDmId)),
-        'Blocked sender must not auto-unhide a hidden group DM for the blocker'
-      );
+      assert.equal(groupDmRes.status, 403);
+      assert.equal(groupDmRes.data.code, 'PEER_BLOCKED');
 
       // 4. Personal user_mutes stays independent from user_blocks
       const muteRes = await ctx.apiReq('POST', '/api/mutes', ctx.playerCookie, { muted_user_id: ctx.facilitatorUser.id });

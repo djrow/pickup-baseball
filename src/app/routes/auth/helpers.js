@@ -144,7 +144,7 @@ export async function handleSendCode(c) {
     const expiresAt = new Date(Date.now() + AUTH_CODE_EXPIRY_MS).toISOString();
 
     await c.env.DB.batch([
-      c.env.DB.prepare("UPDATE auth_codes SET used_at = CURRENT_TIMESTAMP WHERE LOWER(email) = LOWER(?) AND used_at IS NULL AND token NOT LIKE 'erasure:%'").bind(email),
+      c.env.DB.prepare("DELETE FROM auth_codes WHERE LOWER(email) = LOWER(?) AND used_at IS NULL AND token NOT LIKE 'erasure:%'").bind(email),
       c.env.DB.prepare(
         'INSERT INTO auth_codes (email, name, code, token, attempts, shared_device, expires_at) VALUES (?, ?, ?, ?, 0, ?, ?)'
       ).bind(email, name, storedCode, storedToken, sharedDevice ? 1 : 0, expiresAt)

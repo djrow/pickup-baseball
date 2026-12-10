@@ -28,8 +28,11 @@ import {
   generateInviteToken,
   verifyInviteToken
 } from '../../security.js';
+import { extractGoogleDriveFileId } from '../media-helpers.js';
 import { purgePublicEdgeCache } from '../../edge-cache.js';
 import { getDefaultDuties } from '../../schema.js';
+import { deleteGDriveFile, isGDriveConfigured } from '../../gdrive.js';
+import { r2StorageAdapter } from '../../storage/index.js';
 import {
   parseAllowedEmails,
   canUserAccessEvent,
@@ -677,6 +680,14 @@ eventsCoreRouter.post('/', requireOrganizer, async (c) => {
     const allowedEmailsJson = allowedList.length > 0 ? JSON.stringify(allowedList) : null;
     const autoRemindersVal = (auto_reminders === false || auto_reminders === 0 || auto_reminders === '0' || auto_reminders === 'false') ? 0 : 1;
 
+    let parsedMaxPlayers = null;
+    if (max_players !== undefined && max_players !== null && max_players !== '') {
+      parsedMaxPlayers = parseInt(max_players, 10);
+      if (isNaN(parsedMaxPlayers) || parsedMaxPlayers < 1) {
+        return c.json({ error: 'max_players must be a positive integer.' }, 400);
+      }
+    }
+
     const insertEventRes = await c.env.DB.prepare(`
       INSERT INTO events (title, description, location, location_url, event_date, max_players, allowed_emails, auto_reminders, created_by)
       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
@@ -686,7 +697,7 @@ eventsCoreRouter.post('/', requireOrganizer, async (c) => {
       String(location).trim().slice(0, 200),
       safeLocUrl,
       event_date,
-      max_players ? parseInt(max_players, 10) : null,
+      parsedMaxPlayers,
       allowedEmailsJson,
       autoRemindersVal,
       user.id
@@ -754,9 +765,18 @@ eventsCoreRouter.put('/:id', requireOrganizer, async (c) => {
       }
     }
 
-    const newMaxPlayers = max_players === undefined
-      ? existingEvent.max_players
-      : (max_players === null || max_players === '' ? null : (isNaN(parseInt(max_players, 10)) ? existingEvent.max_players : parseInt(max_players, 10)));
+    let newMaxPlayers = existingEvent.max_players;
+    if (max_players !== undefined) {
+      if (max_players === null || max_players === '') {
+        newMaxPlayers = null;
+      } else {
+        const parsedMax = parseInt(max_players, 10);
+        if (isNaN(parsedMax) || parsedMax < 1) {
+          return c.json({ error: 'max_players must be a positive integer.' }, 400);
+        }
+        newMaxPlayers = parsedMax;
+      }
+    }
 
     const newActualAttendance = actual_attendance === undefined
       ? existingEvent.actual_attendance
@@ -821,6 +841,18 @@ eventsCoreRouter.put('/:id', requireOrganizer, async (c) => {
       await c.env.DB.prepare('UPDATE attendees SET reminder_sent_at = NULL WHERE event_id = ?').bind(eventId).run();
     }
 
+    const oldMax = existingEvent.max_players !== null && existingEvent.max_players !== undefined ? Number(existingEvent.max_players) : null;
+    const numericNewMax = newMaxPlayers !== null && newMaxPlayers !== undefined ? Number(newMaxPlayers) : null;
+    if (numericNewMax === null || (oldMax !== null && numericNewMax > oldMax)) {
+      const { promoteNextWaitlistedPlayer } = await import('./helpers.js');
+      const origin = getSafePublicOrigin(c);
+      const maxPromotions = numericNewMax === null ? 50 : Math.max(1, numericNewMax - oldMax);
+      for (let i = 0; i < maxPromotions; i++) {
+        const promoted = await promoteNextWaitlistedPlayer(c, origin, eventId);
+        if (!promoted) break;
+      }
+    }
+
     const updated = await c.env.DB.prepare('SELECT * FROM events WHERE id = ?').bind(eventId).first();
     await purgePublicEdgeCache(c, { events: true, eventId });
     return c.json({ success: true, event: updated, message: 'Event updated.' });
@@ -847,9 +879,29 @@ eventsCoreRouter.delete('/:id', requireAdmin, async (c) => {
     }
     if (isInviteRestricted) {
       // Prevent orphaned media/posts from reverting to public visibility once the invite list is gone.
-      const { results: privMediaRows } = await c.env.DB.prepare('SELECT id FROM media_items WHERE event_id = ?').bind(eventId).all();
+      const { results: privMediaRows } = await c.env.DB.prepare(
+        'SELECT id, r2_key, file_url, original_url, storage_provider FROM media_items WHERE event_id = ?'
+      ).bind(eventId).all();
       await c.env.DB.prepare('DELETE FROM posts WHERE event_id = ?').bind(eventId).run();
       await c.env.DB.prepare('DELETE FROM media_items WHERE event_id = ?').bind(eventId).run();
+      for (const m of (privMediaRows || [])) {
+        if (m.r2_key) {
+          const otherR2 = await c.env.DB.prepare('SELECT 1 FROM media_items WHERE r2_key = ? LIMIT 1').bind(m.r2_key).first();
+          let chatR2 = null;
+          if (c.env && c.env.CHAT_DB) {
+            chatR2 = await c.env.CHAT_DB.prepare('SELECT 1 FROM chat_attachments WHERE r2_key = ? LIMIT 1').bind(m.r2_key).first().catch(() => null);
+          }
+          if (!otherR2 && !chatR2) {
+            await r2StorageAdapter.deleteObject(c.env, { objectKey: String(m.r2_key) }).catch(() => {});
+          }
+        }
+        if (isGDriveConfigured(c.env)) {
+          const driveId = extractGoogleDriveFileId(m.file_url || m.original_url || '');
+          if (driveId) {
+            await deleteGDriveFile(c.env, driveId).catch(() => {});
+          }
+        }
+      }
       if (c.env && c.env.CHAT_DB && privMediaRows && privMediaRows.length > 0) {
         for (const m of privMediaRows) {
           try {

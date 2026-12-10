@@ -255,5 +255,20 @@ module.exports = function registerInviteLinksTests(ctx) {
       });
       assert.equal(cancelRes.status, 200, 'Confirmed attendee can cancel RSVP even when invite is disabled');
     });
+
+    await test('Wave1: Unauthenticated visitor with valid invite link gets 401 when RSVPing with registered user email', async () => {
+      const meRes = await apiReq('GET', '/api/auth/me', seedPlayerCookie);
+      const regEmail = meRes.data.user.email;
+      const invRes = await apiReq('POST', `/api/events/${eventId}/invite/toggle`, seedOrgCookie, { enabled: true });
+      assert.equal(invRes.status, 200);
+      const rsvpRes = await apiReq('POST', `/api/events/${eventId}/rsvp`, null, {
+        name: 'Spoofer',
+        email: regEmail,
+        status: 'attending',
+        players_count: 1,
+        invite_token: invRes.data.invite_token
+      });
+      assert.equal(rsvpRes.status, 401);
+    });
   });
 };

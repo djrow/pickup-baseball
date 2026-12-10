@@ -21,9 +21,11 @@
  */
 
 import { Hono } from 'hono';
+import { purgePublicEdgeCache } from '../edge-cache.js';
 import {
   requireAuth,
   requireOrganizer,
+  purgeUserSessionCache,
   generateToken,
   hashManagementToken,
   MANAGEMENT_TOKEN_PREFIX,
@@ -393,6 +395,9 @@ baseballRouter.post('/events/:eventId/quick-rsvp', requireAuth, async (c) => {
     }
   }
 
+  await purgePublicEdgeCache(c, { events: true, eventId });
+  await purgeUserSessionCache(baseballDb, user.id);
+
   return c.json({
     success: true,
     event_id: eventId,
@@ -471,6 +476,8 @@ baseballRouter.post('/events/:eventId/quick-bp', requireAuth, async (c) => {
       ).bind(eventId, user.id).run();
     }
 
+    await purgePublicEdgeCache(c, { events: true, eventId });
+
     return c.json({
       success: true,
       action: 'released',
@@ -546,13 +553,15 @@ baseballRouter.post('/events/:eventId/quick-bp', requireAuth, async (c) => {
       ).run();
     }
 
+    await purgePublicEdgeCache(c, { events: true, eventId });
+
     return c.json({
       success: true,
       action: 'mod_assign',
       event_id: eventId,
       slot_number: modSlot,
       player_name: resolvedName,
-      user_id: targetUserId,
+      user_id: existingAtSlot ? (targetUserId !== null ? targetUserId : existingAtSlot.user_id) : targetUserId,
       walkup_song: hasWalkupField ? cleanWalkupSong : (existingAtSlot ? existingAtSlot.walkup_song : null)
     });
   }
@@ -579,29 +588,39 @@ baseballRouter.post('/events/:eventId/quick-bp', requireAuth, async (c) => {
     'SELECT * FROM batting_practice_signups WHERE event_id = ? AND user_id = ?'
   ).bind(eventId, user.id).first();
 
-  if (userExisting) {
-    await baseballDb.prepare(`
-      UPDATE batting_practice_signups
-      SET slot_number = ?, player_name = ?, notes = COALESCE(?, notes)
-      WHERE id = ?
-    `).bind(slotNumber, user.name, notes, userExisting.id).run();
-  } else {
-    const attendee = await baseballDb.prepare(
-      'SELECT id FROM attendees WHERE event_id = ? AND user_id = ? LIMIT 1'
-    ).bind(eventId, user.id).first();
+  try {
+    if (userExisting) {
+      await baseballDb.prepare(`
+        UPDATE batting_practice_signups
+        SET slot_number = ?, player_name = ?, notes = COALESCE(?, notes)
+        WHERE id = ?
+      `).bind(slotNumber, user.name, notes, userExisting.id).run();
+    } else {
+      const attendee = await baseballDb.prepare(
+        'SELECT id FROM attendees WHERE event_id = ? AND user_id = ? LIMIT 1'
+      ).bind(eventId, user.id).first();
 
-    await baseballDb.prepare(`
-      INSERT INTO batting_practice_signups (event_id, user_id, attendee_id, slot_number, player_name, notes)
-      VALUES (?, ?, ?, ?, ?, ?)
-    `).bind(
-      eventId,
-      user.id,
-      attendee ? attendee.id : null,
-      slotNumber,
-      user.name,
-      notes
-    ).run();
+      await baseballDb.prepare(`
+        INSERT INTO batting_practice_signups (event_id, user_id, attendee_id, slot_number, player_name, notes)
+        VALUES (?, ?, ?, ?, ?, ?)
+      `).bind(
+        eventId,
+        user.id,
+        attendee ? attendee.id : null,
+        slotNumber,
+        user.name,
+        notes
+      ).run();
+    }
+  } catch (err) {
+    if (err && /UNIQUE constraint/i.test(String(err.message || err))) {
+      return c.json({ error: `Batting practice slot ${slotNumber} was just claimed by another player.` }, 409);
+    }
+    throw err;
   }
+
+  await purgePublicEdgeCache(c, { events: true, eventId });
+  await purgeUserSessionCache(baseballDb, user.id);
 
   return c.json({
     success: true,
@@ -782,6 +801,9 @@ baseballRouter.post('/events/:eventId/sync-channel', requireOrganizer, async (c)
       logEvent('warn', 'baseball_game_embed_post_failed', { eventId, err: e });
     }
   }
+
+  await purgePublicEdgeCache(c, { events: true, eventId });
+  await purgeUserSessionCache(baseballDb, user.id);
 
   return c.json({
     success: true,

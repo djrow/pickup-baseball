@@ -18,6 +18,7 @@ import { Hono } from 'hono';
 import { requireOrganizer, sanitizeHttpUrl, getClientIp, checkRateLimit } from '../security.js';
 import { canUserAccessEvent } from '../policy.js';
 import { parseMediaType } from '../feeds.js';
+import { purgePublicEdgeCache } from '../edge-cache.js';
 
 export const postsRouter = /** @type {AppHono} */ (new Hono());
 
@@ -119,6 +120,8 @@ postsRouter.post('/', requireOrganizer, async (c) => {
       WHERE p.id = ?
     `).bind(result.meta.last_row_id).first();
 
+    await purgePublicEdgeCache(c, { events: true });
+
     return c.json({
       success: true,
       post: newPost,
@@ -185,6 +188,8 @@ postsRouter.put('/:id', requireOrganizer, async (c) => {
       WHERE p.id = ?
     `).bind(postId).first();
 
+    await purgePublicEdgeCache(c, { events: true });
+
     return c.json({ success: true, post: updatedPost, message: 'Post updated successfully.' });
   } catch (err) {
     console.error('[Posts] Error updating post:', err);
@@ -202,6 +207,7 @@ postsRouter.delete('/:id', requireOrganizer, async (c) => {
     if (!res.meta || res.meta.changes === 0) {
       return c.json({ error: 'Post not found.' }, 404);
     }
+    await purgePublicEdgeCache(c, { events: true });
     return c.json({ success: true, message: 'Post removed from feed.' });
   } catch (err) {
     console.error('[Posts] Error deleting post:', err);

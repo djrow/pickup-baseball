@@ -56,7 +56,7 @@ export const brevoAdapter = {
       body: JSON.stringify(payload)
     });
 
-    const data = await response.json();
+    const data = await response.json().catch(() => ({}));
     if (!response.ok) {
       throw new Error(data.message || `Brevo API error (${response.status})`);
     }
@@ -108,7 +108,7 @@ export const brevoAdapter = {
       body: JSON.stringify(payload)
     });
 
-    const data = await response.json();
+    const data = await response.json().catch(() => ({}));
     if (!response.ok) {
       throw new Error(data.message || `Brevo batch API error (${response.status})`);
     }

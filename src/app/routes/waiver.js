@@ -32,7 +32,8 @@ import {
   checkRateLimit,
   requireAuth,
   requireOrganizer,
-  requireAdmin
+  requireAdmin,
+  purgeUserSessionCache
 } from '../security.js';
 import { isGDriveConfigured, uploadGDriveTextFile } from '../gdrive.js';
 import { sendWaiverConfirmationEmail } from '../mailer.js';
@@ -700,6 +701,7 @@ waiverRouter.post('/sign', requireAuth, async (c) => {
       "UPDATE users SET waiver_status = 'digital', waiver_signed_at = ? WHERE id = ?"
     ).bind(signedAtIso, user.id)
   ]);
+  await purgeUserSessionCache(c.env.DB, user.id);
 
   const waiverRow = {
     certificate_id: certificateId,
@@ -1047,6 +1049,9 @@ const handleUserWaiverCheckin = async (c) => {
   if (currentStatus === 'digital' && newStatus !== 'digital') {
     return c.json({ error: 'Cannot overwrite an existing digital ESIGN waiver.' }, 409);
   }
+  if (newStatus === 'digital' && currentStatus !== 'digital') {
+    return c.json({ error: "Check-in can only set 'none' or 'paper'; digital waivers must be signed via ESIGN." }, 400);
+  }
 
   const newSignedAt = newStatus === 'none'
     ? null
@@ -1055,6 +1060,7 @@ const handleUserWaiverCheckin = async (c) => {
   await c.env.DB.prepare(
     'UPDATE users SET waiver_status = ?, waiver_signed_at = ? WHERE id = ?'
   ).bind(newStatus, newSignedAt, targetId).run();
+  await purgeUserSessionCache(c.env.DB, targetId);
 
   return c.json({
     success: true,
@@ -1095,7 +1101,7 @@ waiverRouter.put('/checkin/attendees/:id', requireOrganizer, async (c) => {
   if (attendee.email) {
     const activeDigital = await c.env.DB.prepare(`
       SELECT id FROM waivers
-      WHERE email = ? AND COALESCE(status, 'active') != 'quarantined'
+      WHERE LOWER(email) = LOWER(?) AND COALESCE(status, 'active') != 'quarantined'
       LIMIT 1
     `).bind(String(attendee.email).toLowerCase()).first();
     if (activeDigital) {

@@ -183,7 +183,8 @@ app.use('*', async (c, next) => {
       const method = c.req.method.toUpperCase();
       const isMutating = method === 'POST' || method === 'PUT' || method === 'PATCH' || method === 'DELETE';
       const isAuthRoute = pathName.startsWith('/api/auth') || pathName.startsWith('/auth');
-      const bypassCache = isMutating || isAuthRoute;
+      const isSensitiveGet = pathName.includes('/admin') || pathName.startsWith('/api/keys') || pathName.startsWith('/api/moderation');
+      const bypassCache = isMutating || isAuthRoute || isSensitiveGet;
       c.set('user', await getUserFromSession(c.env.DB, sessionId, c.env.CHAT_DB, {
         lightweight: isLightweightSync,
         bypassCache

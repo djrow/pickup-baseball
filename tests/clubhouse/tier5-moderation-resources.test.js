@@ -1131,7 +1131,7 @@ module.exports = async function runTier5(t, ctx) {
         title: 'Bat Flip Celebration'
       });
       assert.equal(unconfiguredRes.status, 500);
-      assert.match(String(unconfiguredRes.data.error || ''), /Google Drive storage is not configured/i);
+      assert.match(String(unconfiguredRes.data.error || ''), /Cloudflare R2 or Google Drive storage must be configured/i);
 
       // Verify true PBF Shared Drive upload + zero D1 binary payload using MockGoogleDriveService
       const { createMockGDriveServer } = require('../helpers/mock-gdrive');
@@ -1243,7 +1243,10 @@ module.exports = async function runTier5(t, ctx) {
         const unauthPrivStream = await honoApiReq('GET', `/api/gifs/${encodeURIComponent(privId)}/stream`);
         assert.equal(unauthPrivStream.status, 401);
 
-        const authPrivStream = await honoApiReq('GET', `/api/gifs/${encodeURIComponent(privId)}/stream`, ctx.facilitatorCookie);
+        const otherPrivStream = await honoApiReq('GET', `/api/gifs/${encodeURIComponent(privId)}/stream`, ctx.facilitatorCookie);
+        assert.equal(otherPrivStream.status, 403);
+
+        const authPrivStream = await honoApiReq('GET', `/api/gifs/${encodeURIComponent(privId)}/stream`, ctx.playerCookie);
         assert.equal(authPrivStream.status, 200);
         assert.ok(String(authPrivStream.headers.get('cache-control') || '').includes('private'));
 

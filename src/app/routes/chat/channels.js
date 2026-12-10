@@ -165,12 +165,14 @@ chatChannelsRouter.post('/channels', requireAuth, async (c) => {
         return c.json({ error: 'One or more target members do not exist, are banned, or have opted out of Clubhouse.' }, 403);
       }
     }
-    if (channelType === 'dm' && otherIds.length === 1) {
-      if (await isPeerBlocked(chatDb, user.id, otherIds[0])) {
-        return c.json({
-          error: 'Direct messages are blocked between you and this member.',
-          code: 'PEER_BLOCKED'
-        }, 403);
+    if (isDm && otherIds.length > 0) {
+      for (const uid of otherIds) {
+        if (await isPeerBlocked(chatDb, user.id, uid)) {
+          return c.json({
+            error: 'Direct messages are blocked between you and this member.',
+            code: 'PEER_BLOCKED'
+          }, 403);
+        }
       }
     }
   }

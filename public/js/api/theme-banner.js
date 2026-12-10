@@ -407,15 +407,20 @@
             '<div id="footer-update-status" class="footer-update-status" style="display: none;" role="status" aria-live="polite"></div>' +
           '</div>' +
           '<div class="footer-security-badges" aria-label="Independent Security Verifications">' +
-            '<a href="https://www.ssllabs.com/ssltest/analyze.html?d=pickupbaseballfoundation.org" target="_blank" rel="noopener noreferrer" class="footer-security-badge" title="Qualys SSL Labs TLS report for pickupbaseballfoundation.org: Grade A+">' +
-              '<span>🔒 SSL Labs</span><span class="footer-security-grade">A+</span>' +
-            '</a>' +
-            '<a href="https://developer.mozilla.org/en-US/observatory/analyze?host=pickupbaseballfoundation.org" target="_blank" rel="noopener noreferrer" class="footer-security-badge" title="Mozilla HTTP Observatory scorecard for pickupbaseballfoundation.org: Grade A+ (Score 105)">' +
-              '<span>🛡️ HTTP Observatory</span><span class="footer-security-grade">A+</span>' +
-            '</a>' +
-            '<a href="https://securityheaders.com/?q=https%3A%2F%2Fpickupbaseballfoundation.org&followRedirects=on" target="_blank" rel="noopener noreferrer" class="footer-security-badge" title="SecurityHeaders.com scan for pickupbaseballfoundation.org: Grade A+ (6/6 headers green)">' +
-              '<span>📋 Security Headers</span><span class="footer-security-grade">A+</span>' +
-            '</a>' +
+            (function () {
+              var host = (typeof window !== 'undefined' && window.location && window.location.hostname) || 'pickupbaseballfoundation.org';
+              var safeHost = encodeURIComponent(host);
+              var escHost = API.escapeHtml(host);
+              return '<a href="https://www.ssllabs.com/ssltest/analyze.html?d=' + safeHost + '" target="_blank" rel="noopener noreferrer" class="footer-security-badge" title="Qualys SSL Labs TLS report for ' + escHost + ': Grade A+">' +
+                '<span>🔒 SSL Labs</span><span class="footer-security-grade">A+</span>' +
+              '</a>' +
+              '<a href="https://developer.mozilla.org/en-US/observatory/analyze?host=' + safeHost + '" target="_blank" rel="noopener noreferrer" class="footer-security-badge" title="Mozilla HTTP Observatory scorecard for ' + escHost + ': Grade A+ (Score 105)">' +
+                '<span>🛡️ HTTP Observatory</span><span class="footer-security-grade">A+</span>' +
+              '</a>' +
+              '<a href="https://securityheaders.com/?q=https%3A%2F%2F' + safeHost + '&followRedirects=on" target="_blank" rel="noopener noreferrer" class="footer-security-badge" title="SecurityHeaders.com scan for ' + escHost + ': Grade A+ (6/6 headers green)">' +
+                '<span>📋 Security Headers</span><span class="footer-security-grade">A+</span>' +
+              '</a>';
+            })() +
             '<a href="https://github.com/djrow/pickup-baseball/security" target="_blank" rel="noopener noreferrer" class="footer-security-badge" title="GitHub Security Overview: SECURITY.md policy enabled, private reporting enabled, 0 published advisories">' +
               '<span>✅ CodeQL &amp; Policy</span><span class="footer-security-grade">0 Advisories</span>' +
             '</a>' +

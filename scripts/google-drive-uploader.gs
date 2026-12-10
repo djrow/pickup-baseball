@@ -51,11 +51,30 @@ function doPost(e) {
     }
 
     var data = JSON.parse(e.postData.contents);
+    var expectedSecret = PropertiesService.getScriptProperties().getProperty("UPLOAD_SECRET") || "";
+    var providedSecret = data.secret || (e.parameter && e.parameter.secret) || "";
+    if (!expectedSecret || providedSecret !== expectedSecret) {
+      return errorResponse("Unauthorized: invalid or missing upload secret.");
+    }
+
     var action = data.action || "upload";
 
     if (action === "delete") {
       if (!data.fileId) return errorResponse("Missing fileId to delete.");
       var fileToDelete = DriveApp.getFileById(data.fileId);
+      if (FOLDER_ID) {
+        var parents = fileToDelete.getParents();
+        var inFolder = false;
+        while (parents.hasNext()) {
+          if (parents.next().getId() === FOLDER_ID) {
+            inFolder = true;
+            break;
+          }
+        }
+        if (!inFolder) {
+          return errorResponse("Forbidden: file is outside the configured folder.");
+        }
+      }
       fileToDelete.setTrashed(true);
       return successResponse({ deleted: true, fileId: data.fileId });
     }
@@ -64,9 +83,16 @@ function doPost(e) {
       return errorResponse("Missing base64 file data.");
     }
 
-    var mimeType = data.mimeType || "image/jpeg";
-    var filename = data.filename || ("baseball_" + Utilities.formatDate(new Date(), "UTC", "yyyyMMdd_HHmmss") + (mimeType.indexOf("video") !== -1 ? ".mp4" : ".jpg"));
+    var mimeType = String(data.mimeType || "image/jpeg").toLowerCase();
+    var allowedMimes = ["image/jpeg", "image/jpg", "image/png", "image/webp", "image/gif", "image/avif", "video/mp4", "video/webm"];
+    if (allowedMimes.indexOf(mimeType) === -1) {
+      return errorResponse("Unsupported MIME type.");
+    }
     var bytes = Utilities.base64Decode(data.base64);
+    if (bytes.length > 50 * 1024 * 1024) {
+      return errorResponse("File exceeds maximum allowed size (50MB).");
+    }
+    var filename = data.filename || ("baseball_" + Utilities.formatDate(new Date(), "UTC", "yyyyMMdd_HHmmss") + (mimeType.indexOf("video") !== -1 ? ".mp4" : ".jpg"));
     var blob = Utilities.newBlob(bytes, mimeType, filename);
 
     var folder = FOLDER_ID ? DriveApp.getFolderById(FOLDER_ID) : DriveApp.getRootFolder();

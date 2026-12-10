@@ -1033,6 +1033,20 @@ test('T3: User Role Management & Session Persistence', async (t) => {
     assert.equal(sandbox.window.API.isMemberRole('organizer'), false);
     assert.equal(sandbox.window.API.isMemberRole('admin'), false);
   });
+
+  await t.test('Wave1: Calling POST /api/auth/send-code twice does not bypass DELETE /api/auth/me re-auth', async () => {
+    const meRes = await apiReq('GET', '/api/auth/me', ctx.seedPlayerCookie);
+    assert.equal(meRes.status, 200);
+    const email = meRes.data.user.email;
+    const r1 = await apiReq('POST', '/api/auth/send-code', ctx.seedPlayerCookie, { email });
+    assert.equal(r1.status, 200);
+    const r2 = await apiReq('POST', '/api/auth/send-code', ctx.seedPlayerCookie, { email });
+    assert.equal(r2.status, 200);
+
+    const delRes = await apiReq('DELETE', '/api/auth/me', ctx.seedPlayerCookie, {});
+    assert.equal(delRes.status, 403);
+    assert.equal(delRes.data.requiresReauth, true);
+  });
 });
 
 // ---------------------------------------------------------------------------

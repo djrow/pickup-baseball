@@ -221,6 +221,7 @@ authLoginSessionsRouter.post('/calendar-token/regenerate', requireAuth, async (c
     }
     user.calendarToken = newToken;
     user.calendar_token = newToken;
+    await purgeUserSessionCache(db, user.id);
     return c.json({
       success: true,
       calendarToken: newToken,
@@ -312,6 +313,7 @@ authLoginSessionsRouter.post('/logout', async (c) => {
       }
     }
   }
-  deleteCookie(c, SESSION_COOKIE_NAME, { path: '/' });
+  const isHttps = new URL(c.req.url).protocol === 'https:';
+  deleteCookie(c, SESSION_COOKIE_NAME, { path: '/', httpOnly: true, sameSite: 'Lax', secure: isHttps });
   return c.json({ success: true, message: 'Logged out successfully.' });
 });

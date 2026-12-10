@@ -495,17 +495,16 @@ Options:
 
   // Resolve databases
   const defaultDataDir = path.join(ROOT_DIR, 'data');
-  const baseballDbPath = opts.baseballDb || process.env.DB_PATH || path.join(defaultDataDir, 'pickup_baseball.db');
+  const baseballDbPath = opts.baseballDb || process.env.DB_PATH || path.join(defaultDataDir, 'baseball_charity.db');
   const chatDbPath = opts.chatDb || process.env.CHAT_DB_PATH || path.join(defaultDataDir, 'pickup_chat.db');
 
   let baseballSqlite;
   let chatSqlite;
   try {
-    if (fs.existsSync(baseballDbPath)) {
-      baseballSqlite = new Database(baseballDbPath);
-    } else {
-      baseballSqlite = new Database(':memory:');
+    if (!fs.existsSync(baseballDbPath)) {
+      throw new Error(`Baseball SQLite database not found at ${baseballDbPath}`);
     }
+    baseballSqlite = new Database(baseballDbPath);
     if (fs.existsSync(chatDbPath)) {
       chatSqlite = new Database(chatDbPath);
     } else {
@@ -515,7 +514,9 @@ Options:
     const baseballD1 = createD1Adapter(baseballSqlite);
     const chatD1 = createD1Adapter(chatSqlite);
 
-    // If running in local CLI environment without live Cloudflare R2 worker binding, use mock bucket
+    if (opts.apply && !process.argv.includes('--allow-mock')) {
+      throw new Error('Refusing --apply with in-memory mock R2 bucket. Run via Workers/Miniflare or pass --allow-mock for testing.');
+    }
     const r2Bucket = createLocalR2Bucket();
 
     const manifest = await migrateD1MediaToR2({

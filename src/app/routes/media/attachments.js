@@ -34,9 +34,10 @@ import {
   stripJpegMetadata
 } from '../../security.js';
 import { logEvent } from '../../errors.js';
+import { purgePublicEdgeCache } from '../../edge-cache.js';
+import { MAX_LOCAL_STORAGE_BYTES } from '../../storage/local.js';
 import {
   MAX_GDRIVE_ATTACHMENT_BYTES,
-  MAX_LOCAL_D1_ATTACHMENT_BYTES,
   ALLOWED_ATTACHMENT_MIME_TYPES,
   hasInvalidOrSpoofedMagicBytes
 } from '../media-helpers.js';
@@ -231,13 +232,13 @@ mediaAttachmentsRouter.put('/:id/upload', requireAuth, async (c) => {
   }
 
   const contentLength = parseInt(c.req.header('Content-Length') || '0', 10);
-  if (!isNaN(contentLength) && contentLength > MAX_LOCAL_D1_ATTACHMENT_BYTES) {
-    return c.json({ error: 'Uploaded file exceeds the 10 MB local database attachment limit.' }, 413);
+  if (!isNaN(contentLength) && contentLength > MAX_LOCAL_STORAGE_BYTES) {
+    return c.json({ error: 'Uploaded file exceeds the 1 MB local database attachment limit.' }, 413);
   }
 
   const rawBuffer = await c.req.arrayBuffer();
-  if (rawBuffer.byteLength > MAX_LOCAL_D1_ATTACHMENT_BYTES) {
-    return c.json({ error: 'Uploaded file exceeds the 10 MB local database attachment limit.' }, 413);
+  if (rawBuffer.byteLength > MAX_LOCAL_STORAGE_BYTES) {
+    return c.json({ error: 'Uploaded file exceeds the 1 MB local database attachment limit.' }, 413);
   }
   const bytes = new Uint8Array(rawBuffer);
 
@@ -309,8 +310,12 @@ mediaAttachmentsRouter.post('/:id/complete', requireAuth, async (c) => {
     return c.json({ error: 'Invalid Google Drive file ID format.' }, 400);
   }
 
-  const adapter = getStorageAdapter(c.env);
-  const fin = await adapter.finalizeUpload(c.env, {
+  const effectiveEnv = {
+    ...(c.env || {}),
+    ...(attachment.storage_provider ? { STORAGE_PROVIDER: attachment.storage_provider } : {})
+  };
+  const adapter = getStorageAdapter(effectiveEnv);
+  const fin = await adapter.finalizeUpload(effectiveEnv, {
     kind: 'attachments',
     objectKey: String(attachment.r2_key || ''),
     driveFileId: String(requestedDriveId || attachment.drive_file_id || ''),
@@ -364,18 +369,6 @@ mediaAttachmentsRouter.get('/:id/stream', async (c) => {
   const attachment = await chatDb.prepare('SELECT * FROM chat_attachments WHERE id = ?').bind(id).first();
 
   if (!attachment) {
-    if (rangeHeader) {
-      const m = rangeHeader.match(/bytes=(\d+)-(\d*)/);
-      if (m && parseInt(m[1], 10) >= 10000000) {
-        return new Response('Range Not Satisfiable', {
-          status: 416,
-          headers: {
-            'Content-Range': 'bytes */0',
-            'Accept-Ranges': 'bytes'
-          }
-        });
-      }
-    }
     return c.json({ error: 'Attachment not found.' }, 404);
   }
 
@@ -501,6 +494,15 @@ mediaAttachmentsRouter.post('/:id/promote-to-gallery', requireAdmin, async (c) =
     return c.json({ error: 'Attachment not found.' }, 404);
   }
 
+  if (attachment.upload_status !== 'completed') {
+    return c.json({ error: 'Attachment upload must be completed before promoting to the gallery.' }, 400);
+  }
+  if (attachment.promoted_media_id) {
+    const existingPromo = await baseballDb.prepare('SELECT id FROM media_items WHERE id = ?').bind(attachment.promoted_media_id).first();
+    if (existingPromo) {
+      return c.json({ error: 'Attachment has already been promoted to the gallery.' }, 409);
+    }
+  }
   if (attachment.is_encrypted) {
     return c.json({ error: 'Encrypted E2EE attachments cannot be promoted to the public gallery.' }, 400);
   }
@@ -567,6 +569,8 @@ mediaAttachmentsRouter.post('/:id/promote-to-gallery', requireAdmin, async (c) =
     'UPDATE chat_attachments SET promoted_media_id = ? WHERE id = ?'
   ).bind(mediaId, attachment.id).run();
 
+  await purgePublicEdgeCache(c, { media: true });
+
   return c.json({
     success: true,
     media_id: mediaId,
@@ -599,8 +603,8 @@ mediaAttachmentsRouter.delete('/:id', requireAuth, async (c) => {
   const isAdmin = Boolean(user.isAdmin || user.role === 'admin');
   const isStaff = Boolean(isAdmin || user.isModerator);
   const isOwner = Number(att.uploader_id) === Number(user.id);
-  if (!isAdmin && att.promoted_media_id) {
-    return c.json({ error: 'Promoted gallery attachments can only be deleted by removing them from the gallery first or by an administrator.' }, 403);
+  if (att.promoted_media_id && !(isAdmin && c.req.query('force') === 'true')) {
+    return c.json({ error: 'Remove the promoted gallery item first before deleting this attachment.' }, isAdmin ? 409 : 403);
   }
   if (!isStaff && !isOwner) {
     return c.json({ error: 'Access denied.' }, 403);

@@ -176,6 +176,9 @@ authAdminRouter.put('/users/:id/badges', requireAdmin, async (c) => {
       if (targetUser.waiver_status === 'digital' && requestedStatus !== 'digital') {
         return c.json({ error: 'Cannot overwrite an existing digital ESIGN waiver.' }, 409);
       }
+      if (requestedStatus === 'digital' && targetUser.waiver_status !== 'digital') {
+        return c.json({ error: "Check-in can only set 'none' or 'paper'; digital waivers must be signed via ESIGN." }, 400);
+      }
       newWaiverStatus = requestedStatus;
       newWaiverSignedAt = requestedStatus === 'none' ? null : (targetUser.waiver_signed_at || new Date().toISOString());
     }
@@ -308,8 +311,9 @@ authAdminRouter.get('/admin/setup-health', requireAdmin, async (c) => {
   const waiverSecretConfigured = hasSecret(env.WAIVER_SIGNING_SECRET);
   const cronSecretConfigured = hasSecret(env.CRON_SECRET) || hasSecret(env.REMINDERS_SECRET);
   const inviteSecretConfigured = hasSecret(env.INVITE_SECRET);
-  const resendConfigured = hasSecret(env.RESEND_API_KEY) || hasSecret(env.BREVO_API_KEY) || cfg.MAIL_PROVIDER === 'resend' || cfg.MAIL_PROVIDER === 'brevo';
-  const resendStrict = hasSecret(env.RESEND_API_KEY);
+  const mailProvider = cfg.MAIL_PROVIDER || 'mock';
+  const mailKey = mailProvider === 'brevo' ? 'BREVO_API_KEY' : 'RESEND_API_KEY';
+  const mailConfigured = mailProvider === 'brevo' ? hasSecret(env.BREVO_API_KEY) : hasSecret(env.RESEND_API_KEY);
   const storageProvider = cfg.STORAGE_PROVIDER || 'local';
   const storageConfigured = storageProvider === 'r2' || storageProvider === 'gdrive';
 
@@ -331,9 +335,9 @@ authAdminRouter.get('/admin/setup-health', requireAdmin, async (c) => {
       configured: inviteSecretConfigured
     },
     {
-      key: 'RESEND_API_KEY',
-      configured: resendStrict,
-      mailProvider: cfg.MAIL_PROVIDER
+      key: mailKey,
+      configured: mailConfigured,
+      mailProvider
     },
     {
       key: 'STORAGE_PROVIDER',
@@ -350,8 +354,8 @@ authAdminRouter.get('/admin/setup-health', requireAdmin, async (c) => {
     missingKeys,
     preset: cfg.COMMUNITY_PRESET,
     communityName: cfg.COMMUNITY_NAME,
-    mailProvider: cfg.MAIL_PROVIDER,
-    mailConfigured: resendConfigured,
+    mailProvider,
+    mailConfigured,
     storageProvider,
     items
   });

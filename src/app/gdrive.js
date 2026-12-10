@@ -249,6 +249,7 @@ export function serveByteRangeResponse(bytes, mimeType, rangeHeader, cacheContro
   const normalizedMime = String(contentType).toLowerCase().split(';')[0].trim();
   const isPdfOrNonMedia =
     normalizedMime === 'application/pdf' ||
+    normalizedMime === 'image/svg+xml' ||
     (!normalizedMime.startsWith('image/') && !normalizedMime.startsWith('video/') && !normalizedMime.startsWith('audio/'));
 
   const buildBaseHeaders = () => {

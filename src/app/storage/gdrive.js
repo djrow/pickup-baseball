@@ -122,7 +122,7 @@ export const gdriveStorageAdapter = {
     }
 
     const rootFolderId = env && (env.GDRIVE_ROOT_FOLDER_ID || env.GDRIVE_FOLDER_ID);
-    if (rootFolderId && Array.isArray(meta.parents) && meta.parents.length > 0 && !meta.parents.includes(rootFolderId)) {
+    if (rootFolderId && (!Array.isArray(meta.parents) || !meta.parents.includes(rootFolderId))) {
       return { ok: false, error: 'Google Drive file is outside the configured storage folder.' };
     }
 

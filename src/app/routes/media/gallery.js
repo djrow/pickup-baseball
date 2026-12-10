@@ -21,6 +21,7 @@
 
 import { Hono } from 'hono';
 import { purgePublicEdgeCache } from '../../edge-cache.js';
+import { isGDriveConfigured, deleteGDriveFile } from '../../gdrive.js';
 import {
   requireOrganizer,
   getClientIp,
@@ -411,10 +412,7 @@ mediaGalleryRouter.post('/init', async (c) => {
     }
   }
 
-  const effectiveEnv = {
-    ...(typeof process !== 'undefined' && process.env ? process.env : {}),
-    ...(c.env || {})
-  };
+  const effectiveEnv = c.env || (typeof process !== 'undefined' && process.env ? process.env : {});
   const provider = resolveStorageProvider(effectiveEnv);
 
   if (provider === 'local' && fileSize > 1024 * 1024) {
@@ -550,6 +548,11 @@ mediaGalleryRouter.put('/:id/upload', async (c) => {
     return c.json({ error: 'Media item is already finalized or stored externally.' }, 409);
   }
 
+  const contentLength = parseInt(c.req.header('Content-Length') || '0', 10);
+  if (!isNaN(contentLength) && contentLength > 1024 * 1024) {
+    return c.json({ error: 'Uploaded file exceeds the 1 MB local database limit.' }, 413);
+  }
+
   const rawBuffer = await c.req.arrayBuffer();
   if (rawBuffer.byteLength > 1024 * 1024) {
     return c.json({ error: 'Uploaded file exceeds the 1 MB local database limit.' }, 413);
@@ -623,8 +626,7 @@ mediaGalleryRouter.post('/:id/complete', async (c) => {
   }
 
   const effectiveEnv = {
-    ...(typeof process !== 'undefined' && process.env ? process.env : {}),
-    ...(c.env || {}),
+    ...(c.env || (typeof process !== 'undefined' && process.env ? process.env : {})),
     ...(row.storage_provider ? { STORAGE_PROVIDER: row.storage_provider } : {})
   };
   const adapter = getStorageAdapter(effectiveEnv);
@@ -637,6 +639,10 @@ mediaGalleryRouter.post('/:id/complete', async (c) => {
     if (existingDriveId && String(requestedDriveId) !== existingDriveId) {
       return c.json({ error: 'Google Drive file ID does not match initialized upload session.' }, 400);
     }
+  }
+
+  if (row.storage_provider === 'local' && !row.file_data) {
+    return c.json({ error: 'No file data uploaded for local media item.' }, 400);
   }
 
   const fin = await adapter.finalizeUpload(effectiveEnv, {
@@ -960,11 +966,14 @@ mediaGalleryRouter.post('/', async (c) => {
         }
       }
 
-      if (storedFileData && storedFileSize > 10 * 1024 * 1024) {
+      if (storedFileData && storedMimeType === 'image/gif') {
+        return c.json({ error: 'GIF uploads require R2 or Google Drive storage and cannot be stored in local D1.' }, 400);
+      }
+      if (storedFileData && storedFileSize > 1024 * 1024) {
         return c.json({
           error: appscriptUrl
-            ? 'Google Drive upload service was unreachable and file exceeds 10MB local database limit. Please verify your Google Apps Script Web App connection in Admin Settings.'
-            : 'Files over 10MB require Google Drive storage. Please configure the Google Apps Script Web App in Admin Settings, or upload a file under 10MB for local storage.'
+            ? 'Google Drive upload service was unreachable and file exceeds 1MB local database limit. Please verify your Google Apps Script Web App connection in Admin Settings.'
+            : 'Files over 1MB require R2 or Google Drive storage.'
         }, 400);
       }
     } else {
@@ -1000,7 +1009,7 @@ mediaGalleryRouter.post('/', async (c) => {
 
     const newId = result.meta.last_row_id;
     const isDirectExternalVideo = Boolean(finalMediaType === 'youtube' || extractGoogleDriveFileId(originalUrl) || /\.(mp4|webm)(\?.*)?$/i.test(originalUrl || ''));
-    if (!isDirectExternalVideo) {
+    if (!isDirectExternalVideo && storedFileData !== null) {
       fileUrl = '/api/media/' + newId + '/file';
       await c.env.DB.prepare('UPDATE media_items SET file_url = ? WHERE id = ?').bind(fileUrl, newId).run();
     }
@@ -1033,37 +1042,27 @@ mediaGalleryRouter.post('/', async (c) => {
 // ---------------------------------------------------------------------------
 // PUT & POST /api/media/:id/approve - Organizer/Admin Media Approval
 // ---------------------------------------------------------------------------
-mediaGalleryRouter.put('/:id/approve', requireOrganizer, async (c) => {
+async function handleMediaApprove(c) {
   try {
     const id = parseInt(c.req.param('id'), 10);
     if (!id || isNaN(id)) return c.json({ error: 'Invalid ID' }, 400);
 
     const user = c.get('user');
     const approverId = user ? user.id : null;
-    await c.env.DB.prepare('UPDATE media_items SET is_approved = 1, approved_by = ?, approved_at = CURRENT_TIMESTAMP WHERE id = ?').bind(approverId, id).run();
+    const res = await c.env.DB.prepare('UPDATE media_items SET is_approved = 1, approved_by = ?, approved_at = CURRENT_TIMESTAMP WHERE id = ?').bind(approverId, id).run();
+    if (!res || !res.meta || res.meta.changes === 0) {
+      return c.json({ error: 'Media item not found.' }, 404);
+    }
     await purgePublicEdgeCache(c, { media: true });
     return c.json({ success: true, message: 'Media item approved and published to gallery.' });
   } catch (err) {
     console.error('[Media] Error approving media item:', err);
     return c.json({ error: 'Failed to approve media item.' }, 500);
   }
-});
+}
 
-mediaGalleryRouter.post('/:id/approve', requireOrganizer, async (c) => {
-  try {
-    const id = parseInt(c.req.param('id'), 10);
-    if (!id || isNaN(id)) return c.json({ error: 'Invalid ID' }, 400);
-
-    const user = c.get('user');
-    const approverId = user ? user.id : null;
-    await c.env.DB.prepare('UPDATE media_items SET is_approved = 1, approved_by = ?, approved_at = CURRENT_TIMESTAMP WHERE id = ?').bind(approverId, id).run();
-    await purgePublicEdgeCache(c, { media: true });
-    return c.json({ success: true, message: 'Media item approved and published to gallery.' });
-  } catch (err) {
-    console.error('[Media] Error approving media item:', err);
-    return c.json({ error: 'Failed to approve media item.' }, 500);
-  }
-});
+mediaGalleryRouter.put('/:id/approve', requireOrganizer, handleMediaApprove);
+mediaGalleryRouter.post('/:id/approve', requireOrganizer, handleMediaApprove);
 
 // ---------------------------------------------------------------------------
 // PUT & POST /api/media/:id - Organizer/Admin Media Update
@@ -1176,9 +1175,24 @@ async function handleMediaDelete(c) {
       return c.json({ error: 'Access denied: You do not have permission to take down this submission.' }, 403);
     }
 
-    // Best-effort R2 object cleanup
+    // Best-effort R2 object cleanup (only if unreferenced by other media_items or chat_attachments)
     if (existing.r2_key) {
-      await r2StorageAdapter.deleteObject(c.env, { objectKey: existing.r2_key }).catch(() => {});
+      const otherR2Ref = await c.env.DB.prepare(
+        'SELECT 1 FROM media_items WHERE id != ? AND r2_key = ? LIMIT 1'
+      ).bind(id, existing.r2_key).first();
+      let chatR2Ref = null;
+      if (c.env && c.env.CHAT_DB) {
+        try {
+          chatR2Ref = await c.env.CHAT_DB.prepare(
+            'SELECT 1 FROM chat_attachments WHERE r2_key = ? LIMIT 1'
+          ).bind(existing.r2_key).first();
+        } catch (e) {
+          logEvent('warn', 'media_delete_chat_r2_ref_check_failed', { err: e });
+        }
+      }
+      if (!otherR2Ref && !chatR2Ref) {
+        await r2StorageAdapter.deleteObject(c.env, { objectKey: existing.r2_key }).catch(() => {});
+      }
     }
 
     // Attempt Google Drive file deletion ONLY for actual Drive-backed binary uploads (!file_data && file_size > 0)
@@ -1221,20 +1235,25 @@ async function handleMediaDelete(c) {
             logEvent('warn', 'media_delete_chat_attachment_ref_check_failed', { err: e });
           }
         }
-        if (!otherRef && !chatAttRef && APPSCRIPT_EXEC_URL_RE.test(appscriptUrl)) {
-          safeFetchExternalUrl(
-            appscriptUrl,
-            {
-              method: 'POST',
-              validator: validateAppscriptRedirectUrl,
-              headers: { 'Content-Type': 'application/json' },
-              body: JSON.stringify({ action: 'delete', fileId: targetDriveId })
-            },
-            3,
-            8000
-          ).catch((err) => {
-            logEvent('warn', 'media_appscript_delete_failed', { mediaId: id, err });
-          });
+        if (!otherRef && !chatAttRef) {
+          if (isGDriveConfigured(c.env)) {
+            deleteGDriveFile(c.env, targetDriveId).catch(() => {});
+          }
+          if (APPSCRIPT_EXEC_URL_RE.test(appscriptUrl)) {
+            safeFetchExternalUrl(
+              appscriptUrl,
+              {
+                method: 'POST',
+                validator: validateAppscriptRedirectUrl,
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ action: 'delete', fileId: targetDriveId })
+              },
+              3,
+              8000
+            ).catch((err) => {
+              logEvent('warn', 'media_appscript_delete_failed', { mediaId: id, err });
+            });
+          }
         }
       }
     }

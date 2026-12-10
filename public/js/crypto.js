@@ -59,7 +59,8 @@
   var pinDbPut = storageApi.pinDbPut;
   var pinDbDelete = storageApi.pinDbDelete;
 
-  function generateIdentityKeyPair() {
+  function generateIdentityKeyPair(options) {
+    var persist = !(options && options.persist === false);
     var ecdhExportable;
     var ecdsaExportable;
     var ecdhPublicJwk;
@@ -114,6 +115,7 @@
     }).then(function (nonExtKeys) {
       nonExtractableEcdhPriv = nonExtKeys[0];
       nonExtractableEcdsaPriv = nonExtKeys[1];
+      if (!persist) return null;
       return Promise.all([
         idbPut('identity_ecdh_private', nonExtractableEcdhPriv),
         idbPut('identity_ecdsa_private', nonExtractableEcdsaPriv),
@@ -384,7 +386,7 @@
    */
   function enrollIdentityWithPassphrase(passphrase, privacyRelayMode) {
     var generated;
-    return generateIdentityKeyPair().then(function (keys) {
+    return generateIdentityKeyPair({ persist: false }).then(function (keys) {
       generated = keys;
       return encryptVault(passphrase, {
         ecdhPriv: keys.ecdhPrivateJwk,
@@ -410,11 +412,18 @@
           if (!res.ok) {
             throw new Error((data && data.error) || 'Failed to upload E2EE identity keys');
           }
-          return {
-            success: true,
-            ecdhPublicJwk: generated.ecdhPublicJwk,
-            ecdsaPublicJwk: generated.ecdsaPublicJwk
-          };
+          return Promise.all([
+            idbPut('identity_ecdh_private', generated.ecdhPrivateKey),
+            idbPut('identity_ecdsa_private', generated.ecdsaPrivateKey),
+            idbPut('identity_ecdh_public_jwk', generated.ecdhPublicJwk),
+            idbPut('identity_ecdsa_public_jwk', generated.ecdsaPublicJwk)
+          ]).then(function () {
+            return {
+              success: true,
+              ecdhPublicJwk: generated.ecdhPublicJwk,
+              ecdsaPublicJwk: generated.ecdsaPublicJwk
+            };
+          });
         });
       });
     });

@@ -26,12 +26,23 @@ import { canonicalObjectKey } from './index.js';
 export const MAX_R2_MEDIA_BYTES = 50 * 1024 * 1024;       // 50 MB max per Gallery media item
 export const MAX_R2_ATTACHMENT_BYTES = 100 * 1024 * 1024; // 100 MB max per Clubhouse chat attachment
 
+/** @param {Record<string, any>|null|undefined} env */
+function isTestEnv(env) {
+  if (env && env.NODE_ENV) {
+    return env.NODE_ENV === 'test';
+  }
+  return Boolean(typeof process !== 'undefined' && process.env && process.env.NODE_ENV === 'test');
+}
+
 /**
  * Instantiate an AwsClient for signing R2 S3 requests.
  * @param {Record<string, any>|null|undefined} env
  * @returns {AwsClient}
  */
 function createR2AwsClient(env) {
+  if (!isTestEnv(env) && (!env || !env.R2_ACCESS_KEY_ID || !env.R2_SECRET_ACCESS_KEY || !env.R2_ACCOUNT_ID)) {
+    throw new Error('R2 S3 credentials (R2_ACCESS_KEY_ID, R2_SECRET_ACCESS_KEY, R2_ACCOUNT_ID) are not configured.');
+  }
   const accessKeyId = (env && env.R2_ACCESS_KEY_ID) || 'mock_r2_access_key';
   const secretAccessKey = (env && env.R2_SECRET_ACCESS_KEY) || 'mock_r2_secret_key';
   return new AwsClient({
@@ -49,6 +60,9 @@ function createR2AwsClient(env) {
  * @returns {string}
  */
 function getR2ObjectEndpoint(env, objectKey) {
+  if (!isTestEnv(env) && (!env || !env.R2_ACCOUNT_ID)) {
+    throw new Error('R2 S3 credentials (R2_ACCESS_KEY_ID, R2_SECRET_ACCESS_KEY, R2_ACCOUNT_ID) are not configured.');
+  }
   const accountId = (env && env.R2_ACCOUNT_ID) || 'mock_r2_account';
   const bucketName = (env && env.R2_BUCKET_NAME) || 'pickup-media';
   return `https://${accountId}.r2.cloudflarestorage.com/${bucketName}/${objectKey}`;
@@ -118,6 +132,7 @@ export const r2StorageAdapter = {
    *   expectedSize?: number,
    *   mimeType?: string,
    *   isEncrypted?: boolean,
+   *   allowedMimeTypes?: Set<string>,
    *   metadata?: Record<string, any>
    * }} opts
    */
@@ -131,11 +146,17 @@ export const r2StorageAdapter = {
         return { ok: false, error: 'Object not found in R2 bucket.' };
       }
       const verifiedSize = Number(head.size || 0);
+      if (verifiedSize <= 0) {
+        return { ok: false, error: 'Uploaded object is empty.' };
+      }
       const maxBytes = kind === 'media' ? MAX_R2_MEDIA_BYTES : MAX_R2_ATTACHMENT_BYTES;
       if (verifiedSize > maxBytes) {
         return { ok: false, error: 'Uploaded object exceeds maximum permitted size.' };
       }
       const verifiedMimeType = (head.httpMetadata && head.httpMetadata.contentType) || mimeType;
+      if (opts.allowedMimeTypes && verifiedMimeType && !opts.isEncrypted && !opts.allowedMimeTypes.has(String(verifiedMimeType).toLowerCase())) {
+        return { ok: false, error: 'Uploaded object MIME type is not permitted.' };
+      }
       return {
         ok: true,
         verifiedSize,
@@ -144,7 +165,9 @@ export const r2StorageAdapter = {
       };
     }
 
-    // In unit test or environment without live R2 binding, trust verified parameters
+    if (!isTestEnv(env)) {
+      return { ok: false, error: 'R2 bucket binding (MEDIA_BUCKET) is not configured.' };
+    }
     return {
       ok: true,
       verifiedSize: expectedSize,
@@ -219,6 +242,9 @@ export const r2StorageAdapter = {
   async putObject(env, opts) {
     const { objectKey, mimeType, bytes } = opts;
     const bucket = env && (env.MEDIA_BUCKET || env.R2_BUCKET);
+    if (!bucket && !isTestEnv(env)) {
+      throw new Error('R2 bucket binding (MEDIA_BUCKET) is not configured.');
+    }
     if (bucket && typeof bucket.put === 'function') {
       await bucket.put(objectKey, bytes, {
         httpMetadata: { contentType: mimeType }

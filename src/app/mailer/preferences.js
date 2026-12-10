@@ -46,7 +46,13 @@ const PREF_DEFAULTS = {
 
 function secretFor(env) {
   const e = env || {};
-  return String(e.UNSUBSCRIBE_SECRET || e.WAIVER_SIGNING_SECRET || e.CRON_SECRET || e.REMINDERS_SECRET || 'pbf-unsubscribe-dev-secret');
+  const configured = e.UNSUBSCRIBE_SECRET || e.WAIVER_SIGNING_SECRET || e.CRON_SECRET || e.REMINDERS_SECRET || e.SESSION_SECRET;
+  if (configured) return String(configured);
+  const isTestEnv = Boolean(
+    e.NODE_ENV === 'test' ||
+    (typeof process !== 'undefined' && process.env && process.env.NODE_ENV === 'test')
+  );
+  return isTestEnv ? 'pbf-unsubscribe-dev-secret' : '';
 }
 
 function b64urlEncode(str) {
@@ -65,20 +71,26 @@ function b64urlDecode(str) {
  * @param {{ pref: string, userId?: number|null, email?: string|null }} subject
  */
 export async function signUnsubscribeToken(env, subject) {
+  const secret = secretFor(env);
+  if (!secret) {
+    throw new Error('Unsubscribe HMAC secret is not configured.');
+  }
   const payload = b64urlEncode(JSON.stringify({
     p: subject.pref,
     u: subject.userId ? Number(subject.userId) : null,
     e: subject.userId ? null : String(subject.email || '').toLowerCase()
   }));
-  const sig = await hmacSha256Hex(secretFor(env), payload);
+  const sig = await hmacSha256Hex(secret, payload);
   return `${payload}.${sig}`;
 }
 
 /** @returns {Promise<{ pref: string, userId: number|null, email: string|null }|null>} */
 export async function verifyUnsubscribeToken(env, token) {
+  const secret = secretFor(env);
+  if (!secret) return null;
   const parts = String(token || '').split('.');
   if (parts.length !== 2 || !parts[0] || !parts[1]) return null;
-  const expected = await hmacSha256Hex(secretFor(env), parts[0]);
+  const expected = await hmacSha256Hex(secret, parts[0]);
   if (!constantTimeEqual(expected, parts[1])) return null;
   try {
     const data = JSON.parse(b64urlDecode(parts[0]));

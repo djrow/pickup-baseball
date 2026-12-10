@@ -96,7 +96,7 @@ export const resendAdapter = {
         throw err;
       }
 
-      const data = await response.json();
+      const data = await response.json().catch(() => ({}));
       if (!response.ok) {
         throw new Error(data.message || `Resend API error (${response.status})`);
       }
@@ -169,7 +169,7 @@ export const resendAdapter = {
         throw err;
       }
 
-      const data = await response.json();
+      const data = await response.json().catch(() => ({}));
       if (!response.ok) {
         throw new Error(data.message || `Resend batch API error (${response.status})`);
       }

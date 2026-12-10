@@ -160,8 +160,7 @@ export function validateAppscriptRedirectUrl(rawUrl) {
   const host = parsed.hostname.toLowerCase();
   const isGoogleAppsHost =
     host === 'script.google.com' ||
-    host === 'script.googleusercontent.com' ||
-    host.endsWith('.googleusercontent.com');
+    host === 'script.googleusercontent.com';
   if (parsed.protocol !== 'https:' || !isGoogleAppsHost) {
     return { ok: false, status: 403, error: 'Apps Script redirects must stay on Google Apps Script domains.' };
   }
@@ -280,6 +279,9 @@ export async function safeFetchExternalUrl(urlStr, options = {}, maxRedirects = 
     return initialCheck;
   }
   let currentUrl = initialCheck.url;
+  let currentMethod = String(method || 'GET').toUpperCase();
+  let currentBody = body;
+  let currentHeaders = headers ? { ...headers } : undefined;
 
   for (let hop = 0; hop <= maxRedirects; hop++) {
     const parsedHop = new URL(currentUrl);
@@ -338,16 +340,16 @@ export async function safeFetchExternalUrl(urlStr, options = {}, maxRedirects = 
     try {
       if (pinnedNodeTarget && pinnedNodeTarget.address) {
         res = await fetchWithPinnedNodeIp(currentUrl, pinnedNodeTarget.address, pinnedNodeTarget.family, {
-          method,
-          headers,
-          body,
+          method: currentMethod,
+          headers: currentHeaders,
+          body: currentBody,
           timeoutMs
         });
       } else {
         res = await fetch(currentUrl, {
-          method,
-          headers,
-          body,
+          method: currentMethod,
+          headers: currentHeaders,
+          body: currentBody,
           redirect: 'manual',
           signal: typeof AbortSignal !== 'undefined' && typeof AbortSignal.timeout === 'function'
             ? AbortSignal.timeout(timeoutMs)
@@ -375,6 +377,17 @@ export async function safeFetchExternalUrl(urlStr, options = {}, maxRedirects = 
       const hopCheck = validateFn(nextRaw);
       if (!hopCheck.ok) {
         return hopCheck;
+      }
+      if ((res.status === 301 || res.status === 302 || res.status === 303) && currentMethod === 'POST') {
+        currentMethod = 'GET';
+        currentBody = undefined;
+        if (currentHeaders) {
+          for (const hKey of Object.keys(currentHeaders)) {
+            if (hKey.toLowerCase() === 'content-type' || hKey.toLowerCase() === 'content-length') {
+              delete currentHeaders[hKey];
+            }
+          }
+        }
       }
       currentUrl = hopCheck.url;
       continue;

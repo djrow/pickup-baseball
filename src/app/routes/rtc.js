@@ -20,7 +20,7 @@
  */
 
 import { Hono } from 'hono';
-import { requireAuth, rejectIfChatMuted, rejectIfClubhouseOptedOut, checkRateLimit, deriveRateLimitKey, CANONICAL_MEMBER_ROLE } from '../security.js';
+import { requireAuth, rejectIfChatMuted, rejectIfClubhouseOptedOut, checkRateLimit, CANONICAL_MEMBER_ROLE } from '../security.js';
 import { resolveConfig } from '../config.js';
 import { resolveChannel, canUserAccessChannel, isPeerBlocked, rejectIfDmPeerBlocked } from './chat.js';
 import { logEvent } from '../errors.js';
@@ -184,31 +184,16 @@ voiceRouter.post('/:channelId/state', requireAuth, async (c) => {
   const deafened = body.deafened !== undefined ? (body.deafened ? 1 : 0) : (existing ? existing.deafened : 0);
   const screenSharing = body.screen_sharing !== undefined ? (body.screen_sharing ? 1 : 0) : (existing ? existing.screen_sharing : 0);
 
-  // Batch chat_rate_limits and voice_participants upserts via db.batch()
-  const { key: hashedKey } = await deriveRateLimitKey(`chat_voice_state:${user.id}`, c.env, { nowSec, db: chatDb });
-  const safeWindowSeconds = 60;
-  const RATE_LIMIT_MIN_RETENTION_SECONDS = 3600;
-  const ttlSeconds = Math.max(safeWindowSeconds, RATE_LIMIT_MIN_RETENTION_SECONDS);
-  const expiresAt = nowSec + ttlSeconds;
-  const windowCutoff = nowSec - safeWindowSeconds;
+  const rl = await checkRateLimit(chatDb, `chat_voice_state:${user.id}`, 60, 60, c.env, {
+    table: 'chat_rate_limits',
+    failClosed: false,
+    enforceInTest: true
+  });
+  if (!rl.allowed) {
+    return c.json({ error: 'Too many voice state requests. Please wait a moment.' }, 429);
+  }
 
-  const rateLimitUpsertStmt = chatDb.prepare(`
-    INSERT INTO chat_rate_limits (key, count, window_start, expires_at)
-    VALUES (?, 1, ?, ?)
-    ON CONFLICT(key) DO UPDATE SET
-      count = CASE WHEN chat_rate_limits.window_start <= ? THEN 1 ELSE chat_rate_limits.count + 1 END,
-      window_start = CASE WHEN chat_rate_limits.window_start <= ? THEN ? ELSE chat_rate_limits.window_start END,
-      expires_at = CASE WHEN chat_rate_limits.window_start <= ? THEN ? ELSE MAX(chat_rate_limits.expires_at, chat_rate_limits.window_start + ?) END
-  `).bind(
-    hashedKey, nowSec, expiresAt,
-    windowCutoff,
-    windowCutoff, nowSec,
-    windowCutoff, expiresAt, ttlSeconds
-  );
-
-  const rateLimitSelectStmt = chatDb.prepare('SELECT count FROM chat_rate_limits WHERE key = ?').bind(hashedKey);
-
-  const vpUpsertStmt = chatDb.prepare(`
+  await chatDb.prepare(`
     INSERT INTO voice_participants (channel_id, user_id, user_name, muted, deafened, screen_sharing, heartbeat_at)
     VALUES (?, ?, ?, ?, ?, ?, ?)
     ON CONFLICT(channel_id, user_id) DO UPDATE SET
@@ -217,13 +202,7 @@ voiceRouter.post('/:channelId/state', requireAuth, async (c) => {
       deafened = excluded.deafened,
       screen_sharing = excluded.screen_sharing,
       heartbeat_at = excluded.heartbeat_at
-  `).bind(channel.id, user.id, user.name, muted, deafened, screenSharing, nowSec);
-
-  const batchRes = await chatDb.batch([rateLimitUpsertStmt, rateLimitSelectStmt, vpUpsertStmt]);
-  const rateCountRow = /** @type {{ count?: number|string }|undefined} */ (batchRes[1] && batchRes[1].results && batchRes[1].results[0]);
-  if (rateCountRow && Number(rateCountRow.count) > 60) {
-    return c.json({ error: 'Too many voice state requests. Please wait a moment.' }, 429);
-  }
+  `).bind(channel.id, user.id, user.name, muted, deafened, screenSharing, nowSec).run();
 
   // Only emit a sync_events row when voice state actually changed (skip no-op heartbeat refreshes)
   const stateChanged = !existing ||

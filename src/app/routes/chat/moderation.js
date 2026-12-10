@@ -222,6 +222,9 @@ chatModerationRouter.patch('/moderation/reports/:id', requireModerator, async (c
   if (!chatDb) return c.json({ error: 'Chat database unavailable.' }, 500);
 
   const reportId = parseInt(c.req.param('id'), 10);
+  if (!reportId || isNaN(reportId) || reportId <= 0) {
+    return c.json({ error: 'Invalid report ID.' }, 400);
+  }
   const existing = await chatDb.prepare('SELECT * FROM chat_reports WHERE id = ?').bind(reportId).first();
   if (!existing) {
     return c.json({ error: 'Report not found.' }, 404);
@@ -451,6 +454,9 @@ chatModerationRouter.delete('/mutes/:userId', requireAuth, async (c) => {
   if (!chatDb) return c.json({ error: 'Chat database unavailable.' }, 500);
 
   const targetUserId = parseInt(c.req.param('userId'), 10);
+  if (!targetUserId || isNaN(targetUserId) || targetUserId <= 0) {
+    return c.json({ error: 'Invalid user ID.' }, 400);
+  }
   await chatDb.prepare(
     'DELETE FROM user_mutes WHERE muter_user_id = ? AND muted_user_id = ?'
   ).bind(user.id, targetUserId).run();

@@ -447,6 +447,7 @@ export async function sendBatch(env, db, messages, options = {}) {
           if (brevoRes.sent) sent.push(...brevoRes.sent);
           if (brevoRes.failed) failed.push(...brevoRes.failed);
           providerName = 'brevo';
+          adapter = brevoAdapter;
           continue;
         } catch (brevoErr) {
           logEvent('error', 'batch_brevo_spillover_failed', { err: brevoErr && brevoErr.message });
@@ -510,50 +511,50 @@ export async function dispatchEmail(env, { to, subject, text, html }) {
 // Re-export template helper functions bound to sendSingle/dispatchEmail
 export async function sendAuthCode(env, origin, params) {
   const msg = buildAuthCodeEmail(env, origin, params);
-  return sendSingle(env, env && env.DB, msg);
+  return sendSingle(env, env && (env.BASEBALL_DB || env.DB), msg);
 }
 
 export async function sendRsvpConfirmation(env, origin, params) {
   const msg = buildRsvpConfirmationEmail(env, origin, params);
-  return sendSingle(env, env && env.DB, msg);
+  return sendSingle(env, env && (env.BASEBALL_DB || env.DB), msg);
 }
 
 export async function sendWaitlistConfirmation(env, origin, params) {
   const msg = buildWaitlistConfirmationEmail(env, origin, params);
-  return sendSingle(env, env && env.DB, msg);
+  return sendSingle(env, env && (env.BASEBALL_DB || env.DB), msg);
 }
 
 export async function sendWaitlistPromotionEmail(env, origin, params) {
   const msg = buildWaitlistPromotionEmail(env, origin, params);
-  return sendSingle(env, env && env.DB, msg);
+  return sendSingle(env, env && (env.BASEBALL_DB || env.DB), msg);
 }
 
 export async function sendEventReminder(env, origin, params) {
   const msg = buildEventReminderEmail(env, origin, params);
-  return sendSingle(env, env && env.DB, msg);
+  return sendSingle(env, env && (env.BASEBALL_DB || env.DB), msg);
 }
 
 export async function sendRainoutEmail(env, origin, params) {
   const msg = buildRainoutEmail(env, origin, params);
-  return sendSingle(env, env && env.DB, msg);
+  return sendSingle(env, env && (env.BASEBALL_DB || env.DB), msg);
 }
 
 export async function sendReopenEmail(env, origin, params) {
   const msg = buildReopenEmail(env, origin, params);
-  return sendSingle(env, env && env.DB, msg);
+  return sendSingle(env, env && (env.BASEBALL_DB || env.DB), msg);
 }
 
 export async function sendRsvpEditLinkEmail(env, origin, params) {
   const msg = buildRsvpEditLinkEmail(env, origin, params);
-  return sendSingle(env, env && env.DB, msg);
+  return sendSingle(env, env && (env.BASEBALL_DB || env.DB), msg);
 }
 
 export async function sendWaiverConfirmationEmail(env, origin, params) {
   const msg = buildWaiverConfirmationEmail(env, origin, params);
-  return sendSingle(env, env && env.DB, msg);
+  return sendSingle(env, env && (env.BASEBALL_DB || env.DB), msg);
 }
 
 export async function sendErasureVerificationCode(env, origin, params) {
   const msg = buildErasureVerificationCode(env, origin, params);
-  return sendSingle(env, env && env.DB, msg);
+  return sendSingle(env, env && (env.BASEBALL_DB || env.DB), msg);
 }

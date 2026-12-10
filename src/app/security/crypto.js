@@ -324,27 +324,40 @@ export function stripJpegMetadata(buffer) {
   if (bytes.length < 4 || bytes[0] !== 0xFF || bytes[1] !== 0xD8) return buffer;
   const chunks = [bytes.slice(0, 2)];
   let pos = 2;
-  while (pos + 4 <= bytes.length) {
+  while (pos + 2 <= bytes.length) {
     if (bytes[pos] !== 0xFF) {
       chunks.push(bytes.slice(pos));
       break;
     }
-    const marker = bytes[pos + 1];
+    let mPos = pos + 1;
+    while (mPos < bytes.length && bytes[mPos] === 0xFF) mPos++;
+    if (mPos >= bytes.length) break;
+    const marker = bytes[mPos];
     // SOS (Start of Scan) or EOI: copy the rest of the image data
     if (marker === 0xDA || marker === 0xD9) {
       chunks.push(bytes.slice(pos));
       break;
     }
-    const segLen = (bytes[pos + 2] << 8) | bytes[pos + 3];
-    if (segLen < 2 || pos + 2 + segLen > bytes.length) {
+    // Standalone markers with no length field (0x00, 0x01, RST0..RST7 0xD0..0xD7)
+    if (marker === 0x00 || marker === 0x01 || (marker >= 0xD0 && marker <= 0xD7)) {
+      chunks.push(bytes.slice(pos, mPos + 1));
+      pos = mPos + 1;
+      continue;
+    }
+    if (mPos + 2 >= bytes.length) {
+      chunks.push(bytes.slice(pos));
+      break;
+    }
+    const segLen = (bytes[mPos + 1] << 8) | bytes[mPos + 2];
+    if (segLen < 2 || mPos + 1 + segLen > bytes.length) {
       chunks.push(bytes.slice(pos));
       break;
     }
     // Strip APP1..APP15 (0xE1..0xEF, EXIF/GPS) and Comment (0xFE)
     if (!((marker >= 0xE1 && marker <= 0xEF) || marker === 0xFE)) {
-      chunks.push(bytes.slice(pos, pos + 2 + segLen));
+      chunks.push(bytes.slice(pos, mPos + 1 + segLen));
     }
-    pos += 2 + segLen;
+    pos = mPos + 1 + segLen;
   }
   const totalLen = chunks.reduce((acc, c) => acc + c.length, 0);
   const out = new Uint8Array(totalLen);

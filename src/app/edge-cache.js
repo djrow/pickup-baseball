@@ -161,6 +161,10 @@ export async function publicEdgeCacheMiddleware(c, next) {
           c.res.headers.set('Cache-Control', 'public, max-age=30, s-maxage=60');
         }
       }
+      const existingVary = c.res.headers.get('Vary') || '';
+      if (!/\bcookie\b/i.test(existingVary)) {
+        c.res.headers.set('Vary', existingVary ? `${existingVary}, Cookie` : 'Cookie');
+      }
       c.res.headers.set('X-Edge-Cache', 'MISS');
 
       const cloned = c.res.clone();
@@ -212,6 +216,8 @@ export async function purgePublicEdgeCache(originOrReq, options = {}) {
 
   if (options.events || options.all) {
     pathsToPurge.add('/api/events');
+    pathsToPurge.add('/api/events?filter=past');
+    pathsToPurge.add('/api/events?filter=all');
     pathsToPurge.add('/feed.xml');
     pathsToPurge.add('/api/feed.xml');
     if (options.eventId) {
