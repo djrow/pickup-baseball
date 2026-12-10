@@ -49,7 +49,7 @@ export function isGDriveConfigured(env) {
 /**
  * Resolve Google Drive API base URL (supports MockGoogleDriveService override in tests)
  */
-export function getGDriveApiBase(env) {
+function getGDriveApiBase(env) {
   const e = env || (typeof process !== 'undefined' && process.env ? process.env : {});
   return (e.GDRIVE_API_BASE || 'https://www.googleapis.com').replace(/\/+$/, '');
 }
@@ -57,7 +57,7 @@ export function getGDriveApiBase(env) {
 /**
  * Obtain a valid Google OAuth2 access token, caching in memory until 60s before expiry
  */
-export async function getGDriveAccessToken(env) {
+async function getGDriveAccessToken(env) {
   const e = env || (typeof process !== 'undefined' && process.env ? process.env : {});
   if (e.GDRIVE_ACCESS_TOKEN) {
     return e.GDRIVE_ACCESS_TOKEN;

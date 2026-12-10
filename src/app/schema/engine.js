@@ -49,7 +49,7 @@ export const CHAT_SCHEMA_VERSION = CHAT_MIGRATIONS[CHAT_MIGRATIONS.length - 1].v
  * @param {unknown} raw
  * @returns {number}
  */
-export function parseSchemaVersion(raw) {
+function parseSchemaVersion(raw) {
   if (raw === null || raw === undefined) return 0;
   const str = String(raw).trim();
   if (!/^\d+$/.test(str)) return 0;
@@ -303,7 +303,7 @@ export function getPresetDefaultDuties(envOrConfig) {
  * @param {Record<string, any> | ResolvedBootConfig | null | undefined} [envOrConfig]
  * @returns {D1PreparedStatement[]}
  */
-export function buildDefaultDutyStatements(db, envOrConfig) {
+function buildDefaultDutyStatements(db, envOrConfig) {
   const duties = getPresetDefaultDuties(envOrConfig);
   const sql = 'INSERT INTO default_duties (title, description, slots_needed, sort_order, grants_coordinator, required_badge) VALUES (?, ?, ?, ?, ?, ?)';
   return duties.map((d, idx) =>

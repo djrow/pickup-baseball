@@ -73,7 +73,7 @@ export function runBackground(c, promise) {
  * @param {(item: T) => Promise<void>} worker
  * @returns {Promise<void>}
  */
-export async function runBoundedConcurrency(items, concurrency, worker) {
+async function _runBoundedConcurrency(items, concurrency, worker) {
   const list = Array.isArray(items) ? items : [];
   if (list.length === 0) return;
   let index = 0;

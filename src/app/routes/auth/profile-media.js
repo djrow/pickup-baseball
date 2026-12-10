@@ -30,7 +30,9 @@ import {
   purgeUserSessionCache
 } from '../../security.js';
 import { logEvent } from '../../errors.js';
-import { isGDriveConfigured, uploadGDriveBytes, streamGDriveFile, getGDriveFileMetadata, deleteGDriveFile } from '../../gdrive.js';
+import { isGDriveConfigured, uploadGDriveBytes, streamGDriveFile, getGDriveFileMetadata, deleteGDriveFile, serveByteRangeResponse } from '../../gdrive.js';
+import { resolveStorageProvider, r2StorageAdapter } from '../../storage/index.js';
+import { generateToken } from '../../security.js';
 import {
   CONSENT_TYPES,
   getConsentPolicyMetadata,
@@ -157,9 +159,9 @@ authProfileMediaRouter.put('/profile', requireAuth, async (c) => {
 
     await applyMemberProfileAndConsents(db, user, body || {}, { cleanName, cleanBio, cleanWalkupSong }, c.env);
 
-    // Best-effort cleanup of replaced Google Drive walk-up audio clip if unreferenced elsewhere
+    // Best-effort cleanup of replaced walk-up audio clip if unreferenced elsewhere
     const oldClipMatch = prevWalkupSong.match(/\/api\/auth\/walkup-clip\/([A-Za-z0-9_-]{8,128})/);
-    if (oldClipMatch && oldClipMatch[1] && !String(cleanWalkupSong || '').includes(oldClipMatch[1]) && isGDriveConfigured(c.env)) {
+    if (oldClipMatch && oldClipMatch[1] && !String(cleanWalkupSong || '').includes(oldClipMatch[1])) {
       const oldId = oldClipMatch[1];
       const clipPattern = `%/api/auth/walkup-clip/${oldId}%`;
       const otherUserRef = await db.prepare('SELECT 1 FROM users WHERE id != ? AND walkup_song LIKE ? LIMIT 1')
@@ -167,7 +169,11 @@ authProfileMediaRouter.put('/profile', requireAuth, async (c) => {
       const otherBpRef = await db.prepare('SELECT 1 FROM batting_practice_signups WHERE walkup_song LIKE ? LIMIT 1')
         .bind(clipPattern).first().catch(() => null);
       if (!otherUserRef && !otherBpRef) {
-        await deleteGDriveFile(c.env, oldId).catch(() => {});
+        if (oldId.startsWith('r2clip_')) {
+          await r2StorageAdapter.deleteObject(c.env, { objectKey: `walkup-clips/${oldId}` }).catch(() => {});
+        } else if (isGDriveConfigured(c.env)) {
+          await deleteGDriveFile(c.env, oldId).catch(() => {});
+        }
       }
     }
 
@@ -572,8 +578,9 @@ authProfileMediaRouter.post('/walkup-clip', requireAuth, async (c) => {
   if (!rl.allowed) {
     return c.json({ error: 'Too many clip uploads. Please wait a few minutes.' }, 429);
   }
-  if (!isGDriveConfigured(c.env)) {
-    return c.json({ error: 'Google Drive storage is not configured for custom audio clips.' }, 503);
+  const provider = resolveStorageProvider(c.env);
+  if (provider !== 'r2' && !isGDriveConfigured(c.env)) {
+    return c.json({ error: 'Cloudflare R2 or Google Drive storage must be configured for custom audio clips.' }, 503);
   }
 
   try {
@@ -610,6 +617,16 @@ authProfileMediaRouter.post('/walkup-clip', requireAuth, async (c) => {
     };
     const ext = extMap[mimeType] || 'mp3';
     const fileName = `walkup-u${user.id}-${Date.now()}.${ext}`;
+    if (provider === 'r2') {
+      const clipId = `r2clip_${generateToken().slice(0, 24)}`;
+      const objectKey = `walkup-clips/${clipId}`;
+      await r2StorageAdapter.putObject(c.env, { kind: 'media', objectKey, mimeType, bytes });
+      return c.json({
+        success: true,
+        fileId: clipId,
+        clipUrl: `/api/auth/walkup-clip/${encodeURIComponent(clipId)}`
+      });
+    }
     const fileId = await uploadGDriveBytes(c.env, {
       fileName,
       mimeType,
@@ -634,6 +651,42 @@ authProfileMediaRouter.get('/walkup-clip/:fileId', requireAuth, async (c) => {
   const fileId = String(c.req.param('fileId') || '').trim();
   if (!/^[A-Za-z0-9_-]{8,128}$/.test(fileId)) {
     return c.json({ error: 'Invalid clip ID.' }, 400);
+  }
+  if (fileId.startsWith('r2clip_')) {
+    const db = c.env && (c.env.BASEBALL_DB || c.env.DB);
+    let authorized = false;
+    if (db) {
+      const pattern = `%/api/auth/walkup-clip/${fileId}%`;
+      const userRef = await db.prepare('SELECT 1 FROM users WHERE walkup_song LIKE ? LIMIT 1').bind(pattern).first();
+      if (userRef) {
+        authorized = true;
+      } else {
+        const bpRef = await db.prepare('SELECT 1 FROM batting_practice_signups WHERE walkup_song LIKE ? LIMIT 1').bind(pattern).first();
+        if (bpRef) authorized = true;
+      }
+    }
+    if (!authorized) {
+      return c.json({ error: 'Audio clip not found.' }, 404);
+    }
+    const objectKey = `walkup-clips/${fileId}`;
+    const bucket = c.env && (c.env.MEDIA_BUCKET || c.env.R2_BUCKET);
+    if (bucket && typeof bucket.get === 'function') {
+      const obj = await bucket.get(objectKey);
+      if (!obj) return c.json({ error: 'Audio clip not found.' }, 404);
+      const ab = await obj.arrayBuffer();
+      const objMime = (obj.httpMetadata && obj.httpMetadata.contentType) || 'audio/mpeg';
+      return serveByteRangeResponse(new Uint8Array(ab), objMime, c.req.header('range') || '', 'private, max-age=3600');
+    }
+    const target = await r2StorageAdapter.getDownloadTarget(c.env, {
+      kind: 'media',
+      objectKey,
+      mimeType: 'audio/mpeg',
+      isPublic: false
+    });
+    if (target.type === 'redirect') {
+      return c.redirect(target.url, 302);
+    }
+    return c.json({ error: 'Audio clip not found.' }, 404);
   }
   if (!isGDriveConfigured(c.env)) {
     return c.json({ error: 'Google Drive storage is not configured.' }, 503);

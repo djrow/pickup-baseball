@@ -139,7 +139,7 @@ export function getRequestId(c) {
   return requestId;
 }
 
-export function statusToErrorCode(status) {
+function statusToErrorCode(status) {
   const s = Number(status) || 500;
   if (s === 401) return ERROR_CODES.AUTH_REQUIRED;
   if (s === 403) return ERROR_CODES.FORBIDDEN;
@@ -150,7 +150,7 @@ export function statusToErrorCode(status) {
   return ERROR_CODES.VALIDATION_ERROR;
 }
 
-export function normalizeErrorCode(code, status, allowPreserved = false) {
+function normalizeErrorCode(code, status, allowPreserved = false) {
   if (typeof code === 'string') {
     if (CANONICAL_CODE_SET.has(code)) return code;
     if (allowPreserved && PRESERVED_DOMAIN_CODES.has(code)) return code;
@@ -170,7 +170,7 @@ function defaultMessageForCode(code, status) {
   return 'Invalid request.';
 }
 
-export function sanitizePublicErrorMessage(status, message, code) {
+function sanitizePublicErrorMessage(status, message, code) {
   const raw = message === null || message === undefined ? '' : String(message).trim();
   const s = Number(status) || 500;
   if (!raw) {

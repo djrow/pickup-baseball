@@ -22,7 +22,7 @@
 import { escapeHtml, sanitizeHttpUrl } from '../security.js';
 import { resolveConfig, PRESET_PICKUP_BASEBALL } from '../config.js';
 
-export function formatEmailEventDate(dateStr) {
+function formatEmailEventDate(dateStr) {
   return new Date(dateStr).toLocaleString('en-US', {
     weekday: 'long',
     month: 'long',
@@ -35,7 +35,7 @@ export function formatEmailEventDate(dateStr) {
   });
 }
 
-export function renderEmailLayout({
+function renderEmailLayout({
   origin,
   topColor = '#003831',
   borderColor = '#dbe4e0',

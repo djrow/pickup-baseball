@@ -115,13 +115,13 @@ const CHAT_V1_COLUMNS = [
 
 export const CHAT_ALTER_STATEMENTS = CHAT_V1_COLUMNS.map((c) => c.sql);
 
-export const ATTENDEES_PLAYERS_COUNT_BACKFILL_SQL = `
+const ATTENDEES_PLAYERS_COUNT_BACKFILL_SQL = `
         UPDATE attendees
         SET players_count = CASE WHEN status = 'declined' THEN 0 ELSE 1 + COALESCE(additional_guests, 0) END
         WHERE players_count IS NULL
       `;
 
-export const LEGACY_BASEBALL_NORMALIZATION_SQL = [
+const LEGACY_BASEBALL_NORMALIZATION_SQL = [
   "UPDATE users SET role = 'admin' WHERE is_admin = 1 AND (role IS NULL OR role = 'player')",
   "UPDATE users SET is_admin = 1 WHERE role = 'admin'",
   "UPDATE users SET role = 'player' WHERE role IS NULL",
@@ -132,7 +132,7 @@ export const LEGACY_BASEBALL_NORMALIZATION_SQL = [
 
 export const OLD_HIGHLIGHTS_TOPIC = 'Drop HD game photos & slow-mo videos (stored in 5 TB Google Drive); Admins can 1-click promote to the public Gallery.';
 export const NEW_HIGHLIGHTS_TOPIC = 'Drop HD game photos & slow-mo videos (stored in PBF Shared Drive); Admins can 1-click promote to the public Gallery.';
-export const HIGHLIGHTS_TOPIC_SYNC_SQL = `
+const HIGHLIGHTS_TOPIC_SYNC_SQL = `
     UPDATE channels SET topic = ?
     WHERE slug = 'highlights-and-media' AND topic = ?
   `;
@@ -161,7 +161,7 @@ export function buildDefaultChatChannelStatements(chatDb) {
  * Seeds default Clubhouse channels and syncs the highlights topic on existing CHAT_DB upgrades.
  * @param {D1Database} chatDb
  */
-export async function seedDefaultChatChannels(chatDb) {
+async function seedDefaultChatChannels(chatDb) {
   const stmts = [
     ...buildDefaultChatChannelStatements(chatDb),
     chatDb.prepare(HIGHLIGHTS_TOPIC_SYNC_SQL).bind(NEW_HIGHLIGHTS_TOPIC, OLD_HIGHLIGHTS_TOPIC)
@@ -183,7 +183,7 @@ const SESSION_BACKFILL_BATCH_SIZE = 50;
  * @param {D1Database} db
  * @returns {Promise<void>}
  */
-export async function backfillHashedSessionIds(db) {
+async function backfillHashedSessionIds(db) {
   await db.prepare("DELETE FROM sessions WHERE datetime(expires_at) <= datetime('now')").run();
 
   let hasMore = true;

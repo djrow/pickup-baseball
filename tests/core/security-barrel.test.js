@@ -308,6 +308,15 @@ module.exports = function registerSecurityBarrelTests() {
 
     const okApps = sec.validateAppscriptRedirectUrl('https://script.googleusercontent.com/macros/echo?foo=1');
     assert.equal(okApps.ok, true);
+
+    const jpgWithFill = new Uint8Array([
+      0xFF, 0xD8,
+      0xFF, 0xFF, 0xE1, 0x00, 0x04, 0x11, 0x22,
+      0xFF, 0xD0,
+      0xFF, 0xD9
+    ]).buffer;
+    const stripped = new Uint8Array(sec.stripJpegMetadata(jpgWithFill));
+    assert.deepEqual(Array.from(stripped), [0xFF, 0xD8, 0xFF, 0xD0, 0xFF, 0xD9]);
   });
 };
 

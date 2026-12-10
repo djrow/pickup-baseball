@@ -825,10 +825,14 @@ export async function executeTwoTierErasure(params) {
     counts.bpSignupsDeleted += Number((res && res.meta && res.meta.changes) || 0);
   }
 
-  // Best-effort delete of user's Google Drive walk-up audio clips
-  if (walkupClipIds.size > 0 && isGDriveConfigured(env)) {
+  // Best-effort delete of user's walk-up audio clips (R2 or Google Drive)
+  if (walkupClipIds.size > 0) {
     for (const clipId of walkupClipIds) {
-      await deleteGDriveFile(env, clipId).catch(() => {});
+      if (clipId.startsWith('r2clip_')) {
+        await r2StorageAdapter.deleteObject(env, { objectKey: `walkup-clips/${clipId}` }).catch(() => {});
+      } else if (isGDriveConfigured(env)) {
+        await deleteGDriveFile(env, clipId).catch(() => {});
+      }
     }
   }
 

@@ -85,7 +85,7 @@ export function resolveMailProvider(env) {
  * Get adapter by name.
  * @param {'resend' | 'brevo' | 'mock'} provider
  */
-export function getMailAdapter(provider) {
+function getMailAdapter(provider) {
   switch (provider) {
     case 'resend':
       return resendAdapter;
@@ -103,7 +103,7 @@ export function getMailAdapter(provider) {
  * @param {string[]} emails
  * @returns {Promise<Set<string>>}
  */
-export async function getSuppressedEmails(db, emails) {
+async function getSuppressedEmails(db, emails) {
   const suppressed = new Set();
   if (!db || !Array.isArray(emails) || emails.length === 0) {
     return suppressed;

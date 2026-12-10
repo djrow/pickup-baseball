@@ -106,7 +106,9 @@ test('T1: Authentication & Session Cookies', async (t) => {
     assert.ok(magicRecord && magicRecord.token, 'Magic token must exist');
 
     // Verify magic link
-    const magicRes = await apiReq('GET', `/api/auth/verify-magic?token=${magicRecord.token}`);
+    const magicGetRes = await apiReq('GET', `/api/auth/verify-magic?token=${magicRecord.token}`);
+    assert.equal(magicGetRes.status, 200);
+    const magicRes = await apiReq('POST', `/api/auth/verify-magic?token=${magicRecord.token}`);
     assert.equal(magicRes.status, 302, 'Magic link endpoint must return HTTP 302 Redirect');
     const location = magicRes.headers.get('location') || '';
     assert.ok(location.includes('index.html'), 'Magic link must redirect to index.html');
@@ -214,7 +216,7 @@ test('T1: Authentication & Session Cookies', async (t) => {
     });
     assert.equal(send2.status, 200);
     const auth2 = db.prepare('SELECT * FROM auth_codes WHERE email = ? ORDER BY id DESC LIMIT 1').get(email2);
-    const magic2 = await apiReq('GET', `/api/auth/verify-magic?token=${auth2.token}`);
+    const magic2 = await apiReq('POST', `/api/auth/verify-magic?token=${auth2.token}`);
     assert.equal(magic2.status, 302);
     const setCookie2 = typeof magic2.headers.getSetCookie === 'function'
       ? (magic2.headers.getSetCookie().join('; '))
@@ -826,7 +828,7 @@ test('T3: User Role Management & Session Persistence', async (t) => {
     });
     assert.equal(sendMagic.status, 200);
     const magicCodeRow = db.prepare('SELECT token FROM auth_codes WHERE email = ? ORDER BY id DESC LIMIT 1').get(magicEmail);
-    const magicRes = await apiReq('GET', `/api/auth/verify-magic?token=${magicCodeRow.token}`);
+    const magicRes = await apiReq('POST', `/api/auth/verify-magic?token=${magicCodeRow.token}`);
     assert.equal(magicRes.status, 302);
     const magicCookie = `baseball_session=${getCookie(magicRes.headers, 'baseball_session')}`;
     const magicMe = await apiReq('GET', '/api/auth/me', magicCookie);

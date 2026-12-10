@@ -89,7 +89,7 @@ export function extractGoogleDriveFileId(url) {
 /**
  * Normalize media item stream URLs for public gallery responses.
  */
-export function normalizeMediaItem(m) {
+function _normalizeMediaItem(m) {
   if (!m) return m;
   const isAttachmentStream = Boolean(m.file_url && m.file_url.startsWith('/api/attachments/')) ||
     Boolean(m.original_url && m.original_url.startsWith('/api/attachments/'));

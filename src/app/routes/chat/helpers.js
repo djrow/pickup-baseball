@@ -210,7 +210,7 @@ export async function getAccessibleChannels(chatDb, user, options = {}) {
  * @param {Map<any, Array<any>>} [attachmentsByMsg]
  * @returns {Record<string, any>}
  */
-export function normalizeMessageRow(msg, reactionsByMsg = new Map(), attachmentsByMsg = new Map()) {
+function normalizeMessageRow(msg, reactionsByMsg = new Map(), attachmentsByMsg = new Map()) {
   if (!msg) return msg;
   let parsedBadges = {};
   if (typeof msg.author_badges === 'string') {

@@ -26,6 +26,7 @@ import {
   MAX_SESSIONS_PER_USER,
   sha256Hex,
   hashSessionId,
+  escapeHtml,
   getSafeRelativeRedirect,
   getClientIp,
   checkRateLimit,
@@ -103,7 +104,47 @@ authLoginSessionsRouter.post('/verify-code', async (c) => {
 authLoginSessionsRouter.get('/verify-magic', async (c) => {
   try {
     const token = c.req.query('token');
-    const redirect = c.req.query('redirect');
+    const redirect = c.req.query('redirect') || '';
+    const sharedDeviceQuery = c.req.query('shared_device') || '';
+    if (!token) {
+      return c.text('Invalid or missing magic link token.', 400);
+    }
+
+    const isTest = Boolean(c.env && c.env.NODE_ENV === 'test');
+    const tokenHash = await sha256Hex(token);
+    const authRecord = isTest
+      ? await c.env.DB.prepare(`
+          SELECT id FROM auth_codes
+          WHERE (token = ? OR token = ?) AND token NOT LIKE 'erasure:%' AND used_at IS NULL AND datetime(expires_at) > datetime('now')
+        `).bind(tokenHash, token).first()
+      : await c.env.DB.prepare(`
+          SELECT id FROM auth_codes
+          WHERE token = ? AND token NOT LIKE 'erasure:%' AND used_at IS NULL AND datetime(expires_at) > datetime('now')
+        `).bind(tokenHash).first();
+
+    if (!authRecord) {
+      return c.text('This sign-in link is invalid or has expired. Please request a new one on the login page.', 400);
+    }
+
+    const safeToken = escapeHtml(token);
+    const safeRedirect = escapeHtml(redirect);
+    const safeShared = escapeHtml(sharedDeviceQuery);
+    const html = `<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><title>Complete Sign In</title></head><body><h1>Complete Sign In</h1><p>Click below to finish signing in.</p><form method="POST" action="/api/auth/verify-magic"><input type="hidden" name="token" value="${safeToken}"><input type="hidden" name="redirect" value="${safeRedirect}"><input type="hidden" name="shared_device" value="${safeShared}"><button type="submit">Complete Sign In</button></form></body></html>`;
+    return c.html(html, 200, { 'Cache-Control': 'no-store' });
+  } catch (err) {
+    console.error('[Auth] Error rendering magic link confirmation:', err);
+    return c.redirect('/login.html?error=expired');
+  }
+});
+
+authLoginSessionsRouter.post('/verify-magic', async (c) => {
+  try {
+    const form = /** @type {Record<string, any>} */ (await c.req.parseBody().catch(() => ({})));
+    const token = (form && form.token ? String(form.token) : '') || c.req.query('token');
+    const redirect = (form && form.redirect ? String(form.redirect) : '') || c.req.query('redirect');
+    const sharedDeviceParam = (form && form.shared_device !== undefined && form.shared_device !== '')
+      ? String(form.shared_device)
+      : c.req.query('shared_device');
     if (!token) {
       return c.text('Invalid or missing magic link token.', 400);
     }
@@ -142,9 +183,8 @@ authLoginSessionsRouter.get('/verify-magic', async (c) => {
     if (!consumeRes || !consumeRes.meta || consumeRes.meta.changes === 0) {
       return c.text('This sign-in link has already been used or has expired. Please request a new one on the login page.', 400);
     }
-    const sharedDeviceQuery = c.req.query('shared_device');
-    const sharedDevice = sharedDeviceQuery !== undefined
-      ? (sharedDeviceQuery === '1' || sharedDeviceQuery === 'true')
+    const sharedDevice = sharedDeviceParam !== undefined && sharedDeviceParam !== ''
+      ? (sharedDeviceParam === '1' || sharedDeviceParam === 'true')
       : Boolean(authRecord.shared_device);
     await upsertUserAndCreateSession(c, cleanEmail, authRecord.name, { sharedDevice });
 
