@@ -1,1 +1,20 @@
-export const SITE_CONFIG = {};
+export const SITE_CONFIG = {
+  COMMUNITY_PRESET: 'pickup-baseball',
+  COMMUNITY_NAME: 'Sunday Pickup Baseball',
+  APP_NAME: 'Sunday Pickup Baseball',
+  SITE_TITLE: 'Pickup Baseball Foundation',
+  SITE_DESCRIPTION: 'Free access to pickup baseball for teens and adults in the greater San Francisco Bay Area.',
+  CONTACT_EMAIL: 'pickupbaseballfoundation@gmail.com',
+  DEFAULT_LOCATION: 'Bushrod Park, Oakland, CA',
+  HANDBOOK_URL: 'https://github.com/djrow/pickup-baseball/blob/trunk/HANDBOOK.md',
+  DONATE_URL: '/donate.html',
+  MAILING_LIST_SHEET_ID: '1luZsEVs65bOjMt9RbUWnKHGsNAIbFzAXjVyG04oRZd4',
+  FEATURE_WAIVER: true,
+  FEATURE_BATTING_PRACTICE: true,
+  FEATURE_CERTIFIED_SHIFTS: true,
+  FEATURE_SUNDAY_PRIORITY: true,
+  FEATURE_WALKUP_SONGS: true,
+  FEATURE_FIELD_DRAINAGE: true,
+  FEATURE_ART_STUDIO: true,
+  FEATURE_DONATE_PAGE: true
+};
