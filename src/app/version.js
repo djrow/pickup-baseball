@@ -14,4 +14,4 @@
  * limitations under the License.
  */
 
-export const CURRENT_APP_VERSION = '203';
+export const CURRENT_APP_VERSION = '205';
