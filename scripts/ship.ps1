@@ -1,4 +1,4 @@
-# Copyright 2026 Pickup Baseball Foundation
+﻿# Copyright 2026 Pickup Baseball Foundation
 #
 # Licensed under the Apache License, Version 2.0 (the "License");
 # you may not use this file except in compliance with the License.
@@ -66,7 +66,7 @@ $ErrorActionPreference = 'Stop'
 # ==============================================================================
 # Editable Defaults (customize these to change default behavior)
 # ==============================================================================
-$DefaultBranch  = 'trunk'
+$DefaultBranch  = 'main-upstream'
 $RemoteName     = 'origin'
 $PushByDefault  = $true   # Set $false to keep commits local unless pushed manually
 $TagByDefault   = $true   # Set $false to skip creating `v<version>` git tags

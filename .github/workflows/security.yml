@@ -2,9 +2,9 @@ name: CI & Security Audit
 
 on:
   push:
-    branches: [trunk]
+    branches: [main-upstream]
   pull_request:
-    branches: [trunk]
+    branches: [main-upstream]
   schedule:
     - cron: '17 9 * * 1'
 
@@ -159,7 +159,7 @@ jobs:
   deploy:
     name: Deploy to Cloudflare Pages
     needs: [static-checks, e2e-tests, workerd-tests, browser-smoke]
-    if: github.event_name == 'push' && (github.ref == 'refs/heads/trunk' || github.ref == 'refs/heads/main')
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main-upstream'
     runs-on: ubuntu-latest
     steps:
       - name: Checkout repository

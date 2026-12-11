@@ -328,8 +328,8 @@ test('Unified Check, Release Gate & Decoupled CI Matrix Invariants (Ticket #26)'
 
   await t.test('.github/workflows/security.yml enforces blocking verification matrix and isolates dependency-audit', () => {
     const workflow = fs.readFileSync(path.join(ROOT_DIR, '.github', 'workflows', 'security.yml'), 'utf8');
-    assert.match(workflow, /push:\s*\r?\n\s*branches:\s*\[trunk\]/);
-    assert.match(workflow, /pull_request:\s*\r?\n\s*branches:\s*\[trunk\]/);
+    assert.match(workflow, /push:\s*\r?\n\s*branches:\s*\[(?:trunk|main-upstream)\]/);
+    assert.match(workflow, /pull_request:\s*\r?\n\s*branches:\s*\[(?:trunk|main-upstream)\]/);
     assert.match(workflow, /schedule:\s*\r?\n\s*-\s*cron:/);
     assert.match(workflow, /node-version:\s*['"]22['"]/);
 
