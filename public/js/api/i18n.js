@@ -42,25 +42,25 @@
       "nav.clubhouse_title": "Clubhouse Chat & Voice Dugout",
       "nav.donate": "Donate",
       "nav.about": "About Us",
-      "nav.about_title": "About Pickup Baseball Foundation",
+      "nav.about_title": "About This Community",
       "nav.menu": "Menu",
       "nav.handbook": "Handbook",
       "nav.login": "Log In",
       "nav.logout": "Log Out",
       "nav.admin": "⚙️ Admin",
-      "nav.org": "⚾ Org",
-      "about.hero_pill": "⚾ 501(c)(3) Nonprofit • Oakland, CA • Est. 2021",
+      "nav.org": "🏛️ Org",
+      "about.hero_pill": "Open Clubhouse • Community Hub",
       "about.hero_title": "About Us",
-      "about.hero_desc": "Free access to pickup baseball for teens and adults in the greater San Francisco Bay Area.",
+      "about.hero_desc": "A welcoming community hub for local events, volunteer coordination, and group chat.",
       "about.mission_title": "Our Mission",
-      "about.mission_p1": "Pickup Baseball Foundation (PBF) provides free access to pickup baseball for teens and adults of all ages, genders, and skill levels. We foster a welcoming and inclusive environment for building community with fellow baseball fans of all backgrounds in the greater San Francisco Bay Area.",
-      "about.mission_p2": "PBF is a 501(c)(3) nonprofit organization founded in 2021 and based in Oakland, CA.",
-      "about.contact_desc": "Get in touch with us at <a href=\"mailto:pickupbaseballfoundation@gmail.com\">pickupbaseballfoundation@gmail.com</a>.",
-      "about.play_title": "⚾ Sunday Pickup Games",
-      "about.play_desc": "Check the game calendar, RSVP in seconds, and coordinate bats, balls, bases, and catcher's gear.",
-      "about.play_btn": "View Game Calendar →",
-      "about.support_title": "❤️ Keep Games Free",
-      "about.support_desc": "Every pickup game is free to join. Donations help buy equipment and keep baseball accessible to all.",
+      "about.mission_p1": "Open Clubhouse helps local communities organize events, coordinate volunteers, and stay connected in a privacy-first space.",
+      "about.mission_p2": "Every event is open to members and guests, with shared tools for scheduling and communication.",
+      "about.contact_desc": "Get in touch with your community organizers.",
+      "about.play_title": "📅 Community Events",
+      "about.play_desc": "Check the event calendar, RSVP in seconds, and coordinate volunteer tasks.",
+      "about.play_btn": "View Event Calendar →",
+      "about.support_title": "❤️ Support the Community",
+      "about.support_desc": "Community events are free to join. Contributions help cover shared equipment and hosting.",
       "about.support_btn": "Donate →",
       "calendar.title": "Game Calendar",
       "calendar.today": "Today",
@@ -94,10 +94,10 @@
       "calendar.legend_attending": "You're Attending",
       "calendar.prospective_pill": "Prospective",
       "calendar.view_details": "RSVP & View Game Details →",
-      "footer.tagline": "Building community through America's pastime.",
+      "footer.tagline": "Building community together.",
       "footer.about_site": "Prototyped with Google Gemini in October 2026 for simplicity and durability. Free & open-source",
       "footer.handbook": "Handbook & Field Rules",
-      "footer.copyright": "© 2026 Pickup Baseball Foundation. Licensed under Apache License 2.0.",
+      "footer.copyright": "© 2026 Open Clubhouse. Licensed under Apache License 2.0.",
       "footer.erase_data": "Erase My Data",
       "hero.handbook_btn": "📖 Handbook & Field Rules ↗",
       "footer.update_app": "Update App",
@@ -642,12 +642,23 @@
     }
 
     var lang = this.getLang();
+    var custom = this.customDict;
+    var customVal;
+    if (custom && typeof custom === 'object') {
+      if (custom[lang] && typeof custom[lang] === 'object' && custom[lang][key] !== undefined) {
+        customVal = custom[lang][key];
+      } else if (typeof custom[key] === 'string') {
+        customVal = custom[key];
+      }
+    }
     var dict = (this.i18nCache && this.i18nCache[lang]) ? this.i18nCache[lang] : EN_DICT;
-    var str = (dict && dict[key] !== undefined)
-      ? dict[key]
-      : (EN_DICT[key] !== undefined
-          ? EN_DICT[key]
-          : (fallback !== null ? fallback : key));
+    var str = (customVal !== undefined)
+      ? customVal
+      : ((dict && dict[key] !== undefined)
+          ? dict[key]
+          : (EN_DICT[key] !== undefined
+              ? EN_DICT[key]
+              : (fallback !== null ? fallback : key)));
 
     if (vars && typeof vars === 'object') {
       var entries = Object.entries(vars);
@@ -822,7 +833,7 @@
     } catch (e) { /* localStorage unavailable */ }
 
     var self = this;
-    var promises = [this.loadLangDict(lang)];
+    var promises = [this.loadLangDict(lang), this.loadCustomDict()];
     if (this.activeSurfaces && Array.isArray(this.activeSurfaces)) {
       for (var s = 0; s < this.activeSurfaces.length; s++) {
         promises.push(this.loadSurfaceDict(this.activeSurfaces[s], lang));
@@ -902,6 +913,28 @@
   };
 
   /**
+   * Load optional downstream i18n overrides from /i18n/custom.json (best-effort, cached).
+   * @returns {Promise<Record<string, any>>}
+   */
+  API.loadCustomDict = function () {
+    if (this.customDict) return Promise.resolve(this.customDict);
+    var self = this;
+    return fetch('/i18n/custom.json?v=' + (this.CLIENT_VERSION || '1'))
+      .then(function (res) {
+        if (!res.ok) return {};
+        return res.json();
+      })
+      .then(function (data) {
+        self.customDict = (data && typeof data === 'object') ? data : {};
+        return self.customDict;
+      })
+      .catch(function () {
+        self.customDict = {};
+        return self.customDict;
+      });
+  };
+
+  /**
    * Initialize i18n subsystem on page boot.
    * @returns {Promise<void>}
    */
@@ -909,7 +942,7 @@
     var lang = this.getLang();
     var self = this;
     var loadPromise = (lang !== 'en') ? this.loadLangDict(lang) : Promise.resolve(EN_DICT);
-    return loadPromise.then(function () {
+    return Promise.all([loadPromise, this.loadCustomDict()]).then(function () {
       self.applyTranslations();
       if (lang !== 'en' && typeof window !== 'undefined' && typeof window.dispatchEvent === 'function') {
         window.dispatchEvent(new CustomEvent('pickup:langchange', { detail: { lang: lang } }));

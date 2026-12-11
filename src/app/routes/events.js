@@ -23,12 +23,14 @@
  * - `events/backup.js`: two-mode SQL database backup (scrubbed operational & encrypted DR)
  * - `events/calendar-notifications.js`: ICS feeds, reminders, rainout/reopen notifications, invite tokens
  * - `events/rsvps.js`: RSVP submission, waitlist promotion, attendee removal, comments
- * - `events/bp-duties.js`: Batting Practice slot order and default/event volunteer tasks
+ * - `events/duties.js`: default/event volunteer tasks
+ * - `events/bp.js`: Batting Practice slot order
  * - `events/helpers.js`: shared waitlist, email concurrency, and reminder helpers
  */
 
 import { Hono } from 'hono';
-import { eventsBpDutiesRouter } from './events/bp-duties.js';
+import { eventsDutiesRouter } from './events/duties.js';
+import { eventsBpRouter } from './events/bp.js';
 import { eventsBackupRouter } from './events/backup.js';
 import { eventsCalendarNotificationsRouter } from './events/calendar-notifications.js';
 import { eventsRsvpsRouter } from './events/rsvps.js';
@@ -39,7 +41,8 @@ export { sendRemindersForEventD1, processUpcomingEventRemindersD1 } from './even
 export const eventsRouter = /** @type {AppHono} */ (new Hono());
 
 // Register static subroutes (/default-duties, /admin/backup-db, /calendar.ics, /reminders/check) and nested /:id/... routes before eventsCoreRouter's /:id handler.
-eventsRouter.route('/', eventsBpDutiesRouter);
+eventsRouter.route('/', eventsDutiesRouter);
+eventsRouter.route('/', eventsBpRouter);
 eventsRouter.route('/', eventsBackupRouter);
 eventsRouter.route('/', eventsCalendarNotificationsRouter);
 eventsRouter.route('/', eventsRsvpsRouter);

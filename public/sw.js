@@ -33,6 +33,7 @@ const STATIC_ASSETS = [
   '/css/weather.css',
   '/css/event.css',
   '/css/themes.css',
+  '/css/custom.css',
   '/js/api/i18n.js',
   '/js/api/theme-banner.js',
   '/js/api/ui.js',

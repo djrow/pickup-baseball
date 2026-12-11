@@ -1,0 +1,21 @@
+name = "open-clubhouse"
+compatibility_date = "2026-11-01"
+compatibility_flags = ["nodejs_compat"]
+pages_build_output_dir = "public"
+
+[vars]
+COMMUNITY_PRESET = "generic-community"
+COMMUNITY_NAME = "Open Clubhouse"
+APP_NAME = "Open Clubhouse"
+STORAGE_PROVIDER = "local"
+MAIL_PROVIDER = "mock"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "open-clubhouse-db"
+database_id = "REPLACE_WITH_D1_ID"
+
+[[d1_databases]]
+binding = "CHAT_DB"
+database_name = "open-clubhouse-chat-db"
+database_id = "REPLACE_WITH_D1_ID"

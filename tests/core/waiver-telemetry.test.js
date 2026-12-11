@@ -77,6 +77,7 @@ function registerWaiverTelemetryTests() {
       BASEBALL_DB: d1,
       NODE_ENV: 'test',
       COMMUNITY_PRESET: 'generic-community',
+      FEATURE_WAIVER: 'true',
       COMMUNITY_NAME: 'Oakridge Sandlot',
       SESSION_SECRET: 'session-secret-v1',
       WAIVER_SIGNING_SECRET: 'isolated-waiver-secret-v1',

@@ -1,0 +1,22 @@
+export const DEFAULT_SITE_CONFIG = {
+  COMMUNITY_PRESET: 'generic-community',
+  COMMUNITY_NAME: 'Open Clubhouse',
+  APP_NAME: 'Open Clubhouse',
+  SITE_TITLE: 'Open Clubhouse',
+  SITE_DESCRIPTION: 'Community events, RSVPs, volunteer tasks, and clubhouse chat.',
+  CONTACT_EMAIL: '',
+  DEFAULT_LOCATION: '',
+  HANDBOOK_URL: '',
+  DONATE_URL: '',
+  MAILING_LIST_SHEET_ID: '',
+  WAIVER_TEXT: '',
+  WAIVER_FORM_VERSION: '',
+  FEATURE_WAIVER: false,
+  FEATURE_BATTING_PRACTICE: false,
+  FEATURE_CERTIFIED_SHIFTS: false,
+  FEATURE_SUNDAY_PRIORITY: false,
+  FEATURE_WALKUP_SONGS: false,
+  FEATURE_FIELD_DRAINAGE: false,
+  FEATURE_ART_STUDIO: false,
+  FEATURE_DONATE_PAGE: false
+};

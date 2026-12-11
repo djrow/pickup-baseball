@@ -46,6 +46,13 @@ export { scrubExpiredWaiverTelemetry };
 
 export const waiverRouter = /** @type {AppHono} */ (new Hono());
 
+waiverRouter.use('*', async (c, next) => {
+  if (!resolveConfig(c.env).FEATURE_WAIVER) {
+    return c.json({ error: 'Feature disabled.' }, 404);
+  }
+  return next();
+});
+
 export const WAIVER_DOC_VERSION = '41335\\14760738.1';
 
 export const WAIVER_PARAGRAPHS = [
@@ -82,20 +89,24 @@ export function getWaiverSpec(env) {
   }
 
   const communityName = cfg.COMMUNITY_NAME;
-  const paragraphs = [
-    `I wish to participate in the community events and activities (the “Activities”) organized with ${communityName} volunteers and other participants (collectively, the “Participants”). I understand that the Released Parties will not permit me to participate in the Activities if I do not sign this Consent, Waiver and Indemnity, because the possibility of liability for them is too great to accept.`,
-    WAIVER_PARAGRAPHS[1],
-    WAIVER_PARAGRAPHS[2],
-    WAIVER_PARAGRAPHS[3]
-  ];
+  const customText = cfg.WAIVER_TEXT;
+  const customVersion = cfg.WAIVER_FORM_VERSION || GENERIC_WAIVER_DOC_VERSION;
+  const paragraphs = customText
+    ? customText.split(/\n\n+/).map(p => p.trim()).filter(Boolean)
+    : [
+      `I wish to participate in the community events and activities (the “Activities”) organized with ${communityName} volunteers and other participants (collectively, the “Participants”). I understand that the Released Parties will not permit me to participate in the Activities if I do not sign this Consent, Waiver and Indemnity, because the possibility of liability for them is too great to accept.`,
+      WAIVER_PARAGRAPHS[1],
+      WAIVER_PARAGRAPHS[2],
+      WAIVER_PARAGRAPHS[3]
+    ];
   const officialText = [
     'CONSENT, WAIVER AND INDEMNITY',
     ...paragraphs,
-    GENERIC_WAIVER_DOC_VERSION
+    customVersion
   ].join('\n\n');
 
   return {
-    documentVersion: GENERIC_WAIVER_DOC_VERSION,
+    documentVersion: customVersion,
     paragraphs,
     officialText,
     organizationLabel: communityName,

@@ -89,6 +89,7 @@ test('Clubhouse Frontend & Native Waiver Verification', async (t) => {
   await t.test('Check 8.3: Native Digital & Paper Waiver Provenance & Admin Status Control', async () => {
     const prevPreset = process.env.COMMUNITY_PRESET;
     process.env.COMMUNITY_PRESET = 'generic-community';
+    process.env.FEATURE_WAIVER = 'true';
     try {
     // 1. Check anonymous waiver status returns neutral community-named waiver text under generic-community preset
     const anonStatus = await apiReq('GET', '/api/waiver/status');
@@ -96,7 +97,7 @@ test('Clubhouse Frontend & Native Waiver Verification', async (t) => {
     assert.equal(anonStatus.data.document_version, 'community-waiver-v1');
     assert.equal(anonStatus.data.waiver_text_sha256.length, 64);
     assert.equal(anonStatus.data.paragraphs.length, 4);
-    assert.ok(anonStatus.data.paragraphs[0].includes('Community Hub'));
+    assert.ok(anonStatus.data.paragraphs[0].includes('Open Clubhouse'));
 
     // 2. Admin marks player account as 'paper' waiver on file
     const paperRes = await apiReq('PUT', `/api/auth/users/${seedPlayerId}/badges`, seedAdminCookie, {
@@ -141,7 +142,7 @@ test('Clubhouse Frontend & Native Waiver Verification', async (t) => {
     assert.ok(certHtml.includes('CONSENT, WAIVER AND INDEMNITY'));
     assert.ok(certHtml.includes('Cryptographic Seal Verified'));
     assert.ok(certHtml.includes('community-waiver-v1'));
-    assert.ok(certHtml.includes('Community Hub'));
+    assert.ok(certHtml.includes('Open Clubhouse'));
     assert.ok(!certHtml.includes(samplePngSig), 'Anonymous HTML certificate must redact raw signature image data');
 
     const anonCertJson = await apiReq('GET', `/api/waiver/certificate/${certId}`, null);

@@ -1,0 +1,12 @@
+# Example Cloudflare Worker config for hourly event reminders.
+# Copy to workers/cron-reminders/wrangler.toml and set your own secrets/vars.
+name = "cron-reminders"
+main = "src/index.js"
+compatibility_date = "2024-10-22"
+compatibility_flags = ["nodejs_compat"]
+
+[triggers]
+crons = ["0 * * * *"]
+
+[vars]
+LOCK_PREVIEW_ORIGIN = "1"
