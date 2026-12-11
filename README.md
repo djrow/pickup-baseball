@@ -90,4 +90,4 @@ git fetch upstream
 git merge upstream/main
 ```
 
-*Prototyped with Google Gemini in October 2026 for simplicity and durability.* See [HANDBOOK.md](HANDBOOK.md). Licensed under the Apache License 2.0.
+*Prototyped with Google Gemini in October 2026 for simplicity and durability.* See [HANDBOOK.md](HANDBOOK.md). Licensed under the Apache License, Version 2.0 (Apache-2.0).
