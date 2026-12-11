@@ -45,6 +45,11 @@ No `.env` file is required to boot locally: it starts **Open Clubhouse** with lo
    ```bash
    npm run deploy
    ```
+5. **(Optional) Enable Web Push Notifications:**
+   ```bash
+   npx web-push generate-vapid-keys
+   ```
+   Add `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, and `VAPID_SUBJECT` (e.g. `mailto:you@example.com`) to Cloudflare Pages **Settings → Environment variables**.
 
 ---
 
