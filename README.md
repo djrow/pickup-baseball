@@ -89,3 +89,5 @@ No `.env` file is required to boot locally: it starts **Open Clubhouse** with lo
 git fetch upstream
 git merge upstream/main
 ```
+
+*Prototyped with Google Gemini in October 2026 for simplicity and durability.*
