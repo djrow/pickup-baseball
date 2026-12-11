@@ -100,7 +100,7 @@ app.use(express.static(publicDir, {
   }
 }));
 
-app.get('*', (req, res) => {
+app.get('/{*splat}', (req, res) => {
   res.status(404).sendFile(path.join(publicDir, '404.html'));
 });
 

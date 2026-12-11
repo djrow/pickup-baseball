@@ -176,6 +176,43 @@
         }
       });
     }
+
+    var applyNavConfig = function (pubCfg) {
+      var navEl = document.getElementById('main-nav');
+      if (!navEl || !pubCfg || typeof pubCfg !== 'object') return;
+      if (pubCfg.communityName && pubCfg.preset !== 'pickup-baseball') {
+        var brandText = navEl.querySelector('.brand-text');
+        if (brandText) brandText.textContent = String(pubCfg.communityName);
+        var brandShort = navEl.querySelector('.brand-short');
+        if (brandShort) {
+          var words = String(pubCfg.communityName).trim().split(/\s+/);
+          var initials = '';
+          for (var w = 0; w < words.length && initials.length < 3; w++) {
+            if (words[w]) initials += words[w].charAt(0).toUpperCase();
+          }
+          if (initials) brandShort.textContent = initials;
+        }
+      }
+      var feats = pubCfg.features;
+      if (feats && typeof feats === 'object') {
+        var links = navEl.querySelectorAll('a[href]');
+        for (var i = 0; i < links.length; i++) {
+          var href = links[i].getAttribute('href') || '';
+          if ((feats.donatePage === false && /\/donate(\.html)?$/i.test(href)) ||
+              (feats.artStudio === false && /\/art(\.html)?$/i.test(href)) ||
+              (feats.waiver === false && /\/waiver(\.html)?$/i.test(href))) {
+            /** @type {HTMLElement} */ (links[i]).style.display = 'none';
+          }
+        }
+      }
+    };
+
+    var cachedPub = this.bootConfig || this.publicConfig;
+    if (cachedPub) {
+      applyNavConfig(cachedPub);
+    } else if (typeof this.getPublicConfig === 'function') {
+      this.getPublicConfig().then(applyNavConfig);
+    }
   };
 
   API.renderEditGameFieldsHtml = function (prefix, ev) {
