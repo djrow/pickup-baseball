@@ -806,7 +806,7 @@ module.exports = async function registerPwaCalendarTests(ctx, t9) {
     assert.ok(fs.existsSync(aboutPath), 'public/about.html must exist');
     const aboutHtml = fs.readFileSync(aboutPath, 'utf8');
     assert.ok(
-      aboutHtml.includes('Pickup Baseball Foundation (PBF) provides free access to pickup baseball for teens and adults of all ages, genders, and skill levels. We foster a welcoming and inclusive environment for building community with fellow baseball fans of all backgrounds in the greater San Francisco Bay Area.'),
+      aboutHtml.includes('Pickup Baseball Foundation (PBF) provides free access to pickup baseball for adults of all ages, genders, and skill levels. We foster a welcoming and inclusive environment for building community with fellow baseball fans of all backgrounds in the greater San Francisco Bay Area.'),
       'about.html must contain the exact PBF mission statement'
     );
     assert.ok(
