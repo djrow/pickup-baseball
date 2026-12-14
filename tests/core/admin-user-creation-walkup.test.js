@@ -332,8 +332,9 @@ module.exports = function registerAdminUserCreationWalkupTests(ctx) {
 
       const headersText = fs.readFileSync(path.join(PUBLIC_DIR, '_headers'), 'utf8');
       assert.ok(
-        /\/admin\.html\s+Cross-Origin-Embedder-Policy:\s*unsafe-none/.test(headersText),
-        '_headers must set Cross-Origin-Embedder-Policy: unsafe-none for /admin.html'
+        /\/admin\s+!\s*Cross-Origin-Embedder-Policy\s+Cross-Origin-Embedder-Policy:\s*unsafe-none/.test(headersText) &&
+        /\/admin\.html\s+!\s*Cross-Origin-Embedder-Policy\s+Cross-Origin-Embedder-Policy:\s*unsafe-none/.test(headersText),
+        '_headers must detach Cross-Origin-Embedder-Policy before setting unsafe-none for /admin and /admin.html'
       );
 
       // Regression checks: sticky admin player bar, profile autocomplete wrapper, and YouTube iframe cleanup
