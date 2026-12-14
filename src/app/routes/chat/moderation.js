@@ -273,7 +273,8 @@ chatModerationRouter.get('/moderation/users', requireModerator, async (c) => {
            COALESCE(is_moderator, 0) as is_moderator,
            COALESCE(chat_muted, 0) as chat_muted,
            chat_muted_reason,
-           chat_muted_at
+           chat_muted_at,
+           walkup_song
     FROM users
     WHERE COALESCE(clubhouse_opted_in, 0) = 1
       AND NOT EXISTS (SELECT 1 FROM banned_emails b WHERE LOWER(b.email) = LOWER(users.email))
@@ -291,6 +292,35 @@ chatModerationRouter.get('/moderation/users', requireModerator, async (c) => {
   return c.json({
     users: (results || []).filter((u) => !optedOutIds.has(Number(u.id)))
   });
+});
+
+chatModerationRouter.get('/moderation/walkup-roster', requireModerator, async (c) => {
+  const user = c.get('user');
+  const optResp = rejectIfClubhouseOptedOut(c, user);
+  if (optResp) return optResp;
+  const mutedResp = rejectIfChatMuted(c, user);
+  if (mutedResp) return mutedResp;
+  const baseballDb = c.env && (c.env.BASEBALL_DB || c.env.DB);
+  if (!baseballDb) return c.json({ error: 'Database unavailable.' }, 500);
+
+  const { results } = await baseballDb.prepare(`
+    SELECT id, name, email, walkup_song, COALESCE(clubhouse_opted_in, 0) as clubhouse_opted_in
+    FROM users
+    WHERE walkup_song IS NOT NULL AND TRIM(walkup_song) != ''
+      AND NOT EXISTS (SELECT 1 FROM banned_emails b WHERE LOWER(b.email) = LOWER(users.email))
+    ORDER BY name COLLATE NOCASE ASC
+    LIMIT 500
+  `).all();
+
+  const roster = (results || []).map((row) => ({
+    id: row.id,
+    name: row.name,
+    walkup_song: row.walkup_song,
+    is_offline: Boolean(row.email && String(row.email).toLowerCase().endsWith('@noemail.invalid')),
+    clubhouse_opted_in: Boolean(row.clubhouse_opted_in)
+  }));
+
+  return c.json({ roster });
 });
 
 chatModerationRouter.put('/moderation/users/:id/mute', requireModerator, async (c) => {

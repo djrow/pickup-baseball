@@ -811,6 +811,13 @@
     });
   }
 
+  function fetchModerationWalkupRoster() {
+    return ClubhouseStore.apiRequest('GET', '/api/moderation/walkup-roster').then(function (res) {
+      if (!res.ok) throw new Error((res.data && res.data.error) || 'Failed to load walk-up roster');
+      return res.data.roster || [];
+    });
+  }
+
   function setUserGlobalMute(userId, muted, reason) {
     return ClubhouseStore.apiRequest('PUT', '/api/moderation/users/' + encodeURIComponent(userId) + '/mute', {
       muted: Boolean(muted),
@@ -976,6 +983,7 @@
   ClubhouseStore.fetchModerationReports = fetchModerationReports;
   ClubhouseStore.resolveReport = resolveReport;
   ClubhouseStore.fetchModerationUsers = fetchModerationUsers;
+  ClubhouseStore.fetchModerationWalkupRoster = fetchModerationWalkupRoster;
   ClubhouseStore.setUserGlobalMute = setUserGlobalMute;
   ClubhouseStore.setUserModerator = setUserModerator;
   ClubhouseStore.muteUserPersonal = muteUserPersonal;

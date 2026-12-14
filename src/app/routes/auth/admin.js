@@ -22,6 +22,7 @@
 import { Hono } from 'hono';
 import {
   isValidEmailAddress,
+  generateToken,
   safeFetchExternalUrl,
   readResponseWithByteCap,
   APPSCRIPT_EXEC_URL_RE,
@@ -82,57 +83,130 @@ authAdminRouter.get('/users', requireAdmin, async (c) => {
   }
 });
 
-// POST /api/auth/users — Admin-only create user account (with optional role & walkup song)
+// POST /api/auth/users — Admin-only create user account (supports optional email for offline members, waiver & walkup song)
 authAdminRouter.post('/users', requireAdmin, async (c) => {
   try {
     const body = await c.req.json().catch(() => ({}));
-    const cleanName = String(body.name || '').trim().slice(0, 100);
-    const cleanEmail = String(body.email || '').trim().toLowerCase();
+    const cleanName = String(body.name || '').trim().slice(0, 120);
     if (!cleanName) {
-      return c.json({ error: 'Display name is required.' }, 400);
-    }
-    if (!cleanEmail || !isValidEmailAddress(cleanEmail)) {
-      return c.json({ error: 'A valid email address is required.' }, 400);
+      return c.json({ error: 'Member name is required.' }, 400);
     }
 
-    const rawRole = body.role ? String(body.role).trim().toLowerCase() : 'member';
+    const rawEmail = typeof body.email === 'string' ? body.email.trim().toLowerCase() : '';
+    let cleanEmail = '';
+    let isOfflineAccount = false;
+
+    if (rawEmail) {
+      if (!isValidEmailAddress(rawEmail) || rawEmail.endsWith('.invalid')) {
+        return c.json({ error: 'Please enter a valid email address or leave email blank for an offline member.' }, 400);
+      }
+      const bannedRow = await c.env.DB.prepare('SELECT id FROM banned_emails WHERE LOWER(email) = LOWER(?)').bind(rawEmail).first();
+      if (bannedRow) {
+        return c.json({ error: 'This email address is currently banned. Remove the ban before creating an account.' }, 400);
+      }
+      const existingRow = await c.env.DB.prepare('SELECT id FROM users WHERE LOWER(email) = LOWER(?)').bind(rawEmail).first();
+      if (existingRow) {
+        return c.json({ error: 'An account with this email address already exists.' }, 409);
+      }
+      cleanEmail = rawEmail;
+    } else {
+      isOfflineAccount = true;
+      cleanEmail = `offline-${generateToken().slice(0, 12)}@noemail.invalid`;
+    }
+
+    const rawRole = (body.role !== undefined && body.role !== null && String(body.role).trim() !== '')
+      ? String(body.role).trim().toLowerCase()
+      : 'member';
     if (!['admin', 'organizer'].includes(rawRole) && !isMemberRole(rawRole)) {
       return c.json({ error: 'Invalid role. Must be admin, organizer, or member.' }, 400);
     }
     const role = normalizeMemberRole(rawRole);
+    if (isOfflineAccount && role !== 'member') {
+      return c.json({ error: 'Offline accounts without an email address must use the member role.' }, 400);
+    }
     const isAdminFlag = role === 'admin' ? 1 : 0;
 
-    const banned = await c.env.DB.prepare('SELECT id FROM banned_emails WHERE LOWER(email) = ?').bind(cleanEmail).first();
-    if (banned) {
-      return c.json({ error: 'This email address is currently banned.' }, 400);
+    const rawWaiver = (body.waiver_status !== undefined && body.waiver_status !== null && String(body.waiver_status).trim() !== '')
+      ? String(body.waiver_status).trim().toLowerCase()
+      : 'none';
+    if (!['none', 'paper'].includes(rawWaiver)) {
+      return c.json({ error: "Invalid waiver_status. Must be 'none' or 'paper'." }, 400);
     }
-
-    const existing = await c.env.DB.prepare('SELECT id FROM users WHERE LOWER(email) = ?').bind(cleanEmail).first();
-    if (existing) {
-      return c.json({ error: 'An account with this email address already exists.' }, 409);
-    }
+    const waiverSignedAt = rawWaiver === 'paper' ? new Date().toISOString() : null;
 
     const cleanWalkupSong = sanitizeWalkupSongPayload(body.walkup_song);
-    const insertRes = await c.env.DB.prepare(
-      'INSERT INTO users (name, email, role, is_admin, walkup_song) VALUES (?, ?, ?, ?, ?)'
-    ).bind(cleanName, cleanEmail, role, isAdminFlag, cleanWalkupSong).run();
+    const calendarToken = generateToken();
 
-    const newId = insertRes && insertRes.meta ? Number(insertRes.meta.last_row_id) : 0;
+    const insertRes = await c.env.DB.prepare(
+      'INSERT INTO users (name, email, role, is_admin, waiver_status, waiver_signed_at, calendar_token, walkup_song) VALUES (?, ?, ?, ?, ?, ?, ?, ?)'
+    ).bind(
+      cleanName,
+      cleanEmail,
+      role,
+      isAdminFlag,
+      rawWaiver,
+      waiverSignedAt,
+      calendarToken,
+      cleanWalkupSong
+    ).run();
+
+    const createdId = Number(insertRes && insertRes.meta ? insertRes.meta.last_row_id : 0);
+    /** @type {Record<string, any>|null} */
+    const createdRow = createdId
+      ? await c.env.DB.prepare(`
+          SELECT
+            id, name, email, bio, walkup_song,
+            COALESCE(role, CASE WHEN is_admin = 1 THEN 'admin' ELSE 'member' END) as role,
+            is_admin as isAdmin,
+            COALESCE(is_moderator, 0) as is_moderator,
+            COALESCE(chat_muted, 0) as chat_muted,
+            COALESCE(machine_badge, 0) as machine_badge,
+            COALESCE(field_badge, 0) as field_badge,
+            COALESCE(hero_credits, 0) as hero_credits,
+            COALESCE(waiver_status, 'none') as waiver_status,
+            waiver_signed_at as waiver_signed_at,
+            created_at as createdAt
+          FROM users WHERE id = ?
+        `).bind(createdId).first()
+      : null;
+
     return c.json({
       success: true,
-      message: `Account created for ${cleanName}.`,
-      user: {
-        id: newId,
-        name: cleanName,
-        email: cleanEmail,
-        role,
-        isAdmin: Boolean(isAdminFlag),
-        walkup_song: cleanWalkupSong || ''
-      }
+      message: isOfflineAccount
+        ? `Offline member account created for ${cleanName}.`
+        : `Member account created for ${cleanName} (${cleanEmail}).`,
+      user: createdRow
+        ? {
+            ...createdRow,
+            isAdmin: Boolean(createdRow.isAdmin),
+            isOffline: isOfflineAccount,
+            eventsAttended: 0
+          }
+        : {
+            id: createdId,
+            name: cleanName,
+            email: cleanEmail,
+            bio: null,
+            walkup_song: cleanWalkupSong,
+            role,
+            isAdmin: Boolean(isAdminFlag),
+            is_moderator: 0,
+            chat_muted: 0,
+            machine_badge: 0,
+            field_badge: 0,
+            hero_credits: 0,
+            waiver_status: rawWaiver,
+            waiver_signed_at: waiverSignedAt,
+            isOffline: isOfflineAccount,
+            eventsAttended: 0
+          }
     }, 201);
   } catch (err) {
+    if (String((err && err.message) || '').toUpperCase().includes('UNIQUE')) {
+      return c.json({ error: 'An account with this email address already exists.' }, 409);
+    }
     console.error('[Auth] Error creating user:', err);
-    return c.json({ error: 'Failed to create user account.' }, 500);
+    return c.json({ error: 'Failed to create member account.' }, 500);
   }
 });
 
@@ -142,27 +216,29 @@ authAdminRouter.put('/users/:id/walkup-song', requireAdmin, async (c) => {
   if (!targetId || isNaN(targetId) || targetId <= 0) {
     return c.json({ error: 'Invalid user ID.' }, 400);
   }
-  const targetUser = await c.env.DB.prepare('SELECT id, name FROM users WHERE id = ?').bind(targetId).first();
+  const targetUser = await c.env.DB.prepare('SELECT id, name, email, walkup_song FROM users WHERE id = ?').bind(targetId).first();
   if (!targetUser) {
     return c.json({ error: 'User not found.' }, 404);
   }
-
-  const body = await c.req.json().catch(() => ({}));
-  const cleanWalkupSong = sanitizeWalkupSongPayload(body.walkup_song);
-
-  await c.env.DB.prepare('UPDATE users SET walkup_song = ? WHERE id = ?').bind(cleanWalkupSong, targetId).run();
-  await purgeUserSessionCache(c.env.DB, targetId);
-
-  return c.json({
-    success: true,
-    message: cleanWalkupSong
-      ? `Walkup song updated for ${targetUser.name}.`
-      : `Walkup song cleared for ${targetUser.name}.`,
-    user: {
-      id: targetId,
-      walkup_song: cleanWalkupSong || ''
-    }
-  });
+  try {
+    const body = await c.req.json().catch(() => ({}));
+    const cleanWalkupSong = sanitizeWalkupSongPayload(body.walkup_song);
+    await c.env.DB.prepare('UPDATE users SET walkup_song = ? WHERE id = ?').bind(cleanWalkupSong, targetId).run();
+    await purgeUserSessionCache(c.env.DB, targetId);
+    return c.json({
+      success: true,
+      message: cleanWalkupSong
+        ? `Walk-up song updated for ${targetUser.name}.`
+        : `Walk-up song cleared for ${targetUser.name}.`,
+      user: {
+        id: targetId,
+        walkup_song: cleanWalkupSong
+      }
+    });
+  } catch (err) {
+    console.error('[Auth] Error updating user walk-up song:', err);
+    return c.json({ error: 'Failed to update walk-up song.' }, 500);
+  }
 });
 
 authAdminRouter.put('/users/:id/role', requireAdmin, async (c) => {
@@ -180,6 +256,10 @@ authAdminRouter.put('/users/:id/role', requireAdmin, async (c) => {
   const targetUser = await c.env.DB.prepare('SELECT * FROM users WHERE id = ?').bind(targetId).first();
   if (!targetUser) {
     return c.json({ error: 'User not found.' }, 404);
+  }
+
+  if (targetUser.email && String(targetUser.email).toLowerCase().endsWith('.invalid') && role !== 'member') {
+    return c.json({ error: 'Offline accounts without a real email address must keep the member role.' }, 400);
   }
 
   if ((targetUser.role === 'admin' || targetUser.is_admin === 1) && role !== 'admin') {

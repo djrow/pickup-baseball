@@ -557,11 +557,27 @@
 
     var modRefreshReports = el('btn-mod-refresh-reports');
     var modRefreshUsers = el('btn-mod-refresh-users');
+    var modRefreshWalkup = el('btn-mod-refresh-walkup');
+    var modWalkupSearch = el('ch-mod-walkup-search');
+    var modWalkupStop = el('btn-mod-walkup-stop');
     if (modRefreshReports) {
       modRefreshReports.addEventListener('click', function () { loadModerationPanel(); });
     }
     if (modRefreshUsers) {
       modRefreshUsers.addEventListener('click', function () { loadModerationPanel(); });
+    }
+    if (modRefreshWalkup) {
+      modRefreshWalkup.addEventListener('click', function () { loadModerationPanel(); });
+    }
+    if (modWalkupSearch) {
+      modWalkupSearch.addEventListener('input', function () {
+        if (typeof UI.renderModWalkupRoster === 'function') UI.renderModWalkupRoster();
+      });
+    }
+    if (modWalkupStop) {
+      modWalkupStop.addEventListener('click', function () {
+        if (typeof UI.stopMemberWalkup === 'function') UI.stopMemberWalkup('');
+      });
     }
 
     // Quick RSVP buttons
@@ -730,6 +746,37 @@
         var selectedOpt = modMemberSel.options && modMemberSel.selectedIndex >= 0 ? modMemberSel.options[modMemberSel.selectedIndex] : null;
         if (modMemberSel.value && selectedOpt && modNameInput) {
           modNameInput.value = selectedOpt.textContent || '';
+        }
+        var chosenId = Number(modMemberSel.value || 0);
+        if (chosenId > 0 && modSongInput && !modSongInput.value.trim()) {
+          var matchedMember = null;
+          var membersList = Array.isArray(Store.state.members) ? Store.state.members : [];
+          for (var mi = 0; mi < membersList.length; mi++) {
+            if (Number(membersList[mi].id || membersList[mi].user_id) === chosenId) {
+              matchedMember = membersList[mi];
+              break;
+            }
+          }
+          var rawSong = matchedMember && matchedMember.walkup_song ? matchedMember.walkup_song : '';
+          if (!rawSong && Array.isArray(uiState.modWalkupRoster)) {
+            for (var ri = 0; ri < uiState.modWalkupRoster.length; ri++) {
+              if (Number(uiState.modWalkupRoster[ri].id) === chosenId && uiState.modWalkupRoster[ri].walkup_song) {
+                rawSong = uiState.modWalkupRoster[ri].walkup_song;
+                break;
+              }
+            }
+          }
+          var parsedMemberSong = parseBpWalkupSong(rawSong);
+          if (parsedMemberSong) {
+            UI.bpModState.selectedSong = parsedMemberSong;
+            modSongInput.value = parsedMemberSong.label || '';
+            if (modClipInput) modClipInput.value = formatDjSeconds(parsedMemberSong.clipStart || 0);
+            populateBpModYtSelect([], parsedMemberSong.youtubeId || '');
+            syncBpModClipHint();
+            if (parsedMemberSong.clipStart > DJ_DEEZER_MAX_START || parsedMemberSong.youtubeId) {
+              fetchBpModYtMatches(parsedMemberSong);
+            }
+          }
         }
       });
     }

@@ -87,12 +87,29 @@
     return API.isFeatureEnabled('certifiedShifts', state.adminPublicConfig);
   }
 
+  function isAdminWalkupSongsEnabled() {
+    return API.isFeatureEnabled('walkupSongs', state.adminPublicConfig);
+  }
+
   function applyAdminFeatureFlags() {
     var showCertified = isAdminCertifiedShiftsEnabled();
+    var showWalkup = isAdminWalkupSongsEnabled();
     if (typeof document === 'undefined' || typeof document.querySelectorAll !== 'function') return;
     document.querySelectorAll('.admin-certified-col').forEach(function (colEl) {
       var htmlEl = /** @type {HTMLElement} */ (colEl);
       htmlEl.style.display = showCertified ? '' : 'none';
+    });
+    document.querySelectorAll('.admin-walkup-col').forEach(function (colEl) {
+      var htmlEl = /** @type {HTMLElement} */ (colEl);
+      htmlEl.style.display = showWalkup ? '' : 'none';
+    });
+    document.querySelectorAll('.admin-walkup-feature').forEach(function (featEl) {
+      var htmlEl = /** @type {HTMLElement} */ (featEl);
+      if (htmlEl.id === 'admin-walkup-player-bar' || htmlEl.id === 'admin-edit-walkup-panel') {
+        if (!showWalkup) htmlEl.style.display = 'none';
+      } else {
+        htmlEl.style.display = showWalkup ? '' : 'none';
+      }
     });
   }
 
@@ -187,6 +204,7 @@
 
   AdminUI.cloneList = cloneList;
   AdminUI.isAdminCertifiedShiftsEnabled = isAdminCertifiedShiftsEnabled;
+  AdminUI.isAdminWalkupSongsEnabled = isAdminWalkupSongsEnabled;
   AdminUI.applyAdminFeatureFlags = applyAdminFeatureFlags;
   AdminUI.applyRoleUI = applyRoleUI;
   AdminUI.showAlert = showAlert;

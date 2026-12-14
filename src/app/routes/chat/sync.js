@@ -156,6 +156,7 @@ chatSyncRouter.get('/bootstrap', requireAuth, async (c) => {
                COALESCE(chat_muted, 0) as chat_muted, chat_muted_reason,
                machine_badge, field_badge, hero_credits,
                COALESCE(profile_sharing, 0) as profile_sharing,
+               walkup_song,
                CASE
                  WHEN avatar_url LIKE 'data:%' THEN '/api/users/' || id || '/avatar?v=' || length(avatar_url)
                  ELSE COALESCE(avatar_url, '')
@@ -181,6 +182,7 @@ chatSyncRouter.get('/bootstrap', requireAuth, async (c) => {
       const cryptoMap = new Map(cryptoRows.map((r) => [r.user_id, r]));
 
       const isOrgViewer = isViewerOrganizer(user);
+      const canSeeWalkupSongs = Boolean(isOrgViewer || user.isModerator || user.canModerateChat);
       const abbreviatedNames = abbreviateMemberNames(usersList || []);
       members = (usersList || []).map((u, idx) => {
         const ck = cryptoMap.get(u.id);
@@ -199,6 +201,7 @@ chatSyncRouter.get('/bootstrap', requireAuth, async (c) => {
           fieldBadge: Boolean(u.field_badge),
           heroCredits: u.hero_credits || 0,
           avatarUrl: canSeeAvatar ? (u.avatar_url || '') : '',
+          walkup_song: (canSeeWalkupSongs || Number(u.id) === Number(user.id)) ? (u.walkup_song || null) : null,
           hasKeys: Boolean(ck),
           key_version: ck ? Number(ck.key_version || 1) : null,
           keyVersion: ck ? Number(ck.key_version || 1) : null,

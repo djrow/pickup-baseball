@@ -183,6 +183,13 @@
     return true;
   }
 
+  function isClubhouseWalkupSongsEnabled() {
+    if (typeof window !== 'undefined' && window.API && typeof window.API.isFeatureEnabled === 'function') {
+      return window.API.isFeatureEnabled('walkupSongs', uiState.publicConfig);
+    }
+    return true;
+  }
+
   function findChannelInStore(channelId) {
     var list = (Store && Store.state && Array.isArray(Store.state.channels)) ? Store.state.channels : [];
     for (var i = 0; i < list.length; i++) {
@@ -985,6 +992,7 @@
   UI.formatTime = formatTime;
   UI.isClubhouseBpEnabled = isClubhouseBpEnabled;
   UI.isClubhouseCertifiedShiftsEnabled = isClubhouseCertifiedShiftsEnabled;
+  UI.isClubhouseWalkupSongsEnabled = isClubhouseWalkupSongsEnabled;
   UI.isAnnouncementChannel = isAnnouncementChannel;
   UI.isChannelBlockedDm = isChannelBlockedDm;
   UI.abbreviateMemberNames = abbreviateMemberNames;

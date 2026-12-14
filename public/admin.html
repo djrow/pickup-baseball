@@ -388,30 +388,124 @@
 
       <div id="admin-user-mgmt-alert"></div>
 
-      <!-- Create User Account Form -->
-      <form id="admin-create-user-form" style="display: flex; flex-wrap: wrap; gap: 8px; align-items: flex-end; padding: 10px 12px; margin-bottom: 14px; background: var(--surface-2, #f8faf9); border: 1px solid var(--border); border-radius: var(--radius-sm);">
-        <div style="flex: 1 1 150px; min-width: 140px;">
-          <label for="admin-new-user-name" style="display: block; font-size: 0.76rem; font-weight: 700; margin-bottom: 3px;">Name *</label>
-          <input type="text" id="admin-new-user-name" name="name" required maxlength="100" placeholder="Player name" style="width: 100%; font-size: 0.82rem; padding: 5px 8px;">
+      <!-- Create New Member Form (Supports Offline Members without Email & Walk-Up Song + Start Time) -->
+      <div id="admin-create-user-panel" class="subpanel" style="margin-bottom: 16px;">
+        <div class="flex-between" style="margin-bottom: 10px; flex-wrap: wrap; gap: 6px;">
+          <div>
+            <h3 style="margin: 0; font-size: 1rem; color: var(--secondary);">➕ Add New Member</h3>
+            <p class="text-muted-sm" style="margin: 2px 0 0 0; font-size: 0.8rem;">Add a member account manually. Leave email blank for someone who doesn't have website access.</p>
+          </div>
         </div>
-        <div style="flex: 1 1 190px; min-width: 170px;">
-          <label for="admin-new-user-email" style="display: block; font-size: 0.76rem; font-weight: 700; margin-bottom: 3px;">Email *</label>
-          <input type="email" id="admin-new-user-email" name="email" required placeholder="player@example.com" style="width: 100%; font-size: 0.82rem; padding: 5px 8px;">
+        <form id="admin-create-user-form">
+          <div class="grid-2col" style="gap: 10px;">
+            <div class="form-group" style="margin-bottom: 8px;">
+              <label for="admin-new-user-name" style="font-size: 0.84rem; font-weight: 600;">Member Name *</label>
+              <input type="text" id="admin-new-user-name" required maxlength="120" placeholder="e.g. Jordan Rivera" style="font-size: 0.86rem; padding: 6px 10px;">
+            </div>
+            <div class="form-group" style="margin-bottom: 8px;">
+              <label for="admin-new-user-email" style="font-size: 0.84rem; font-weight: 600;">Email (Optional — blank for offline member)</label>
+              <input type="email" id="admin-new-user-email" maxlength="254" placeholder="player@example.com (optional)" style="font-size: 0.86rem; padding: 6px 10px;">
+            </div>
+          </div>
+
+          <div class="grid-2col" style="gap: 10px;">
+            <div class="form-group" style="margin-bottom: 8px;">
+              <label for="admin-new-user-role" style="font-size: 0.84rem; font-weight: 600;">Account Role</label>
+              <select id="admin-new-user-role" style="font-size: 0.86rem; padding: 6px 10px;">
+                <option value="member" selected>👤 Member</option>
+                <option value="organizer">🛡️ Organizer</option>
+                <option value="admin">👑 Admin</option>
+              </select>
+            </div>
+            <div class="form-group" style="margin-bottom: 8px;">
+              <label for="admin-new-user-waiver" style="font-size: 0.84rem; font-weight: 600;">Waiver Status</label>
+              <select id="admin-new-user-waiver" style="font-size: 0.86rem; padding: 6px 10px;">
+                <option value="none" selected>⏳ Unsigned</option>
+                <option value="paper">📄 Paper Waiver on File</option>
+              </select>
+            </div>
+          </div>
+
+          <div id="admin-new-user-walkup-wrap" class="admin-walkup-feature" style="margin-top: 4px; padding-top: 10px; border-top: 1px dashed var(--border);">
+            <div style="display: flex; flex-wrap: wrap; gap: 10px; align-items: flex-end;">
+              <div class="form-group" style="flex: 2; min-width: 240px; margin-bottom: 8px; position: relative;">
+                <div class="flex-between" style="margin-bottom: 4px;">
+                  <label for="admin-new-user-walkup-song" style="font-size: 0.84rem; font-weight: 600; margin: 0;">🎵 Walk-Up Song or YouTube Link (Optional)</label>
+                  <button type="button" id="btn-admin-new-user-clear-song" class="btn btn-outline btn-sm" style="display: none; padding: 1px 6px; font-size: 0.72rem;">✕ Clear</button>
+                </div>
+                <input type="text" id="admin-new-user-walkup-song" autocomplete="off" maxlength="200" placeholder="Search song &amp; artist, or paste YouTube URL (?t=75)" style="font-size: 0.86rem; padding: 6px 10px;">
+                <div id="admin-new-user-walkup-results" style="display: none; position: absolute; left: 0; right: 0; top: 100%; z-index: 30; background: var(--bg-card, #ffffff); border: 1px solid var(--border); border-radius: var(--radius-sm); box-shadow: 0 6px 18px rgba(0, 0, 0, 0.14); max-height: 220px; overflow-y: auto;"></div>
+              </div>
+              <div class="form-group" style="width: 110px; margin-bottom: 8px;">
+                <label for="admin-new-user-walkup-start" style="font-size: 0.84rem; font-weight: 600;">Start Time</label>
+                <input type="text" id="admin-new-user-walkup-start" value="0:00" placeholder="0:00" maxlength="10" aria-label="Walk-up song start time" style="font-size: 0.86rem; padding: 6px 10px; text-align: center;">
+              </div>
+              <div class="form-group" style="margin-bottom: 8px;">
+                <button type="button" id="btn-admin-new-user-walkup-preview" class="btn btn-outline btn-sm" style="height: 36px; padding: 0 12px;">▶ Test</button>
+              </div>
+            </div>
+            <div id="admin-new-user-walkup-hint" class="text-muted-sm" style="font-size: 0.78rem; margin-bottom: 8px;">
+              0:00–0:20 uses 30s preview; past 0:20 plays YouTube clip at timestamp.
+            </div>
+            <div id="admin-new-user-walkup-yt-wrap" style="display: none; margin-bottom: 8px;">
+              <label for="admin-new-user-walkup-yt-select" style="font-size: 0.82rem; font-weight: 600; display: block; margin-bottom: 4px;">▶ YouTube Video Match</label>
+              <select id="admin-new-user-walkup-yt-select" style="font-size: 0.84rem; padding: 5px 8px;"></select>
+            </div>
+          </div>
+
+          <div class="flex-row-wrap" style="margin-top: 6px; gap: 10px; align-items: center;">
+            <button type="submit" id="admin-create-user-btn" class="btn btn-primary btn-sm">➕ Add Member</button>
+            <div id="admin-create-user-alert" style="flex: 1;"></div>
+          </div>
+        </form>
+      </div>
+
+      <!-- Shared Admin Walk-Up Playback Bar -->
+      <div id="admin-walkup-player-bar" class="subpanel-card admin-walkup-feature" style="display: none; margin-bottom: 12px; padding: 10px 14px; border-left: 4px solid var(--primary);">
+        <div class="flex-between" style="gap: 10px; flex-wrap: wrap;">
+          <div id="admin-walkup-player-now" style="font-size: 0.86rem; font-weight: 700; color: var(--secondary);">🎧 Ready to play walk-up song</div>
+          <button type="button" id="btn-admin-walkup-stop" class="btn btn-outline btn-sm" style="padding: 2px 10px; font-size: 0.78rem;">⏹ Stop</button>
         </div>
-        <div style="flex: 1 1 180px; min-width: 160px;">
-          <label for="admin-new-user-walkup" style="display: block; font-size: 0.76rem; font-weight: 700; margin-bottom: 3px;">🎵 Walkup Song (optional)</label>
-          <input type="text" id="admin-new-user-walkup" name="walkup_song" maxlength="200" placeholder="Song - Artist" style="width: 100%; font-size: 0.82rem; padding: 5px 8px;">
+        <div id="admin-walkup-yt-wrap" style="display: none; margin-top: 8px;"></div>
+      </div>
+
+      <!-- Inline Edit Walk-Up Song Panel for Existing Member -->
+      <div id="admin-edit-walkup-panel" class="subpanel-card admin-walkup-feature" style="display: none; margin-bottom: 14px; padding: 14px; border-left: 4px solid var(--secondary);">
+        <div class="flex-between" style="margin-bottom: 10px; gap: 8px; flex-wrap: wrap;">
+          <h3 id="admin-edit-walkup-title" style="margin: 0; font-size: 0.96rem; color: var(--secondary);">🎵 Edit Walk-Up Song</h3>
+          <button type="button" id="btn-admin-edit-walkup-cancel" class="btn btn-outline btn-sm" style="padding: 2px 8px; font-size: 0.78rem;">✕ Close</button>
         </div>
-        <div style="flex: 0 0 125px;">
-          <label for="admin-new-user-role" style="display: block; font-size: 0.76rem; font-weight: 700; margin-bottom: 3px;">Role</label>
-          <select id="admin-new-user-role" name="role" style="width: 100%; font-size: 0.82rem; padding: 5px 6px; height: 32px;">
-            <option value="member" selected>👤 Member</option>
-            <option value="organizer">🛡️ Organizer</option>
-            <option value="admin">👑 Admin</option>
-          </select>
-        </div>
-        <button type="submit" id="admin-create-user-btn" class="btn btn-primary btn-sm" style="height: 32px; white-space: nowrap;">➕ Create Account</button>
-      </form>
+        <form id="admin-edit-walkup-form">
+          <div style="display: flex; flex-wrap: wrap; gap: 10px; align-items: flex-end;">
+            <div class="form-group" style="flex: 2; min-width: 240px; margin-bottom: 8px; position: relative;">
+              <div class="flex-between" style="margin-bottom: 4px;">
+                <label for="admin-edit-walkup-song" style="font-size: 0.84rem; font-weight: 600; margin: 0;">Walk-Up Song or YouTube Link</label>
+                <button type="button" id="btn-admin-edit-walkup-clear-input" class="btn btn-outline btn-sm" style="display: none; padding: 1px 6px; font-size: 0.72rem;">✕ Clear</button>
+              </div>
+              <input type="text" id="admin-edit-walkup-song" autocomplete="off" maxlength="200" placeholder="Search song &amp; artist, or paste YouTube URL (?t=75)" style="font-size: 0.86rem; padding: 6px 10px;">
+              <div id="admin-edit-walkup-results" style="display: none; position: absolute; left: 0; right: 0; top: 100%; z-index: 30; background: var(--bg-card, #ffffff); border: 1px solid var(--border); border-radius: var(--radius-sm); box-shadow: 0 6px 18px rgba(0, 0, 0, 0.14); max-height: 220px; overflow-y: auto;"></div>
+            </div>
+            <div class="form-group" style="width: 110px; margin-bottom: 8px;">
+              <label for="admin-edit-walkup-start" style="font-size: 0.84rem; font-weight: 600;">Start Time</label>
+              <input type="text" id="admin-edit-walkup-start" value="0:00" placeholder="0:00" maxlength="10" aria-label="Edit walk-up song start time" style="font-size: 0.86rem; padding: 6px 10px; text-align: center;">
+            </div>
+            <div class="form-group" style="margin-bottom: 8px;">
+              <button type="button" id="btn-admin-edit-walkup-preview" class="btn btn-outline btn-sm" style="height: 36px; padding: 0 12px;">▶ Test</button>
+            </div>
+          </div>
+          <div id="admin-edit-walkup-hint" class="text-muted-sm" style="font-size: 0.78rem; margin-bottom: 8px;">
+            0:00–0:20 uses 30s preview; past 0:20 plays YouTube clip at timestamp.
+          </div>
+          <div id="admin-edit-walkup-yt-wrap" style="display: none; margin-bottom: 10px;">
+            <label for="admin-edit-walkup-yt-select" style="font-size: 0.82rem; font-weight: 600; display: block; margin-bottom: 4px;">▶ YouTube Video Match</label>
+            <select id="admin-edit-walkup-yt-select" style="font-size: 0.84rem; padding: 5px 8px;"></select>
+          </div>
+          <div class="flex-row-wrap" style="gap: 8px; align-items: center;">
+            <button type="submit" id="btn-admin-edit-walkup-save" class="btn btn-primary btn-sm">💾 Save Walk-Up Song</button>
+            <button type="button" id="btn-admin-edit-walkup-remove" class="btn btn-outline btn-sm" style="color: var(--danger); border-color: var(--danger);">🗑️ Clear Song</button>
+          </div>
+        </form>
+      </div>
 
       <!-- Live Search & Filter Controls -->
       <div class="flex-between" style="margin-bottom: 12px;">
@@ -426,10 +520,10 @@
           <thead>
             <tr>
               <th style="min-width: 170px;">User Account</th>
-              <th style="min-width: 160px;">🎵 Walkup Song</th>
               <th style="min-width: 70px;">Games</th>
               <th style="min-width: 100px;">Role</th>
               <th style="min-width: 155px;">Waiver</th>
+              <th style="min-width: 185px;" class="admin-walkup-col">Walk-Up Song</th>
               <th style="min-width: 150px;" class="admin-certified-col">Paid Badges</th>
               <th style="min-width: 100px;" class="admin-certified-col">Hero Credits</th>
               <th style="min-width: 140px;">Change Role</th>

@@ -39,6 +39,15 @@
   var tClubhouse = UI.tClubhouse;
   var isModeratorUser = function (u) { return UI.isModeratorUser(u); };
   var handlePeerActionError = function (e, m) { return UI.handlePeerActionError(e, m); };
+  var isWalkupSongsEnabled = function () {
+    return typeof UI.isClubhouseWalkupSongsEnabled === 'function' ? UI.isClubhouseWalkupSongsEnabled() : true;
+  };
+  var parseBpWalkupSong = function (r) {
+    return typeof UI.parseBpWalkupSong === 'function' ? UI.parseBpWalkupSong(r) : null;
+  };
+  var formatDjSeconds = function (s) {
+    return typeof UI.formatDjSeconds === 'function' ? UI.formatDjSeconds(s) : '0:00';
+  };
 
   function openOrCreateDmWithUser(targetUserId, targetUserName) {
     if (!Store.state.user) return Promise.resolve(null);
@@ -166,11 +175,22 @@
     }
 
     var html = '';
+    var canPlayMemberWalkups = Boolean(
+      isWalkupSongsEnabled() &&
+      u && (isModeratorUser(u) || u.role === 'organizer' || u.canManageEvents || u.can_manage_events)
+    );
+    var activeWalkupKey = typeof UI.getActiveMemberWalkupKey === 'function' ? UI.getActiveMemberWalkupKey() : null;
+    /** @type {Record<string, { name: string, raw: string }>} */
+    var dirWalkupMap = {};
     if (u) {
       var selfAvUrl = typeof UI.getAvatarUrlForUser === 'function' ? UI.getAvatarUrlForUser(u.id, u.avatarUrl || u.avatar_url || '') : '';
       var selfAvInner = (selfAvUrl && typeof UI.renderAvatarContentHtml === 'function')
         ? UI.renderAvatarContentHtml(selfAvUrl, selfDisplayName, (selfDisplayName || 'P').charAt(0).toUpperCase())
         : escapeHtml((selfDisplayName || 'P').charAt(0).toUpperCase());
+      var selfRawWalkup = u.walkup_song || u.walkupSong || '';
+      var selfParsedWalkup = canPlayMemberWalkups ? parseBpWalkupSong(selfRawWalkup) : null;
+      var selfKey = 'dir-' + u.id;
+      if (selfParsedWalkup) dirWalkupMap[selfKey] = { name: selfDisplayName, raw: selfRawWalkup };
       html += '<div class="ch-member-row ch-member-row-self">';
       html += '<div class="ch-member-row-main">';
       html += '<span class="ch-member-avatar' + (selfAvUrl ? ' has-avatar' : '') + '">' + selfAvInner + '</span>';
@@ -182,7 +202,13 @@
       if (u.chatMuted) {
         html += '<span class="ch-badge badge-muted">🔇 Muted</span>';
       }
-      html += '</div></div>';
+      html += '</div>';
+      if (selfParsedWalkup) {
+        var selfPlaying = activeWalkupKey === selfKey;
+        var selfTip = 'Play walk-up song: ' + (selfParsedWalkup.trackName || selfParsedWalkup.label) + ' (' + formatDjSeconds(selfParsedWalkup.clipStart || 0) + ')';
+        html += '<div class="ch-member-actions"><button type="button" class="ch-thread-btn" data-walkup-play-key="' + selfKey + '" data-walkup-compact="1" title="' + escapeHtml(selfTip) + '">' + (selfPlaying ? '⏹ 🎵' : '▶ 🎵') + '</button></div>';
+      }
+      html += '</div>';
     }
     for (var i = 0; i < members.length; i++) {
       var m = members[i];
@@ -217,7 +243,16 @@
       }
       html += '</div>';
       if (u && mId) {
+        var memberRawWalkup = m.walkup_song || '';
+        var memberParsedWalkup = canPlayMemberWalkups ? parseBpWalkupSong(memberRawWalkup) : null;
+        var memberKey = 'dir-' + mId;
+        if (memberParsedWalkup) dirWalkupMap[memberKey] = { name: memberDisplayName, raw: memberRawWalkup };
         html += '<div class="ch-member-actions">';
+        if (memberParsedWalkup) {
+          var isMemberPlaying = activeWalkupKey === memberKey;
+          var memberTip = 'Play walk-up song: ' + (memberParsedWalkup.trackName || memberParsedWalkup.label) + ' (' + formatDjSeconds(memberParsedWalkup.clipStart || 0) + ')';
+          html += '<button type="button" class="ch-thread-btn" data-walkup-play-key="' + memberKey + '" data-walkup-compact="1" title="' + escapeHtml(memberTip) + '">' + (isMemberPlaying ? '⏹ 🎵' : '▶ 🎵') + '</button>';
+        }
         html += '<button type="button" class="ch-thread-btn" data-dm-uid="' + mId + '" data-dm-name="' + escapeHtml(memberDisplayName) + '" title="' + escapeHtml(isPeerBlocked ? tClubhouse('clubhouse.peer_blocked_dm_self', 'Unblock this member to start or send a 1:1 Direct Message.') : 'Direct Message') + '">💬 DM</button>';
         html += '<button type="button" class="ch-thread-btn" data-personal-mute-uid="' + mId + '" data-personal-mute-active="' + (isPersonallyMuted ? '1' : '0') + '" title="Mute/Unmute this player in Clubhouse only">' + (isPersonallyMuted ? '🔊 Unmute' : '🔇 Mute') + '</button>';
         html += '<button type="button" class="ch-thread-btn" data-peer-block-uid="' + mId + '" data-peer-block-name="' + escapeHtml(memberDisplayName) + '" data-peer-block-active="' + (isPeerBlocked ? '1' : '0') + '" title="' + escapeHtml(isPeerBlocked ? tClubhouse('clubhouse.peer_unblock_title', 'Unblock this member') : tClubhouse('clubhouse.peer_block_title', 'Block this member (hides their shared-channel messages and prevents 1:1 DMs and voice)')) + '">' + escapeHtml(isPeerBlocked ? tClubhouse('clubhouse.peer_unblock_btn', '🔓 Unblock') : tClubhouse('clubhouse.peer_block_btn', '🚫 Block')) + '</button>';
@@ -234,6 +269,17 @@
         var uid = Number(this.getAttribute('data-dm-uid'));
         var uname = this.getAttribute('data-dm-name') || 'Player';
         openOrCreateDmWithUser(uid, uname);
+      });
+    }
+
+    var dirPlayBtns = dirEl.querySelectorAll('[data-walkup-play-key]');
+    for (var dp = 0; dp < dirPlayBtns.length; dp++) {
+      dirPlayBtns[dp].addEventListener('click', function () {
+        var key = this.getAttribute('data-walkup-play-key') || '';
+        var entry = dirWalkupMap[key];
+        if (entry && typeof UI.playMemberWalkupSong === 'function') {
+          UI.playMemberWalkupSong(key, entry.name, entry.raw);
+        }
       });
     }
 
@@ -283,14 +329,86 @@
 
   function loadModerationPanel() {
     if (!isModeratorUser(null)) return Promise.resolve();
+    var walkupPromise = (isWalkupSongsEnabled() && typeof Store.fetchModerationWalkupRoster === 'function')
+      ? Store.fetchModerationWalkupRoster().catch(function () { return []; })
+      : Promise.resolve([]);
     return Promise.all([
       Store.fetchModerationReports('all').catch(function () { return []; }),
-      Store.fetchModerationUsers().catch(function () { return []; })
+      Store.fetchModerationUsers().catch(function () { return []; }),
+      walkupPromise
     ]).then(function (results) {
       uiState.modReports = results[0] || [];
       uiState.modUsers = results[1] || [];
+      uiState.modWalkupRoster = results[2] || [];
       renderModerationPanel();
     });
+  }
+
+  function renderModWalkupRoster() {
+    var cardEl = el('ch-mod-walkup-card');
+    var listEl = el('ch-mod-walkup-list');
+    var searchEl = /** @type {HTMLInputElement|null} */ (el('ch-mod-walkup-search'));
+    if (!cardEl || !listEl) return;
+    if (!isWalkupSongsEnabled()) {
+      cardEl.style.display = 'none';
+      return;
+    }
+    cardEl.style.display = '';
+    var roster = Array.isArray(uiState.modWalkupRoster) ? uiState.modWalkupRoster : [];
+    var query = (searchEl && searchEl.value) ? searchEl.value.trim().toLowerCase() : '';
+    var filtered = roster;
+    if (query) {
+      filtered = roster.filter(function (row) {
+        var parsed = parseBpWalkupSong(row.walkup_song);
+        var nameStr = String(row.name || '').toLowerCase();
+        var songStr = parsed ? String(parsed.label || parsed.trackName || '').toLowerCase() : '';
+        return nameStr.indexOf(query) !== -1 || songStr.indexOf(query) !== -1;
+      });
+    }
+    if (!roster.length) {
+      listEl.innerHTML = '<div style="color:var(--ch-text-muted);font-size:12px;">No members have a walk-up song saved yet.</div>';
+      return;
+    }
+    if (!filtered.length) {
+      listEl.innerHTML = '<div style="color:var(--ch-text-muted);font-size:12px;">No walk-up songs match "' + escapeHtml(query) + '".</div>';
+      return;
+    }
+    var activeKey = typeof UI.getActiveMemberWalkupKey === 'function' ? UI.getActiveMemberWalkupKey() : null;
+    /** @type {Record<string, { name: string, raw: string }>} */
+    var rosterMap = {};
+    var wHtml = '';
+    for (var i = 0; i < filtered.length; i++) {
+      var item = filtered[i];
+      var parsedItem = parseBpWalkupSong(item.walkup_song);
+      if (!parsedItem) continue;
+      var key = 'mod-roster-' + item.id;
+      rosterMap[key] = { name: item.name || 'Member', raw: item.walkup_song };
+      var isPlaying = activeKey === key;
+      var startLbl = formatDjSeconds(parsedItem.clipStart || 0);
+      var songTitle = parsedItem.trackName || parsedItem.label;
+      wHtml += '<div class="ch-mod-item">';
+      wHtml += '<div class="ch-mod-item-hdr" style="gap:6px;">';
+      wHtml += '<span style="min-width:0;overflow:hidden;text-overflow:ellipsis;"><strong>' + escapeHtml(item.name || 'Member') + '</strong>' +
+        (item.is_offline ? ' <span class="ch-badge" style="font-size:10px;">Offline</span>' : '') + '</span>';
+      wHtml += '<button type="button" class="ch-thread-btn" data-walkup-play-key="' + key + '" style="flex-shrink:0;">' + (isPlaying ? '⏹ Stop' : '▶ Play') + '</button>';
+      wHtml += '</div>';
+      wHtml += '<div class="ch-mod-meta" title="' + escapeHtml(parsedItem.label) + '">🎵 ' + escapeHtml(songTitle) +
+        (parsedItem.artistName ? (' — ' + escapeHtml(parsedItem.artistName)) : '') +
+        ' • Start ' + escapeHtml(startLbl) + '</div>';
+      wHtml += '</div>';
+    }
+    listEl.innerHTML = wHtml || '<div style="color:var(--ch-text-muted);font-size:12px;">No playable walk-up songs found.</div>';
+
+    var playBtns = listEl.querySelectorAll('[data-walkup-play-key]');
+    for (var b = 0; b < playBtns.length; b++) {
+      playBtns[b].addEventListener('click', function () {
+        var k = this.getAttribute('data-walkup-play-key') || '';
+        var target = rosterMap[k];
+        if (target && typeof UI.playMemberWalkupSong === 'function') {
+          UI.playMemberWalkupSong(k, target.name, target.raw);
+        }
+      });
+    }
   }
 
   function renderModerationPanel() {
@@ -390,8 +508,14 @@
       }
     }
 
+    renderModWalkupRoster();
+
     if (usersEl) {
       var mUsers = uiState.modUsers || [];
+      var activeModKey = typeof UI.getActiveMemberWalkupKey === 'function' ? UI.getActiveMemberWalkupKey() : null;
+      var showModWalkupBtns = isWalkupSongsEnabled();
+      /** @type {Record<string, { name: string, raw: string }>} */
+      var modUserWalkupMap = {};
       if (mUsers.length === 0) {
         usersEl.innerHTML = '<div style="color:var(--ch-text-muted);">No Clubhouse users loaded.</div>';
       } else {
@@ -402,6 +526,9 @@
           var isTargetMod = Boolean(mu.is_moderator || mu.isModerator || isTargetAdmin);
           var isTargetMuted = Boolean(mu.chat_muted || mu.chatMuted);
           var isSelf = me && Number(me.id) === Number(mu.id);
+          var muParsedSong = showModWalkupBtns ? parseBpWalkupSong(mu.walkup_song) : null;
+          var muWalkupKey = 'mod-user-' + mu.id;
+          if (muParsedSong) modUserWalkupMap[muWalkupKey] = { name: mu.name || 'Player', raw: mu.walkup_song };
 
           uHtml += '<div class="ch-mod-item">';
           uHtml += '<div class="ch-mod-item-hdr">';
@@ -415,23 +542,41 @@
           if (isTargetMuted && (mu.chat_muted_reason || mu.chatMutedReason)) {
             uHtml += '<div class="ch-mod-meta">Mute reason: ' + escapeHtml(mu.chat_muted_reason || mu.chatMutedReason) + '</div>';
           }
-          if (!isSelf && !isTargetAdmin) {
+          if ((!isSelf && !isTargetAdmin) || muParsedSong) {
             uHtml += '<div class="ch-mod-actions">';
-            if (isAdmin || !isTargetMod) {
-              if (isTargetMuted) {
-                uHtml += '<button type="button" class="ch-thread-btn" data-user-unmute-id="' + mu.id + '">🔊 Unmute</button>';
-              } else {
-                uHtml += '<button type="button" class="ch-thread-btn" data-user-mute-id="' + mu.id + '" data-user-mute-name="' + escapeHtml(mu.name || 'Player') + '">🔇 Blanket Mute</button>';
-              }
+            if (muParsedSong) {
+              var muPlaying = activeModKey === muWalkupKey;
+              var muTip = 'Play walk-up song: ' + (muParsedSong.trackName || muParsedSong.label) + ' (' + formatDjSeconds(muParsedSong.clipStart || 0) + ')';
+              uHtml += '<button type="button" class="ch-thread-btn" data-walkup-play-key="' + muWalkupKey + '" data-walkup-compact="1" title="' + escapeHtml(muTip) + '">' + (muPlaying ? '⏹ 🎵' : '▶ 🎵') + '</button>';
             }
-            if (isAdmin) {
-              uHtml += '<button type="button" class="ch-thread-btn" data-user-mod-toggle="' + mu.id + '" data-user-mod-next="' + (mu.is_moderator ? '0' : '1') + '">' + (mu.is_moderator ? 'Revoke 🛡️ Mod' : '🛡️ Grant Mod') + '</button>';
+            if (!isSelf && !isTargetAdmin) {
+              if (isAdmin || !isTargetMod) {
+                if (isTargetMuted) {
+                  uHtml += '<button type="button" class="ch-thread-btn" data-user-unmute-id="' + mu.id + '">🔊 Unmute</button>';
+                } else {
+                  uHtml += '<button type="button" class="ch-thread-btn" data-user-mute-id="' + mu.id + '" data-user-mute-name="' + escapeHtml(mu.name || 'Player') + '">🔇 Blanket Mute</button>';
+                }
+              }
+              if (isAdmin) {
+                uHtml += '<button type="button" class="ch-thread-btn" data-user-mod-toggle="' + mu.id + '" data-user-mod-next="' + (mu.is_moderator ? '0' : '1') + '">' + (mu.is_moderator ? 'Revoke 🛡️ Mod' : '🛡️ Grant Mod') + '</button>';
+              }
             }
             uHtml += '</div>';
           }
           uHtml += '</div>';
         }
         usersEl.innerHTML = uHtml;
+
+        var uWalkupBtns = usersEl.querySelectorAll('[data-walkup-play-key]');
+        for (var uw = 0; uw < uWalkupBtns.length; uw++) {
+          uWalkupBtns[uw].addEventListener('click', function () {
+            var k = this.getAttribute('data-walkup-play-key') || '';
+            var target = modUserWalkupMap[k];
+            if (target && typeof UI.playMemberWalkupSong === 'function') {
+              UI.playMemberWalkupSong(k, target.name, target.raw);
+            }
+          });
+        }
 
         var uMuteBtns = usersEl.querySelectorAll('[data-user-mute-id]');
         for (var um = 0; um < uMuteBtns.length; um++) {
@@ -504,5 +649,6 @@
   UI.renderMembersDirectory = renderMembersDirectory;
   UI.loadModerationPanel = loadModerationPanel;
   UI.renderModerationPanel = renderModerationPanel;
+  UI.renderModWalkupRoster = renderModWalkupRoster;
   UI.loadStorageStatusWidget = loadStorageStatusWidget;
 })();

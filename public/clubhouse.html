@@ -215,6 +215,18 @@
         <button type="button" class="ch-icon-btn ch-context-close-btn" id="btn-close-context" aria-label="Close right panel">✕</button>
       </div>
 
+      <!-- Shared Moderator Walk-Up Song Player Bar (visible across Members & Mod tabs when playing) -->
+      <div id="ch-mod-walkup-player-bar" class="ch-bp-dj-bar hidden" style="margin:8px 10px 0 10px;" aria-label="Member Walk-Up Song Player">
+        <div class="ch-bp-dj-top">
+          <span class="ch-bp-dj-label">🎵 Walk-Up Player</span>
+          <div class="ch-bp-dj-controls">
+            <button type="button" class="ch-bp-dj-btn" id="btn-mod-walkup-stop" title="Stop walk-up clip" aria-label="Stop walk-up clip">⏹</button>
+          </div>
+        </div>
+        <div id="ch-mod-walkup-now" class="ch-bp-dj-now">Select a member's walk-up song to play</div>
+        <div id="ch-mod-walkup-yt-wrap" class="ch-bp-dj-yt-wrap hidden"></div>
+      </div>
+
       <!-- Tab 1: Live Sunday Game-Day Card & BP Slot Grid -->
       <div class="ch-context-body" id="tab-panel-sunday" role="tabpanel" aria-labelledby="tab-btn-sunday" tabindex="0">
         <div class="ch-widget-card" id="ch-sunday-card">
@@ -320,6 +332,15 @@
             <button type="button" class="ch-promote-btn" id="btn-mod-refresh-reports" aria-label="Refresh reported messages">↻ Refresh</button>
           </div>
           <div id="ch-mod-reports-list" class="ch-mod-list">Loading reports...</div>
+        </div>
+
+        <div class="ch-widget-card" id="ch-mod-walkup-card">
+          <div class="ch-widget-title">
+            <span>🎵 Member Walk-Up Songs</span>
+            <button type="button" class="ch-promote-btn" id="btn-mod-refresh-walkup" aria-label="Refresh walk-up songs roster">↻ Refresh</button>
+          </div>
+          <input type="text" class="ch-input" id="ch-mod-walkup-search" placeholder="🔍 Filter by member name or song..." aria-label="Filter walk-up songs by member name or song" style="margin-bottom:8px;font-size:12px;padding:6px 8px;" />
+          <div id="ch-mod-walkup-list" class="ch-mod-list">Loading walk-up songs...</div>
         </div>
 
         <div class="ch-widget-card">

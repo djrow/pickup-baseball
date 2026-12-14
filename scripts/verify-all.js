@@ -443,6 +443,7 @@ const MODULAR_SUITES = [
   ['attendance-history', () => require('../tests/core/attendance-history.test.js')(ctx)],
   ['clubhouse-sync-voice', () => require('../tests/core/clubhouse-sync-voice.test.js')(ctx)],
   ['walkup-youtube', () => require('../tests/core/walkup-youtube.test.js')(ctx)],
+  ['admin-user-creation-walkup', () => require('../tests/core/admin-user-creation-walkup.test.js')(ctx)],
   ['push-sender', () => require('../tests/core/push-sender.test.js')],
   ['clubhouse', () => require('../tests/clubhouse/index.js')()]
 ];
