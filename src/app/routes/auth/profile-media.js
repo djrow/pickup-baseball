@@ -209,14 +209,15 @@ authProfileMediaRouter.get('/music-search', requireAuth, async (c) => {
     return opts;
   };
 
-  // Primary: Deezer Search API (works reliably from Cloudflare Workers egress IPs)
-  try {
-    const deezerUrl = `https://api.deezer.com/search?q=${encodeURIComponent(q)}&limit=6`;
-    const dzResp = await fetch(deezerUrl, makeFetchOpts());
-    if (dzResp.ok) {
+  // Run Deezer and iTunes searches in parallel so slow/blocked Deezer egress never stalls autocomplete
+  const fetchDeezer = async () => {
+    try {
+      const deezerUrl = `https://api.deezer.com/search?q=${encodeURIComponent(q)}&limit=6`;
+      const dzResp = await fetch(deezerUrl, makeFetchOpts());
+      if (!dzResp.ok) return [];
       const dzData = JSON.parse(await dzResp.text());
       const dzList = Array.isArray(dzData && dzData.data) ? dzData.data : [];
-      const dzResults = dzList
+      return dzList
         .filter((item) => item && item.title && item.artist && item.artist.name)
         .map((item) => {
           const trackName = String(item.title).slice(0, 80);
@@ -242,45 +243,48 @@ authProfileMediaRouter.get('/music-search', requireAuth, async (c) => {
             durationSec
           };
         });
-      if (dzResults.length > 0) {
-        return c.json({ results: dzResults });
-      }
+    } catch (err) {
+      return [];
     }
-  } catch (err) {
-    // Fall through to iTunes Search API
-  }
+  };
 
-  // Fallback: iTunes Search API
-  try {
-    const url = `https://itunes.apple.com/search?media=music&entity=song&limit=6&term=${encodeURIComponent(q)}`;
-    const resp = await fetch(url, makeFetchOpts());
-    if (!resp.ok) {
-      return c.json({ results: [] });
+  const fetchItunes = async () => {
+    try {
+      const url = `https://itunes.apple.com/search?media=music&entity=song&limit=6&term=${encodeURIComponent(q)}`;
+      const resp = await fetch(url, makeFetchOpts());
+      if (!resp.ok) return [];
+      const rawText = await resp.text();
+      const data = JSON.parse(rawText);
+      const list = Array.isArray(data && data.results) ? data.results : [];
+      return list
+        .filter((item) => item && item.trackName && item.artistName)
+        .map((item) => ({
+          trackName: String(item.trackName).slice(0, 80),
+          artistName: String(item.artistName).slice(0, 60),
+          albumName: typeof item.collectionName === 'string' ? String(item.collectionName).slice(0, 80) : '',
+          releaseYear: typeof item.releaseDate === 'string' ? String(item.releaseDate).slice(0, 4) : '',
+          label: `${String(item.trackName).slice(0, 80)} — ${String(item.artistName).slice(0, 60)}`,
+          artworkUrl: typeof item.artworkUrl100 === 'string'
+            ? item.artworkUrl100
+            : (typeof item.artworkUrl60 === 'string' ? item.artworkUrl60 : ''),
+          deezerId: '',
+          previewUrl: (typeof item.previewUrl === 'string' && item.previewUrl.startsWith('https://'))
+            ? item.previewUrl
+            : '',
+          durationSec: Number(item.trackTimeMillis) > 0 ? Math.min(3600, Math.round(Number(item.trackTimeMillis) / 1000)) : 0
+        }));
+    } catch (err) {
+      return [];
     }
-    const rawText = await resp.text();
-    const data = JSON.parse(rawText);
-    const list = Array.isArray(data && data.results) ? data.results : [];
-    const results = list
-      .filter((item) => item && item.trackName && item.artistName)
-      .map((item) => ({
-        trackName: String(item.trackName).slice(0, 80),
-        artistName: String(item.artistName).slice(0, 60),
-        albumName: typeof item.collectionName === 'string' ? String(item.collectionName).slice(0, 80) : '',
-        releaseYear: typeof item.releaseDate === 'string' ? String(item.releaseDate).slice(0, 4) : '',
-        label: `${String(item.trackName).slice(0, 80)} — ${String(item.artistName).slice(0, 60)}`,
-        artworkUrl: typeof item.artworkUrl100 === 'string'
-          ? item.artworkUrl100
-          : (typeof item.artworkUrl60 === 'string' ? item.artworkUrl60 : ''),
-        deezerId: '',
-        previewUrl: (typeof item.previewUrl === 'string' && item.previewUrl.startsWith('https://'))
-          ? item.previewUrl
-          : '',
-        durationSec: Number(item.trackTimeMillis) > 0 ? Math.min(3600, Math.round(Number(item.trackTimeMillis) / 1000)) : 0
-      }));
-    return c.json({ results });
-  } catch (err) {
-    return c.json({ results: [] });
+  };
+
+  const [dzOutcome, itOutcome] = await Promise.allSettled([fetchDeezer(), fetchItunes()]);
+  const dzResults = dzOutcome.status === 'fulfilled' ? dzOutcome.value : [];
+  if (dzResults.length > 0) {
+    return c.json({ results: dzResults });
   }
+  const itResults = itOutcome.status === 'fulfilled' ? itOutcome.value : [];
+  return c.json({ results: itResults });
 });
 
 authProfileMediaRouter.get('/music-preview', requireAuth, async (c) => {
@@ -303,7 +307,7 @@ authProfileMediaRouter.get('/music-preview', requireAuth, async (c) => {
       }
     };
     if (typeof AbortSignal !== 'undefined' && typeof AbortSignal.timeout === 'function') {
-      opts.signal = AbortSignal.timeout(2500);
+      opts.signal = AbortSignal.timeout(2000);
     }
     return opts;
   };
@@ -318,36 +322,40 @@ authProfileMediaRouter.get('/music-preview', requireAuth, async (c) => {
         }
       }
     } catch (err) {
-      // Fall through to search fallback
+      // Fall through to parallel search fallback
     }
   }
 
   if (q.length >= 2) {
-    try {
-      const dzResp = await fetch(`https://api.deezer.com/search?q=${encodeURIComponent(q)}&limit=1`, makeFetchOpts());
-      if (dzResp.ok) {
+    const fetchDeezerPreview = async () => {
+      try {
+        const dzResp = await fetch(`https://api.deezer.com/search?q=${encodeURIComponent(q)}&limit=1`, makeFetchOpts());
+        if (!dzResp.ok) return '';
         const dzData = JSON.parse(await dzResp.text());
         const first = Array.isArray(dzData && dzData.data) ? dzData.data[0] : null;
-        if (first && typeof first.preview === 'string' && first.preview.startsWith('https://')) {
-          return c.json({ previewUrl: first.preview });
-        }
+        return (first && typeof first.preview === 'string' && first.preview.startsWith('https://')) ? first.preview : '';
+      } catch (err) {
+        return '';
       }
-    } catch (err) {
-      // Fall through to iTunes
-    }
+    };
 
-    try {
-      const itResp = await fetch(`https://itunes.apple.com/search?media=music&entity=song&limit=1&term=${encodeURIComponent(q)}`, makeFetchOpts());
-      if (itResp.ok) {
+    const fetchItunesPreview = async () => {
+      try {
+        const itResp = await fetch(`https://itunes.apple.com/search?media=music&entity=song&limit=1&term=${encodeURIComponent(q)}`, makeFetchOpts());
+        if (!itResp.ok) return '';
         const itData = JSON.parse(await itResp.text());
         const first = Array.isArray(itData && itData.results) ? itData.results[0] : null;
-        if (first && typeof first.previewUrl === 'string' && first.previewUrl.startsWith('https://')) {
-          return c.json({ previewUrl: first.previewUrl });
-        }
+        return (first && typeof first.previewUrl === 'string' && first.previewUrl.startsWith('https://')) ? first.previewUrl : '';
+      } catch (err) {
+        return '';
       }
-    } catch (err) {
-      // Ignore
-    }
+    };
+
+    const [dzOut, itOut] = await Promise.allSettled([fetchDeezerPreview(), fetchItunesPreview()]);
+    const dzUrl = dzOut.status === 'fulfilled' ? dzOut.value : '';
+    if (dzUrl) return c.json({ previewUrl: dzUrl });
+    const itUrl = itOut.status === 'fulfilled' ? itOut.value : '';
+    if (itUrl) return c.json({ previewUrl: itUrl });
   }
 
   return c.json({ previewUrl: '' });
@@ -394,7 +402,7 @@ authProfileMediaRouter.get('/youtube-search', requireAuth, async (c) => {
 
   const makeSignal = () => (
     typeof AbortSignal !== 'undefined' && typeof AbortSignal.timeout === 'function'
-      ? AbortSignal.timeout(3500)
+      ? AbortSignal.timeout(3000)
       : undefined
   );
 
@@ -425,7 +433,12 @@ authProfileMediaRouter.get('/youtube-search', requireAuth, async (c) => {
       signal: makeSignal()
     });
     if (itResp.ok) {
-      ytData = JSON.parse(await itResp.text());
+      const parsedIt = JSON.parse(await itResp.text());
+      const probe = [];
+      collectYoutubeVideoRenderers(parsedIt, probe);
+      if (probe.length > 0) {
+        ytData = parsedIt;
+      }
     }
   } catch (err) {
     // Fall through to HTML search fallback

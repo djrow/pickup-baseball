@@ -153,10 +153,12 @@
           </div>
         </div>
 
-        <div class="form-group" style="position: relative;">
+        <div class="form-group">
           <label for="profile-walkup-song">🎵 Walk-Up Song <span style="font-weight: 400; color: var(--text-muted); font-size: 0.82rem;">(optional)</span></label>
-          <input type="text" id="profile-walkup-song" maxlength="140" autocomplete="off" placeholder="Search a song &amp; artist (e.g. In the Rain — The Dramatics)">
-          <div id="walkup-song-results" style="display: none; position: absolute; left: 0; right: 0; top: 100%; z-index: 30; background: var(--bg-card); border: 1px solid var(--border); border-radius: var(--radius-sm); box-shadow: 0 8px 24px rgba(0,0,0,0.14); max-height: 280px; overflow-y: auto;"></div>
+          <div style="position: relative;">
+            <input type="text" id="profile-walkup-song" maxlength="200" autocomplete="off" placeholder="Search a song &amp; artist (e.g. In the Rain — The Dramatics)">
+            <div id="walkup-song-results" style="display: none; position: absolute; left: 0; right: 0; top: 100%; z-index: 30; background: var(--bg-card); border: 1px solid var(--border); border-radius: var(--radius-sm); box-shadow: 0 8px 24px rgba(0,0,0,0.14); max-height: 280px; overflow-y: auto;"></div>
+          </div>
           <div id="walkup-song-card" style="display: none; align-items: center; gap: 12px; margin-top: 10px; padding: 10px 12px; background: var(--bg-subtle); border: 1px solid var(--border); border-radius: var(--radius-sm);"></div>
         </div>
 

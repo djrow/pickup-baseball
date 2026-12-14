@@ -571,23 +571,26 @@
       var walkupRaw = walkupInput ? walkupInput.value.trim() : '';
       var walkupSong = '';
       if (walkupRaw) {
-        if (ProfileUI.state.selectedWalkupSong && ProfileUI.state.selectedWalkupSong.label === walkupRaw) {
+        var activeSong = (ProfileUI.state.selectedWalkupSong && ProfileUI.state.selectedWalkupSong.label === walkupRaw)
+          ? ProfileUI.state.selectedWalkupSong
+          : parseWalkupSong(walkupRaw);
+        if (activeSong && (activeSong.deezerId || activeSong.previewUrl || activeSong.youtubeId || activeSong.clipUrl || activeSong.clipStart > 0 || activeSong.artistName)) {
           var toSave = {
-            label: ProfileUI.state.selectedWalkupSong.label,
-            trackName: ProfileUI.state.selectedWalkupSong.trackName || '',
-            artistName: ProfileUI.state.selectedWalkupSong.artistName || '',
-            albumName: ProfileUI.state.selectedWalkupSong.albumName || '',
-            releaseYear: ProfileUI.state.selectedWalkupSong.releaseYear || '',
-            artworkUrl: ProfileUI.state.selectedWalkupSong.artworkUrl || '',
-            deezerId: ProfileUI.state.selectedWalkupSong.deezerId || '',
-            durationSec: Number(ProfileUI.state.selectedWalkupSong.durationSec) > 0 ? Math.min(3600, Math.round(Number(ProfileUI.state.selectedWalkupSong.durationSec))) : 0,
-            clipStart: normalizeClipStart(ProfileUI.state.selectedWalkupSong.clipStart, ProfileUI.state.selectedWalkupSong.durationSec),
-            youtubeId: ProfileUI.state.selectedWalkupSong.youtubeId || '',
-            youtubeTitle: ProfileUI.state.selectedWalkupSong.youtubeTitle ? String(ProfileUI.state.selectedWalkupSong.youtubeTitle).slice(0, 100) : '',
-            clipUrl: ProfileUI.state.selectedWalkupSong.clipUrl || ''
+            label: activeSong.label,
+            trackName: activeSong.trackName || '',
+            artistName: activeSong.artistName || '',
+            albumName: activeSong.albumName || '',
+            releaseYear: activeSong.releaseYear || '',
+            artworkUrl: activeSong.artworkUrl || '',
+            deezerId: activeSong.deezerId || '',
+            durationSec: Number(activeSong.durationSec) > 0 ? Math.min(3600, Math.round(Number(activeSong.durationSec))) : 0,
+            clipStart: normalizeClipStart(activeSong.clipStart, activeSong.durationSec),
+            youtubeId: activeSong.youtubeId || '',
+            youtubeTitle: activeSong.youtubeTitle ? String(activeSong.youtubeTitle).slice(0, 100) : '',
+            clipUrl: activeSong.clipUrl || ''
           };
-          if (!toSave.deezerId && ProfileUI.state.selectedWalkupSong.previewUrl) {
-            toSave.previewUrl = ProfileUI.state.selectedWalkupSong.previewUrl;
+          if (!toSave.deezerId && activeSong.previewUrl) {
+            toSave.previewUrl = activeSong.previewUrl;
           }
           walkupSong = JSON.stringify(toSave);
         } else {
@@ -629,6 +632,9 @@
           if (res.user.notifyEventReminders !== undefined) currentMember.notifyEventReminders = Boolean(res.user.notifyEventReminders);
           if (res.user.notifyCommunityUpdates !== undefined) currentMember.notifyCommunityUpdates = Boolean(res.user.notifyCommunityUpdates);
           renderPrivacyAndNotificationToggles();
+          if (typeof API.setCachedUser === 'function') {
+            API.setCachedUser(currentMember);
+          }
           showAlert(API.t('profile.updated_success', 'Profile and privacy settings updated successfully!'), false);
           API.renderNav(currentMember);
         }

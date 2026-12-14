@@ -424,6 +424,8 @@
     var activeOnError = options.onError;
     /** @type {ReturnType<typeof setTimeout>|null} */
     var endTimer = null;
+    /** @type {ReturnType<typeof setTimeout>|null} */
+    var playFallbackTimer = null;
     /** @type {Array<ReturnType<typeof setTimeout>>} */
     var handshakeTimers = [];
 
@@ -460,6 +462,13 @@
       }
     }
 
+    function clearPlayFallbackTimer() {
+      if (playFallbackTimer) {
+        clearTimeout(playFallbackTimer);
+        playFallbackTimer = null;
+      }
+    }
+
     function postCmd(payload) {
       if (destroyed || !iframe || !iframe.contentWindow) return;
       try {
@@ -471,6 +480,7 @@
       if (destroyed || endedFired) return;
       endedFired = true;
       clearEndTimer();
+      clearPlayFallbackTimer();
       postCmd({ event: 'command', func: 'pauseVideo', args: [] });
       if (typeof activeOnEnded === 'function') {
         activeOnEnded();
@@ -555,6 +565,7 @@
         if (!errorFired) {
           errorFired = true;
           clearEndTimer();
+          clearPlayFallbackTimer();
           var errCode = evtName === 'onError' ? Number(info || 0) : Number(info.errorCode || 0);
           if (typeof activeOnError === 'function') {
             activeOnError(errCode);
@@ -573,6 +584,7 @@
       }
 
       if (playerState === 1) {
+        clearPlayFallbackTimer();
         if (safeStart > 0 && !didInitialSeek && typeof currentTime === 'number' && currentTime < safeStart - 1.5) {
           didInitialSeek = true;
           postCmd({ event: 'command', func: 'seekTo', args: [safeStart, true] });
@@ -627,6 +639,7 @@
         endedFired = false;
         errorFired = false;
         clearEndTimer();
+        clearPlayFallbackTimer();
         clearHandshakeTimers();
         windowSpan.textContent = '⏳ Buffering clip: ' + fmtTs(safeStart) + ' – ' + fmtTs(endSec);
         openLink.href = 'https://www.youtube.com/watch?v=' + encodeURIComponent(videoId) + '&t=' + safeStart + 's';
@@ -637,6 +650,7 @@
       pause: function () {
         if (destroyed) return;
         clearEndTimer();
+        clearPlayFallbackTimer();
         hasStartedPlaying = false;
         endedFired = true;
         postCmd({ event: 'command', func: 'pauseVideo', args: [] });
@@ -659,6 +673,7 @@
         endedFired = false;
         errorFired = false;
         clearEndTimer();
+        clearPlayFallbackTimer();
         iframe.style.backgroundImage = 'url("https://i.ytimg.com/vi/' + encodeURIComponent(videoId) + '/hqdefault.jpg")';
         windowSpan.textContent = '⏳ Buffering clip: ' + fmtTs(safeStart) + ' – ' + fmtTs(endSec);
         openLink.href = 'https://www.youtube.com/watch?v=' + encodeURIComponent(videoId) + '&t=' + safeStart + 's';
@@ -669,6 +684,13 @@
             func: 'loadVideoById',
             args: [{ videoId: videoId, startSeconds: safeStart, endSeconds: endSec, suggestedQuality: 'small' }]
           });
+          postCmd({ event: 'command', func: 'playVideo', args: [] });
+          playFallbackTimer = setTimeout(function () {
+            if (destroyed || hasStartedPlaying || endedFired || errorFired) return;
+            readyReceived = false;
+            clearHandshakeTimers();
+            iframe.src = buildEmbedSrc(safeStart, endSec);
+          }, 2200);
         } else {
           clearHandshakeTimers();
           iframe.src = buildEmbedSrc(safeStart, endSec);
@@ -678,6 +700,7 @@
         if (destroyed) return;
         destroyed = true;
         clearEndTimer();
+        clearPlayFallbackTimer();
         clearHandshakeTimers();
         if (typeof window !== 'undefined' && typeof window.removeEventListener === 'function') {
           window.removeEventListener('message', handleMessage);

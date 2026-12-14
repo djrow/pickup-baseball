@@ -374,11 +374,7 @@
       };
       if (djState.audio.src.indexOf(entry.song.clipUrl) === -1) {
         djState.audio.src = entry.song.clipUrl;
-        djState.audio.onloadedmetadata = function () {
-          if (djState.audio) djState.audio.onloadedmetadata = null;
-          playCustomClip();
-        };
-        djState.audio.load();
+        playCustomClip();
       } else {
         playCustomClip();
       }
@@ -449,11 +445,15 @@
 
       if (djState.audio.src !== url) {
         djState.audio.src = url;
-        djState.audio.onloadedmetadata = function () {
-          if (djState.audio) djState.audio.onloadedmetadata = null;
+        if (startSec === 0) {
           beginPlay();
-        };
-        djState.audio.load();
+        } else {
+          djState.audio.onloadedmetadata = function () {
+            if (djState.audio) djState.audio.onloadedmetadata = null;
+            beginPlay();
+          };
+          djState.audio.load();
+        }
       } else {
         beginPlay();
       }
@@ -754,16 +754,12 @@
       try { memberWalkupState.audio.pause(); } catch (e) { /* ignore */ }
     }
     if (memberWalkupState.ytCtrl) {
-      if (typeof memberWalkupState.ytCtrl.pause === 'function') {
-        try { memberWalkupState.ytCtrl.pause(); } catch (e) { /* ignore */ }
-      } else {
-        try { memberWalkupState.ytCtrl.destroy(); } catch (e) { /* ignore */ }
-        memberWalkupState.ytCtrl = null;
-      }
+      try { memberWalkupState.ytCtrl.destroy(); } catch (e) { /* ignore */ }
+      memberWalkupState.ytCtrl = null;
     }
     var ytWrap = el('ch-mod-walkup-yt-wrap');
     if (ytWrap) {
-      if (!memberWalkupState.ytCtrl) ytWrap.innerHTML = '';
+      ytWrap.innerHTML = '';
       ytWrap.classList.add('hidden');
     }
     memberWalkupState.isPlaying = false;
@@ -894,11 +890,7 @@
         playClip();
       } else {
         memberWalkupState.audio.src = songObj.clipUrl;
-        memberWalkupState.audio.onloadedmetadata = function () {
-          if (memberWalkupState.audio) memberWalkupState.audio.onloadedmetadata = null;
-          playClip();
-        };
-        memberWalkupState.audio.load();
+        playClip();
       }
       return;
     }
@@ -959,11 +951,15 @@
         beginPlay();
       } else {
         memberWalkupState.audio.src = url;
-        memberWalkupState.audio.onloadedmetadata = function () {
-          if (memberWalkupState.audio) memberWalkupState.audio.onloadedmetadata = null;
+        if (clipStart === 0) {
           beginPlay();
-        };
-        memberWalkupState.audio.load();
+        } else {
+          memberWalkupState.audio.onloadedmetadata = function () {
+            if (memberWalkupState.audio) memberWalkupState.audio.onloadedmetadata = null;
+            beginPlay();
+          };
+          memberWalkupState.audio.load();
+        }
       }
     });
   }

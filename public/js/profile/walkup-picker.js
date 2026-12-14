@@ -33,7 +33,7 @@
   if (typeof state.walkupYtCtrl === "undefined") state.walkupYtCtrl = null;
   if (typeof state.walkupEnsureYtMatchesRef === "undefined") state.walkupEnsureYtMatchesRef = null;
   if (typeof state.walkupSelectYtMatchRef === "undefined") state.walkupSelectYtMatchRef = null;
-  if (typeof state.walkupFailedYtIds === "undefined") state.walkupFailedYtIds = [];
+  if (typeof state.walkupFailedYtIds === "undefined") state.walkupFailedYtIds = {};
   if (typeof state.WALKUP_CLIP_DURATION === "undefined") state.WALKUP_CLIP_DURATION = 10;
   if (typeof state.walkupAudio === "undefined") state.walkupAudio = null;
   if (typeof state.walkupPlaySeq === "undefined") state.walkupPlaySeq = 0;
@@ -586,6 +586,7 @@
 
     var timer = null;
     var lastQuery = '';
+    var searchSeq = 0;
 
     function hideList() {
       listEl.style.display = 'none';
@@ -597,29 +598,54 @@
       var directYtId = API.getYouTubeId ? API.getYouTubeId(q) : null;
       if (directYtId) {
         if (timer) clearTimeout(timer);
+        searchSeq++;
         hideList();
         var parsedDirect = parseWalkupSong(q);
         state.selectedWalkupSong = parsedDirect;
         renderWalkupSongCard(parsedDirect);
         return;
       }
-      if (state.selectedWalkupSong && state.selectedWalkupSong.label !== q) {
+      if (!q) {
+        if (timer) clearTimeout(timer);
+        searchSeq++;
         state.selectedWalkupSong = null;
-      }
-      if (timer) clearTimeout(timer);
-      if (q.length < 2) {
+        renderWalkupSongCard(null);
         hideList();
         return;
       }
+      if (state.selectedWalkupSong && state.selectedWalkupSong.label !== q) {
+        state.selectedWalkupSong = null;
+        renderWalkupSongCard(null);
+      }
+      if (timer) clearTimeout(timer);
+      if (q.length < 2) {
+        searchSeq++;
+        hideList();
+        return;
+      }
+      var reqSeq = ++searchSeq;
       timer = setTimeout(function () {
+        if (reqSeq !== searchSeq) return;
         lastQuery = q;
         listEl.innerHTML = '<div style="padding:8px 12px;font-size:0.82rem;color:var(--text-muted);">Searching songs...</div>';
         listEl.style.display = 'block';
         fetch('/api/auth/music-search?q=' + encodeURIComponent(q), { credentials: 'same-origin' })
-          .then(function (r) { return r.json(); })
-          .then(function (data) {
-            if (input.value.trim() !== lastQuery) return;
-            var items = (data && Array.isArray(data.results)) ? data.results : [];
+          .then(function (r) {
+            return r.json().catch(function () { return {}; }).then(function (data) {
+              return { ok: r.ok, status: r.status, data: data };
+            });
+          })
+          .then(function (res) {
+            if (reqSeq !== searchSeq || input.value.trim() !== lastQuery) return;
+            var data = res && res.data ? res.data : {};
+            if (!res.ok || data.error) {
+              listEl.innerHTML = '<div style="padding:8px 12px;font-size:0.82rem;color:var(--text-muted);">' +
+                API.escapeHtml(data.error || 'Unable to search songs right now. You can still type a song name or paste a YouTube link.') +
+                '</div>';
+              listEl.style.display = 'block';
+              return;
+            }
+            var items = Array.isArray(data.results) ? data.results : [];
             if (!items.length) {
               listEl.innerHTML = '<div style="padding:8px 12px;font-size:0.82rem;color:var(--text-muted);">No matching songs found. You can still type and save any song.</div>';
               listEl.style.display = 'block';
@@ -676,7 +702,11 @@
             });
             listEl.style.display = 'block';
           })
-          .catch(function () { hideList(); });
+          .catch(function () {
+            if (reqSeq !== searchSeq) return;
+            listEl.innerHTML = '<div style="padding:8px 12px;font-size:0.82rem;color:var(--text-muted);">Unable to search songs right now. You can still type a song name or paste a YouTube link.</div>';
+            listEl.style.display = 'block';
+          });
       }, 300);
     });
 

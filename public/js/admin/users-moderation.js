@@ -322,16 +322,12 @@
         try { walkupPlayer.audio.pause(); } catch (e) { /* ignore */ }
       }
       if (walkupPlayer.ytCtrl) {
-        if (typeof walkupPlayer.ytCtrl.pause === 'function') {
-          try { walkupPlayer.ytCtrl.pause(); } catch (e) { /* ignore */ }
-        } else {
-          try { walkupPlayer.ytCtrl.destroy(); } catch (e) { /* ignore */ }
-          walkupPlayer.ytCtrl = null;
-        }
+        try { walkupPlayer.ytCtrl.destroy(); } catch (e) { /* ignore */ }
+        walkupPlayer.ytCtrl = null;
       }
       var ytWrap = el('admin-walkup-yt-wrap');
       if (ytWrap) {
-        if (!walkupPlayer.ytCtrl) ytWrap.innerHTML = '';
+        ytWrap.innerHTML = '';
         ytWrap.style.display = 'none';
       }
       walkupPlayer.isPlaying = false;
@@ -472,11 +468,7 @@
           beginClip();
         } else {
           walkupPlayer.audio.src = songObj.clipUrl;
-          walkupPlayer.audio.onloadedmetadata = function () {
-            if (walkupPlayer.audio) walkupPlayer.audio.onloadedmetadata = null;
-            beginClip();
-          };
-          walkupPlayer.audio.load();
+          beginClip();
         }
         return;
       }
@@ -534,11 +526,15 @@
           beginPreview();
         } else {
           walkupPlayer.audio.src = url;
-          walkupPlayer.audio.onloadedmetadata = function () {
-            if (walkupPlayer.audio) walkupPlayer.audio.onloadedmetadata = null;
+          if (clipStart === 0) {
             beginPreview();
-          };
-          walkupPlayer.audio.load();
+          } else {
+            walkupPlayer.audio.onloadedmetadata = function () {
+              if (walkupPlayer.audio) walkupPlayer.audio.onloadedmetadata = null;
+              beginPreview();
+            };
+            walkupPlayer.audio.load();
+          }
         }
       });
     }
@@ -837,10 +833,20 @@
                 resultsEl.appendChild(rowBtn);
               });
             }).catch(function () {
-              hideResults();
+              resultsEl.innerHTML = '<div style="padding: 7px 10px; font-size: 0.8rem; color: var(--text-muted);">Unable to search songs right now — you can still save text or paste a YouTube URL.</div>';
+              resultsEl.style.display = 'block';
             });
           }, 260);
         });
+        if (!songInput.dataset.boundOutsideClick) {
+          songInput.dataset.boundOutsideClick = '1';
+          document.addEventListener('click', function (ev) {
+            var target = /** @type {Node|null} */ (ev.target);
+            if (target && !songInput.contains(target) && !resultsEl.contains(target)) {
+              hideResults();
+            }
+          });
+        }
       }
 
       return {

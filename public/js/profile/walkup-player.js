@@ -33,7 +33,7 @@
   if (typeof state.walkupYtCtrl === "undefined") state.walkupYtCtrl = null;
   if (typeof state.walkupEnsureYtMatchesRef === "undefined") state.walkupEnsureYtMatchesRef = null;
   if (typeof state.walkupSelectYtMatchRef === "undefined") state.walkupSelectYtMatchRef = null;
-  if (typeof state.walkupFailedYtIds === "undefined") state.walkupFailedYtIds = [];
+  if (typeof state.walkupFailedYtIds === "undefined") state.walkupFailedYtIds = {};
   if (typeof state.WALKUP_CLIP_DURATION === "undefined") state.WALKUP_CLIP_DURATION = 10;
   if (typeof state.walkupAudio === "undefined") state.walkupAudio = null;
   if (typeof state.walkupPlaySeq === "undefined") state.walkupPlaySeq = 0;
@@ -298,11 +298,7 @@
       };
       if (state.walkupAudio.src.indexOf(song.clipUrl) === -1) {
         state.walkupAudio.src = song.clipUrl;
-        state.walkupAudio.onloadedmetadata = function () {
-          if (state.walkupAudio) state.walkupAudio.onloadedmetadata = null;
-          playUploaded();
-        };
-        state.walkupAudio.load();
+        playUploaded();
       } else {
         playUploaded();
       }
@@ -367,11 +363,15 @@
 
       if (state.walkupAudio.src !== url) {
         state.walkupAudio.src = url;
-        state.walkupAudio.onloadedmetadata = function () {
-          if (state.walkupAudio) state.walkupAudio.onloadedmetadata = null;
+        if (curStart === 0) {
           startPlayback();
-        };
-        state.walkupAudio.load();
+        } else {
+          state.walkupAudio.onloadedmetadata = function () {
+            if (state.walkupAudio) state.walkupAudio.onloadedmetadata = null;
+            startPlayback();
+          };
+          state.walkupAudio.load();
+        }
       } else {
         startPlayback();
       }

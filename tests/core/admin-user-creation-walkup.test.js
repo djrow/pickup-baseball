@@ -335,6 +335,40 @@ module.exports = function registerAdminUserCreationWalkupTests(ctx) {
         /\/admin\.html\s+Cross-Origin-Embedder-Policy:\s*unsafe-none/.test(headersText),
         '_headers must set Cross-Origin-Embedder-Policy: unsafe-none for /admin.html'
       );
+
+      // Regression checks: sticky admin player bar, profile autocomplete wrapper, and YouTube iframe cleanup
+      assert.ok(
+        /id="admin-walkup-player-bar"[^>]*position:\s*sticky/.test(adminHtml),
+        'admin.html #admin-walkup-player-bar must use position: sticky so it stays in-viewport'
+      );
+
+      const profileHtml = fs.readFileSync(path.join(PUBLIC_DIR, 'profile.html'), 'utf8');
+      assert.ok(
+        profileHtml.includes('id="profile-walkup-song" maxlength="200"'),
+        'profile.html #profile-walkup-song must allow maxlength="200"'
+      );
+      assert.ok(
+        /<div style="position:\s*relative;">[\s\S]*id="profile-walkup-song"[\s\S]*id="walkup-song-results"[\s\S]*<\/div>\s*<div id="walkup-song-card"/.test(profileHtml),
+        'profile.html must anchor #walkup-song-results inside a relative wrapper separate from #walkup-song-card'
+      );
+
+      const adminModJs = fs.readFileSync(path.join(PUBLIC_DIR, 'js/admin/users-moderation.js'), 'utf8');
+      assert.ok(
+        /function stopAdminWalkupPlayer[\s\S]*walkupPlayer\.ytCtrl\.destroy\(\);\s*\}[\s\S]*walkupPlayer\.ytCtrl = null;/.test(adminModJs),
+        'stopAdminWalkupPlayer must destroy ytCtrl instead of leaving a hidden YouTube iframe alive'
+      );
+
+      const bpDjJs = fs.readFileSync(path.join(PUBLIC_DIR, 'js/clubhouse/bp-dj.js'), 'utf8');
+      assert.ok(
+        /function stopMemberWalkup[\s\S]*memberWalkupState\.ytCtrl\.destroy\(\);\s*\}[\s\S]*memberWalkupState\.ytCtrl = null;/.test(bpDjJs),
+        'stopMemberWalkup must destroy ytCtrl instead of leaving a hidden YouTube iframe alive'
+      );
+
+      const mediaCalJs = fs.readFileSync(path.join(PUBLIC_DIR, 'js/api/media-calendar.js'), 'utf8');
+      assert.ok(
+        mediaCalJs.includes('playFallbackTimer'),
+        'media-calendar.js mountYouTubeClipPlayer must include playFallbackTimer recovery for loadVideo'
+      );
     });
   });
 };
