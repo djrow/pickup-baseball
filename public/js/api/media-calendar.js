@@ -424,8 +424,6 @@
     var activeOnError = options.onError;
     /** @type {ReturnType<typeof setTimeout>|null} */
     var endTimer = null;
-    /** @type {ReturnType<typeof setTimeout>|null} */
-    var playFallbackTimer = null;
     /** @type {Array<ReturnType<typeof setTimeout>>} */
     var handshakeTimers = [];
 
@@ -439,7 +437,7 @@
     function buildEmbedSrc(startVal, endVal) {
       var qs = 'start=' + startVal +
         '&end=' + endVal +
-        '&autoplay=1&playsinline=1&rel=0&modestbranding=1&enablejsapi=1&vq=small&iv_load_policy=3&fs=0&cc_load_policy=0';
+        '&autoplay=1&controls=1&playsinline=1&rel=0&modestbranding=1&enablejsapi=1&iv_load_policy=3&fs=0&cc_load_policy=0';
       try {
         if (typeof window !== 'undefined' && window.location && window.location.origin && /^https?:\/\//i.test(window.location.origin)) {
           qs += '&origin=' + encodeURIComponent(window.location.origin);
@@ -462,13 +460,6 @@
       }
     }
 
-    function clearPlayFallbackTimer() {
-      if (playFallbackTimer) {
-        clearTimeout(playFallbackTimer);
-        playFallbackTimer = null;
-      }
-    }
-
     function postCmd(payload) {
       if (destroyed || !iframe || !iframe.contentWindow) return;
       try {
@@ -480,7 +471,6 @@
       if (destroyed || endedFired) return;
       endedFired = true;
       clearEndTimer();
-      clearPlayFallbackTimer();
       postCmd({ event: 'command', func: 'pauseVideo', args: [] });
       if (typeof activeOnEnded === 'function') {
         activeOnEnded();
@@ -525,7 +515,7 @@
     footerBar.style.cssText = 'display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:4px;font-size:0.74rem;color:var(--text-muted, var(--ch-text-secondary, #888));';
 
     var windowSpan = document.createElement('span');
-    windowSpan.textContent = '⏳ Buffering clip: ' + fmtTs(safeStart) + ' – ' + fmtTs(endSec);
+    windowSpan.textContent = '▶ YouTube clip: ' + fmtTs(safeStart) + ' – ' + fmtTs(endSec);
     footerBar.appendChild(windowSpan);
 
     var openLink = document.createElement('a');
@@ -565,7 +555,6 @@
         if (!errorFired) {
           errorFired = true;
           clearEndTimer();
-          clearPlayFallbackTimer();
           var errCode = evtName === 'onError' ? Number(info || 0) : Number(info.errorCode || 0);
           if (typeof activeOnError === 'function') {
             activeOnError(errCode);
@@ -584,7 +573,6 @@
       }
 
       if (playerState === 1) {
-        clearPlayFallbackTimer();
         if (safeStart > 0 && !didInitialSeek && typeof currentTime === 'number' && currentTime < safeStart - 1.5) {
           didInitialSeek = true;
           postCmd({ event: 'command', func: 'seekTo', args: [safeStart, true] });
@@ -639,9 +627,8 @@
         endedFired = false;
         errorFired = false;
         clearEndTimer();
-        clearPlayFallbackTimer();
         clearHandshakeTimers();
-        windowSpan.textContent = '⏳ Buffering clip: ' + fmtTs(safeStart) + ' – ' + fmtTs(endSec);
+        windowSpan.textContent = '▶ YouTube clip: ' + fmtTs(safeStart) + ' – ' + fmtTs(endSec);
         openLink.href = 'https://www.youtube.com/watch?v=' + encodeURIComponent(videoId) + '&t=' + safeStart + 's';
         openLink.textContent = 'Open on YouTube at ' + fmtTs(safeStart) + ' ↗';
         // Reload embed URL with fresh start/end so YouTube's native end parameter never clips early
@@ -650,7 +637,6 @@
       pause: function () {
         if (destroyed) return;
         clearEndTimer();
-        clearPlayFallbackTimer();
         hasStartedPlaying = false;
         endedFired = true;
         postCmd({ event: 'command', func: 'pauseVideo', args: [] });
@@ -673,9 +659,8 @@
         endedFired = false;
         errorFired = false;
         clearEndTimer();
-        clearPlayFallbackTimer();
         iframe.style.backgroundImage = 'url("https://i.ytimg.com/vi/' + encodeURIComponent(videoId) + '/hqdefault.jpg")';
-        windowSpan.textContent = '⏳ Buffering clip: ' + fmtTs(safeStart) + ' – ' + fmtTs(endSec);
+        windowSpan.textContent = '▶ YouTube clip: ' + fmtTs(safeStart) + ' – ' + fmtTs(endSec);
         openLink.href = 'https://www.youtube.com/watch?v=' + encodeURIComponent(videoId) + '&t=' + safeStart + 's';
         openLink.textContent = 'Open on YouTube at ' + fmtTs(safeStart) + ' ↗';
         if (readyReceived) {
@@ -685,12 +670,6 @@
             args: [{ videoId: videoId, startSeconds: safeStart, endSeconds: endSec, suggestedQuality: 'small' }]
           });
           postCmd({ event: 'command', func: 'playVideo', args: [] });
-          playFallbackTimer = setTimeout(function () {
-            if (destroyed || hasStartedPlaying || endedFired || errorFired) return;
-            readyReceived = false;
-            clearHandshakeTimers();
-            iframe.src = buildEmbedSrc(safeStart, endSec);
-          }, 2200);
         } else {
           clearHandshakeTimers();
           iframe.src = buildEmbedSrc(safeStart, endSec);
@@ -700,7 +679,6 @@
         if (destroyed) return;
         destroyed = true;
         clearEndTimer();
-        clearPlayFallbackTimer();
         clearHandshakeTimers();
         if (typeof window !== 'undefined' && typeof window.removeEventListener === 'function') {
           window.removeEventListener('message', handleMessage);

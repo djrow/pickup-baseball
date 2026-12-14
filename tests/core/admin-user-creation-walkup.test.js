@@ -367,8 +367,12 @@ module.exports = function registerAdminUserCreationWalkupTests(ctx) {
 
       const mediaCalJs = fs.readFileSync(path.join(PUBLIC_DIR, 'js/api/media-calendar.js'), 'utf8');
       assert.ok(
-        mediaCalJs.includes('playFallbackTimer'),
-        'media-calendar.js mountYouTubeClipPlayer must include playFallbackTimer recovery for loadVideo'
+        mediaCalJs.includes('controls=1'),
+        'media-calendar.js mountYouTubeClipPlayer must include controls=1 for visible native YouTube playback'
+      );
+      assert.ok(
+        adminModJs.includes('bar.scrollIntoView'),
+        'users-moderation.js must scroll #admin-walkup-player-bar into view when mounting YouTube player'
       );
     });
   });

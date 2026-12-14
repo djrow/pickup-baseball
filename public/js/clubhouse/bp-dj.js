@@ -784,36 +784,6 @@
       ytWrap.classList.remove('hidden');
       var label = songObj.trackName || songObj.label || 'Walk-Up Song';
       syncMemberWalkupUi('♪ ' + displayName + ' — ' + label + ' (YT ' + formatDjSeconds(clipStart) + '–' + formatDjSeconds(clipStart + DJ_CLIP_DURATION) + ')');
-      var ytCallbacks = {
-        onEnded: function () {
-          if (seq !== memberWalkupState.playSeq) return;
-          stopMemberWalkup('');
-        },
-        onError: function (code) {
-          if (seq !== memberWalkupState.playSeq) return;
-          triedIds[videoId] = true;
-          resolveDjYoutubeCandidates(songObj).then(function (list) {
-            if (seq !== memberWalkupState.playSeq) return;
-            var nextId = '';
-            for (var i = 0; i < list.length; i++) {
-              if (list[i] && list[i].videoId && !triedIds[list[i].videoId]) {
-                nextId = list[i].videoId;
-                break;
-              }
-            }
-            if (nextId) {
-              syncMemberWalkupUi('Embed blocked (code ' + code + ') — trying next match...');
-              mountVideo(nextId);
-            } else {
-              syncMemberWalkupUi('YouTube blocked embed (code ' + code + ') — use link below.');
-            }
-          });
-        }
-      };
-      if (memberWalkupState.ytCtrl && typeof memberWalkupState.ytCtrl.loadVideo === 'function') {
-        memberWalkupState.ytCtrl.loadVideo(videoId, clipStart, DJ_CLIP_DURATION, ytCallbacks);
-        return;
-      }
       if (memberWalkupState.ytCtrl) {
         try { memberWalkupState.ytCtrl.destroy(); } catch (e) { /* ignore */ }
         memberWalkupState.ytCtrl = null;
@@ -822,10 +792,16 @@
         videoId: videoId,
         startSec: clipStart,
         durationSec: DJ_CLIP_DURATION,
-        height: 180,
+        height: 200,
         title: 'Member Walk-Up YouTube Clip',
-        onEnded: ytCallbacks.onEnded,
-        onError: ytCallbacks.onError
+        onEnded: function () {
+          if (seq !== memberWalkupState.playSeq) return;
+          stopMemberWalkup('');
+        },
+        onError: function (code) {
+          if (seq !== memberWalkupState.playSeq) return;
+          syncMemberWalkupUi('YouTube embed unavailable (code ' + code + ') — use "Open on YouTube" below.');
+        }
       });
     };
 
