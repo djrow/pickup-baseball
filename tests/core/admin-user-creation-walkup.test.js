@@ -329,6 +329,12 @@ module.exports = function registerAdminUserCreationWalkupTests(ctx) {
       const clubhouseHtml = fs.readFileSync(path.join(PUBLIC_DIR, 'clubhouse.html'), 'utf8');
       assert.ok(clubhouseHtml.includes('id="ch-mod-walkup-card"'), 'clubhouse.html must contain mod walk-up songs card');
       assert.ok(clubhouseHtml.includes('id="ch-mod-walkup-player-bar"'), 'clubhouse.html must contain mod walk-up player bar');
+
+      const headersText = fs.readFileSync(path.join(PUBLIC_DIR, '_headers'), 'utf8');
+      assert.ok(
+        /\/admin\.html\s+Cross-Origin-Embedder-Policy:\s*unsafe-none/.test(headersText),
+        '_headers must set Cross-Origin-Embedder-Policy: unsafe-none for /admin.html'
+      );
     });
   });
 };

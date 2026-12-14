@@ -27,6 +27,12 @@
 /clubhouse.html
   Cross-Origin-Embedder-Policy: unsafe-none
 
+/admin
+  Cross-Origin-Embedder-Policy: unsafe-none
+
+/admin.html
+  Cross-Origin-Embedder-Policy: unsafe-none
+
 /feed.xml
   Content-Type: application/rss+xml; charset=utf-8
   Cache-Control: no-cache, no-store, must-revalidate
