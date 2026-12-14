@@ -501,6 +501,13 @@
 
     container.innerHTML = '';
 
+    var stage = document.createElement('div');
+    stage.style.cssText = 'position:relative;width:100%;height:' + height + 'px;border-radius:6px;overflow:hidden;background:#111;';
+
+    var loadingOverlay = document.createElement('div');
+    loadingOverlay.style.cssText = 'position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:#e5e7eb;font-size:0.84rem;font-weight:600;background:#111;pointer-events:none;z-index:2;';
+    loadingOverlay.textContent = '⏳ Loading YouTube clip...';
+
     var iframe = document.createElement('iframe');
     iframe.title = options.title || 'YouTube clip player';
     iframe.allow = 'accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture';
@@ -599,12 +606,15 @@
 
     iframe.addEventListener('load', function () {
       if (!destroyed) {
+        loadingOverlay.style.display = 'none';
         scheduleHandshakes();
       }
     });
 
     iframe.src = buildEmbedSrc(safeStart, endSec);
-    container.appendChild(iframe);
+    stage.appendChild(iframe);
+    stage.appendChild(loadingOverlay);
+    container.appendChild(stage);
     container.appendChild(footerBar);
 
     return {

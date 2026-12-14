@@ -820,9 +820,7 @@
                   songInput.value = pState.selectedSong.label;
                   hideResults();
                   syncHint();
-                  if (currentStart > ADMIN_WALKUP_DEEZER_MAX_START) {
-                    fetchYtMatches(pState.selectedSong);
-                  }
+                  fetchYtMatches(pState.selectedSong);
                 });
                 resultsEl.appendChild(rowBtn);
               });
