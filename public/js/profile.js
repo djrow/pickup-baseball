@@ -559,9 +559,14 @@
     form.addEventListener('submit', async function (e) {
       e.preventDefault();
       var saveBtn = /** @type {HTMLButtonElement|null} */ (document.getElementById('btn-save-profile'));
+      var saveWalkupBtn = /** @type {HTMLButtonElement|null} */ (document.getElementById('btn-save-walkup-song'));
       if (saveBtn) {
         saveBtn.disabled = true;
         saveBtn.textContent = API.t('profile.saving_btn', 'Saving...');
+      }
+      if (saveWalkupBtn) {
+        saveWalkupBtn.disabled = true;
+        saveWalkupBtn.textContent = API.t('profile.saving_btn', 'Saving...');
       }
 
       var nameInput = /** @type {HTMLInputElement|null} */ (document.getElementById('profile-name'));
@@ -644,6 +649,10 @@
         if (saveBtn) {
           saveBtn.disabled = false;
           saveBtn.textContent = API.t('profile.save_btn', 'Save Changes');
+        }
+        if (saveWalkupBtn) {
+          saveWalkupBtn.disabled = false;
+          saveWalkupBtn.textContent = '💾 Save Walk-Up Song';
         }
       }
     });

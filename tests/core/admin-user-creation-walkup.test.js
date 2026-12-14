@@ -345,6 +345,10 @@ module.exports = function registerAdminUserCreationWalkupTests(ctx) {
 
       const profileHtml = fs.readFileSync(path.join(PUBLIC_DIR, 'profile.html'), 'utf8');
       assert.ok(
+        profileHtml.includes('id="btn-save-walkup-song"'),
+        'profile.html must include a direct Save Walk-Up Song submit button'
+      );
+      assert.ok(
         profileHtml.includes('id="profile-walkup-song" maxlength="200"'),
         'profile.html #profile-walkup-song must allow maxlength="200"'
       );
@@ -369,6 +373,10 @@ module.exports = function registerAdminUserCreationWalkupTests(ctx) {
       assert.ok(
         mediaCalJs.includes('controls=1'),
         'media-calendar.js mountYouTubeClipPlayer must include controls=1 for visible native YouTube playback'
+      );
+      assert.ok(
+        mediaCalJs.includes("embedHost = 'https://www.youtube.com'"),
+        'media-calendar.js mountYouTubeClipPlayer must fall back to www.youtube.com on Error 5/152/153'
       );
       assert.ok(
         adminModJs.includes('bar.scrollIntoView'),

@@ -419,6 +419,8 @@
     var didInitialSeek = false;
     var endedFired = false;
     var errorFired = false;
+    var embedHost = 'https://www.youtube-nocookie.com';
+    var triedStandardHost = false;
     var activeOnPlaying = options.onPlaying;
     var activeOnEnded = options.onEnded;
     var activeOnError = options.onError;
@@ -443,7 +445,7 @@
           qs += '&origin=' + encodeURIComponent(window.location.origin);
         }
       } catch (e) { /* ignore origin lookup error */ }
-      return 'https://www.youtube-nocookie.com/embed/' + encodeURIComponent(videoId) + '?' + qs;
+      return embedHost + '/embed/' + encodeURIComponent(videoId) + '?' + qs;
     }
 
     function clearHandshakeTimers() {
@@ -547,15 +549,28 @@
         clearHandshakeTimers();
         postCmd({ event: 'command', func: 'addEventListener', args: ['onStateChange'] });
         postCmd({ event: 'command', func: 'addEventListener', args: ['onError'] });
-        postCmd({ event: 'command', func: 'setPlaybackQuality', args: ['small'] });
         postCmd({ event: 'command', func: 'playVideo', args: [] });
       }
 
       if (evtName === 'onError' || (info && typeof info === 'object' && typeof info.errorCode === 'number' && info.errorCode > 0)) {
+        var errCode = evtName === 'onError' ? Number(info || 0) : Number(info.errorCode || 0);
+        if (!triedStandardHost && (errCode === 5 || errCode === 152 || errCode === 153)) {
+          triedStandardHost = true;
+          embedHost = 'https://www.youtube.com';
+          readyReceived = false;
+          hasStartedPlaying = false;
+          didInitialSeek = false;
+          endedFired = false;
+          errorFired = false;
+          clearEndTimer();
+          clearHandshakeTimers();
+          windowSpan.textContent = '▶ Retrying on YouTube: ' + fmtTs(safeStart) + ' – ' + fmtTs(endSec);
+          iframe.src = buildEmbedSrc(safeStart, endSec);
+          return;
+        }
         if (!errorFired) {
           errorFired = true;
           clearEndTimer();
-          var errCode = evtName === 'onError' ? Number(info || 0) : Number(info.errorCode || 0);
           if (typeof activeOnError === 'function') {
             activeOnError(errCode);
           }
@@ -626,6 +641,8 @@
         didInitialSeek = false;
         endedFired = false;
         errorFired = false;
+        embedHost = 'https://www.youtube-nocookie.com';
+        triedStandardHost = false;
         clearEndTimer();
         clearHandshakeTimers();
         windowSpan.textContent = '▶ YouTube clip: ' + fmtTs(safeStart) + ' – ' + fmtTs(endSec);
@@ -658,6 +675,8 @@
         didInitialSeek = false;
         endedFired = false;
         errorFired = false;
+        embedHost = 'https://www.youtube-nocookie.com';
+        triedStandardHost = false;
         clearEndTimer();
         iframe.style.backgroundImage = 'url("https://i.ytimg.com/vi/' + encodeURIComponent(videoId) + '/hqdefault.jpg")';
         windowSpan.textContent = '▶ YouTube clip: ' + fmtTs(safeStart) + ' – ' + fmtTs(endSec);
