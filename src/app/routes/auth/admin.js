@@ -36,7 +36,7 @@ import { resolveConfig } from '../../config.js';
 import { logEvent } from '../../errors.js';
 import { executeTwoTierErasure } from '../../erasure.js';
 import { purgePublicEdgeCache } from '../../edge-cache.js';
-import { promoteFutureEventWaitlists } from './helpers.js';
+import { promoteFutureEventWaitlists, sanitizeWalkupSongPayload } from './helpers.js';
 
 export const authAdminRouter = /** @type {AppHono} */ (new Hono());
 
@@ -48,6 +48,7 @@ authAdminRouter.get('/users', requireAdmin, async (c) => {
         u.name,
         u.email,
         u.bio,
+        COALESCE(u.walkup_song, '') as walkup_song,
         CASE
           WHEN u.avatar_url LIKE 'data:%' THEN '/api/users/' || u.id || '/avatar?v=' || length(u.avatar_url)
           ELSE COALESCE(u.avatar_url, '')
@@ -79,6 +80,89 @@ authAdminRouter.get('/users', requireAdmin, async (c) => {
     console.error('[Auth] Error fetching users:', err);
     return c.json({ error: 'Failed to fetch users list.' }, 500);
   }
+});
+
+// POST /api/auth/users — Admin-only create user account (with optional role & walkup song)
+authAdminRouter.post('/users', requireAdmin, async (c) => {
+  try {
+    const body = await c.req.json().catch(() => ({}));
+    const cleanName = String(body.name || '').trim().slice(0, 100);
+    const cleanEmail = String(body.email || '').trim().toLowerCase();
+    if (!cleanName) {
+      return c.json({ error: 'Display name is required.' }, 400);
+    }
+    if (!cleanEmail || !isValidEmailAddress(cleanEmail)) {
+      return c.json({ error: 'A valid email address is required.' }, 400);
+    }
+
+    const rawRole = body.role ? String(body.role).trim().toLowerCase() : 'member';
+    if (!['admin', 'organizer'].includes(rawRole) && !isMemberRole(rawRole)) {
+      return c.json({ error: 'Invalid role. Must be admin, organizer, or member.' }, 400);
+    }
+    const role = normalizeMemberRole(rawRole);
+    const isAdminFlag = role === 'admin' ? 1 : 0;
+
+    const banned = await c.env.DB.prepare('SELECT id FROM banned_emails WHERE LOWER(email) = ?').bind(cleanEmail).first();
+    if (banned) {
+      return c.json({ error: 'This email address is currently banned.' }, 400);
+    }
+
+    const existing = await c.env.DB.prepare('SELECT id FROM users WHERE LOWER(email) = ?').bind(cleanEmail).first();
+    if (existing) {
+      return c.json({ error: 'An account with this email address already exists.' }, 409);
+    }
+
+    const cleanWalkupSong = sanitizeWalkupSongPayload(body.walkup_song);
+    const insertRes = await c.env.DB.prepare(
+      'INSERT INTO users (name, email, role, is_admin, walkup_song) VALUES (?, ?, ?, ?, ?)'
+    ).bind(cleanName, cleanEmail, role, isAdminFlag, cleanWalkupSong).run();
+
+    const newId = insertRes && insertRes.meta ? Number(insertRes.meta.last_row_id) : 0;
+    return c.json({
+      success: true,
+      message: `Account created for ${cleanName}.`,
+      user: {
+        id: newId,
+        name: cleanName,
+        email: cleanEmail,
+        role,
+        isAdmin: Boolean(isAdminFlag),
+        walkup_song: cleanWalkupSong || ''
+      }
+    }, 201);
+  } catch (err) {
+    console.error('[Auth] Error creating user:', err);
+    return c.json({ error: 'Failed to create user account.' }, 500);
+  }
+});
+
+// PUT /api/auth/users/:id/walkup-song — Admin-only set/update/clear a user's walkup song
+authAdminRouter.put('/users/:id/walkup-song', requireAdmin, async (c) => {
+  const targetId = parseInt(c.req.param('id'), 10);
+  if (!targetId || isNaN(targetId) || targetId <= 0) {
+    return c.json({ error: 'Invalid user ID.' }, 400);
+  }
+  const targetUser = await c.env.DB.prepare('SELECT id, name FROM users WHERE id = ?').bind(targetId).first();
+  if (!targetUser) {
+    return c.json({ error: 'User not found.' }, 404);
+  }
+
+  const body = await c.req.json().catch(() => ({}));
+  const cleanWalkupSong = sanitizeWalkupSongPayload(body.walkup_song);
+
+  await c.env.DB.prepare('UPDATE users SET walkup_song = ? WHERE id = ?').bind(cleanWalkupSong, targetId).run();
+  await purgeUserSessionCache(c.env.DB, targetId);
+
+  return c.json({
+    success: true,
+    message: cleanWalkupSong
+      ? `Walkup song updated for ${targetUser.name}.`
+      : `Walkup song cleared for ${targetUser.name}.`,
+    user: {
+      id: targetId,
+      walkup_song: cleanWalkupSong || ''
+    }
+  });
 });
 
 authAdminRouter.put('/users/:id/role', requireAdmin, async (c) => {

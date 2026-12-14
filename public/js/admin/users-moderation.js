@@ -130,6 +130,18 @@
     /** @type {any[]} */
     var cachedUsers = [];
 
+    function formatWalkupSongLabel(raw) {
+      var s = String(raw || '').trim();
+      if (!s) return '';
+      if (s.charAt(0) === '{') {
+        try {
+          var obj = JSON.parse(s);
+          if (obj && obj.label) return String(obj.label);
+        } catch (e) { /* fall through */ }
+      }
+      return s;
+    }
+
     function setUserMgmtAlert(kind, htmlMsg) {
       if (alertBox) {
         alertBox.innerHTML = '<div class="alert alert-' + kind + '" style="font-size: 0.88rem;">' + htmlMsg + '</div>';
@@ -161,12 +173,12 @@
       }
 
       if (cachedUsers.length === 0) {
-        tableBody.innerHTML = '<tr><td colspan="9" style="text-align: center; color: var(--text-muted); padding: 14px;">No users registered yet.</td></tr>';
+        tableBody.innerHTML = '<tr><td colspan="10" style="text-align: center; color: var(--text-muted); padding: 14px;">No users registered yet.</td></tr>';
         return;
       }
 
       if (filtered.length === 0) {
-        tableBody.innerHTML = '<tr><td colspan="9" style="text-align: center; color: var(--text-muted); padding: 20px; font-size: 0.85rem;">No accounts found matching "<strong>' + API.escapeHtml(query) + '</strong>"</td></tr>';
+        tableBody.innerHTML = '<tr><td colspan="10" style="text-align: center; color: var(--text-muted); padding: 20px; font-size: 0.85rem;">No accounts found matching "<strong>' + API.escapeHtml(query) + '</strong>"</td></tr>';
         return;
       }
 
@@ -188,6 +200,8 @@
           ? '<a href="/api/waiver/certificate/' + encodeURIComponent(certId) + '?format=html" target="_blank" rel="noopener noreferrer" class="btn btn-outline btn-sm" style="padding: 1px 6px; font-size: 0.72rem; height: 24px; line-height: 1.2;" title="View Signed Digital Waiver Certificate (' + API.escapeHtml(certId) + ')">📄 View</a>'
           : '';
 
+        var walkupLabel = formatWalkupSongLabel(u.walkup_song);
+
         return (
           '<tr>' +
             '<td style="padding: 5px 10px;">' +
@@ -196,6 +210,14 @@
                 (isMe ? '<span style="color: var(--primary); font-size: 0.75rem; margin-left: 4px; font-weight: 600;">(You)</span>' : '') +
               '</div>' +
               '<div dir="ltr" class="tech-token" style="font-size: 0.77rem; color: var(--text-muted); font-family: monospace; line-height: 1.2;">' + API.escapeHtml(u.email) + '</div>' +
+            '</td>' +
+            '<td style="padding: 5px 10px; max-width: 210px;">' +
+              '<div style="display: flex; align-items: center; gap: 6px; justify-content: space-between;">' +
+                '<span style="font-size: 0.78rem; color: ' + (walkupLabel ? 'var(--text-main)' : 'var(--text-muted)') + '; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;" title="' + API.escapeHtml(walkupLabel || 'No walkup song set') + '">' +
+                  (walkupLabel ? API.escapeHtml(walkupLabel) : '—') +
+                '</span>' +
+                '<button type="button" class="btn btn-outline btn-sm btn-edit-walkup-song" data-user-id="' + u.id + '" data-user-name="' + API.escapeHtml(u.name) + '" data-walkup-label="' + API.escapeHtml(walkupLabel) + '" style="padding: 1px 6px; font-size: 0.72rem; height: 24px; line-height: 1.2; flex-shrink: 0;">🎵 ' + (walkupLabel ? 'Edit' : 'Set') + '</button>' +
+              '</div>' +
             '</td>' +
             '<td style="padding: 5px 10px; font-weight: 600; font-size: 0.82rem; white-space: nowrap;">' + gamesCount + ' game' + (gamesCount === 1 ? '' : 's') + '</td>' +
             '<td style="padding: 5px 10px; white-space: nowrap;">' + roleBadge + '</td>' +
@@ -366,6 +388,43 @@
         });
       });
 
+      tableBody.querySelectorAll('.btn-edit-walkup-song').forEach(function (btn) {
+        btn.addEventListener('click', async function (e) {
+          var currentBtn = /** @type {HTMLElement} */ (e.currentTarget);
+          var targetUserId = currentBtn.getAttribute('data-user-id') || '';
+          var targetUserName = currentBtn.getAttribute('data-user-name') || 'Member';
+          var currentLabel = currentBtn.getAttribute('data-walkup-label') || '';
+          var nextSong;
+          if (root.PBFDialog && typeof root.PBFDialog.prompt === 'function') {
+            nextSong = await root.PBFDialog.prompt(
+              'Set walkup song for ' + targetUserName + ' (leave blank to clear):',
+              {
+                title: '🎵 Walkup Song — ' + targetUserName,
+                defaultValue: currentLabel,
+                placeholder: 'Song - Artist',
+                confirmLabel: 'Save Song'
+              }
+            );
+          } else {
+            nextSong = window.prompt('Set walkup song for ' + targetUserName + ' (leave blank to clear):', currentLabel);
+          }
+          if (nextSong === null) return;
+          try {
+            var res = await API.updateUserWalkupSong(targetUserId, String(nextSong).trim());
+            if (res.error) {
+              setUserMgmtAlert('error', API.escapeHtml(res.error));
+            } else {
+              var found = cachedUsers.find(function (u) { return String(u.id) === String(targetUserId); });
+              if (found) found.walkup_song = (res.user && res.user.walkup_song) ? res.user.walkup_song : '';
+              setUserMgmtAlert('success', '✓ ' + API.escapeHtml(res.message || 'Walkup song updated!'));
+              renderUsersList();
+            }
+          } catch (err) {
+            setUserMgmtAlert('error', 'Failed to update walkup song. Please try again.');
+          }
+        });
+      });
+
       tableBody.querySelectorAll('.admin-waiver-selector').forEach(function (sel) {
         sel.addEventListener('change', function (e) {
           var targetSel = /** @type {HTMLSelectElement} */ (e.target);
@@ -493,6 +552,39 @@
       } catch (err) {
         tableBody.innerHTML = '<tr><td colspan="9" style="color: var(--danger); text-align: center; padding: 14px;">Error loading users.</td></tr>';
       }
+    }
+
+    var createUserForm = /** @type {HTMLFormElement|null} */ (el('admin-create-user-form'));
+    var createUserBtn = /** @type {HTMLButtonElement|null} */ (el('admin-create-user-btn'));
+    if (createUserForm) {
+      createUserForm.addEventListener('submit', async function (e) {
+        e.preventDefault();
+        var nameInput = /** @type {HTMLInputElement|null} */ (el('admin-new-user-name'));
+        var emailInput = /** @type {HTMLInputElement|null} */ (el('admin-new-user-email'));
+        var walkupInput = /** @type {HTMLInputElement|null} */ (el('admin-new-user-walkup'));
+        var roleSelect = /** @type {HTMLSelectElement|null} */ (el('admin-new-user-role'));
+        var payload = {
+          name: nameInput ? nameInput.value.trim() : '',
+          email: emailInput ? emailInput.value.trim() : '',
+          walkup_song: walkupInput ? walkupInput.value.trim() : '',
+          role: roleSelect ? roleSelect.value : 'member'
+        };
+        if (createUserBtn) createUserBtn.disabled = true;
+        try {
+          var res = await API.createAdminUser(payload);
+          if (res.error) {
+            setUserMgmtAlert('error', API.escapeHtml(res.error));
+          } else {
+            setUserMgmtAlert('success', '✓ ' + API.escapeHtml(res.message || 'Account created!'));
+            createUserForm.reset();
+            await loadUsers();
+          }
+        } catch (err) {
+          setUserMgmtAlert('error', 'Failed to create user account. Please try again.');
+        } finally {
+          if (createUserBtn) createUserBtn.disabled = false;
+        }
+      });
     }
 
     if (searchInput) {

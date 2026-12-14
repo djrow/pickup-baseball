@@ -60,10 +60,10 @@ function registerConfigTests(ctx) {
         DB: poisonDb,
         BASEBALL_DB: poisonDb,
         CHAT_DB: poisonDb
-      });
+      }, {});
 
       assert.equal(cfg.COMMUNITY_PRESET, 'generic-community');
-      assert.equal(cfg.COMMUNITY_NAME, 'Community Hub');
+      assert.equal(cfg.COMMUNITY_NAME, 'Open Clubhouse');
       assert.equal(cfg.PUBLIC_ORIGIN, '');
       assert.equal(cfg.LOCK_PREVIEW_ORIGIN, false);
       assert.equal(cfg.ADMIN_EMAIL, '');
@@ -74,9 +74,14 @@ function registerConfigTests(ctx) {
       assert.equal(cfg.STORAGE_PROVIDER, 'local');
       assert.deepEqual(cfg.TURN_ICE_SERVERS, []);
       assert.equal(cfg.TURN_CONFIGURED, false);
+      assert.equal(cfg.FEATURE_WAIVER, false);
       assert.equal(cfg.FEATURE_BATTING_PRACTICE, false);
       assert.equal(cfg.FEATURE_CERTIFIED_SHIFTS, false);
       assert.equal(cfg.FEATURE_SUNDAY_PRIORITY, false);
+      assert.equal(cfg.FEATURE_WALKUP_SONGS, false);
+      assert.equal(cfg.FEATURE_FIELD_DRAINAGE, false);
+      assert.equal(cfg.FEATURE_ART_STUDIO, false);
+      assert.equal(cfg.FEATURE_DONATE_PAGE, false);
       assert.equal(cfg.WAIVER_SIGNING_SECRET, '');
       assert.equal(cfg.WAIVER_RETENTION_YEARS, 3);
       assert.equal(isPreviewOriginLocked(cfg), false);
@@ -86,13 +91,39 @@ function registerConfigTests(ctx) {
 
       const pub = getPublicConfig(cfg);
       assert.equal(pub.preset, 'generic-community');
-      assert.equal(pub.communityName, 'Community Hub');
+      assert.equal(pub.communityName, 'Open Clubhouse');
       assert.equal(pub.turnConfigured, false);
       assert.deepEqual(pub.features, {
+        waiver: false,
         battingPractice: false,
         certifiedShifts: false,
-        sundayPriority: false
+        sundayPriority: false,
+        walkupSongs: false,
+        fieldDrainage: false,
+        artStudio: false,
+        donatePage: false
       });
+    });
+
+    await t.test('SITE_CONFIG enables pickup-baseball baseline and env overrides respect non-empty & boolean coercion', () => {
+      const { resolveConfig, getPublicConfig } = require(configModPath);
+      const pub = getPublicConfig({});
+      assert.equal(pub.preset, 'pickup-baseball');
+      assert.equal(pub.communityName, 'Sunday Pickup Baseball');
+      assert.equal(pub.handbookUrl, 'https://github.com/djrow/pickup-baseball/blob/trunk/HANDBOOK.md');
+      assert.equal(pub.features.battingPractice, true);
+      assert.equal(pub.features.certifiedShifts, true);
+      assert.equal(pub.features.sundayPriority, true);
+      assert.equal(pub.features.waiver, true);
+
+      // Empty string env must not wipe SITE_CONFIG; "false" must coerce to false
+      const overridden = resolveConfig({
+        COMMUNITY_NAME: '',
+        FEATURE_BATTING_PRACTICE: 'false'
+      });
+      assert.equal(overridden.COMMUNITY_NAME, 'Sunday Pickup Baseball');
+      assert.equal(overridden.FEATURE_BATTING_PRACTICE, false);
+      assert.equal(overridden.FEATURE_WAIVER, true);
     });
 
     await t.test('src/app/config.js resolves pickup-baseball preset, env overrides, and adapters', () => {
@@ -210,11 +241,19 @@ function registerConfigTests(ctx) {
         communityName: 'Sandlot Collective',
         publicOrigin: 'https://community.example.org',
         handbookUrl: 'https://community.example.org/handbook',
+        contactEmail: 'pickupbaseballfoundation@gmail.com',
+        defaultLocation: 'Bushrod Park, Oakland, CA',
+        donateUrl: '/donate.html',
         turnConfigured: false,
         features: {
+          waiver: true,
           battingPractice: true,
           certifiedShifts: true,
-          sundayPriority: true
+          sundayPriority: true,
+          walkupSongs: true,
+          fieldDrainage: true,
+          artStudio: true,
+          donatePage: true
         }
       });
 
@@ -298,7 +337,7 @@ function registerConfigTests(ctx) {
 
     await t.test('MAILING_LIST_SHEET_ID is isolated to pickup-baseball preset and overridable via env', () => {
       const { resolveConfig } = require(configModPath);
-      const generic = resolveConfig({});
+      const generic = resolveConfig({}, {});
       assert.equal(generic.MAILING_LIST_SHEET_ID, '');
 
       const baseball = resolveConfig({ COMMUNITY_PRESET: 'pickup-baseball' });
@@ -306,6 +345,21 @@ function registerConfigTests(ctx) {
 
       const overridden = resolveConfig({ COMMUNITY_PRESET: 'generic-community', MAILING_LIST_SHEET_ID: 'custom-sheet-123' });
       assert.equal(overridden.MAILING_LIST_SHEET_ID, 'custom-sheet-123');
+    });
+
+    await t.test('Wave 2: waiver returns 404 when FEATURE_WAIVER=false and 200 when enabled', async () => {
+      const disabledRes = await honoApp.fetch(new Request('https://community.example.org/api/waiver/status'), {
+        FEATURE_WAIVER: 'false'
+      });
+      assert.equal(disabledRes.status, 404);
+
+      const enabledRes = await honoApp.fetch(new Request('https://community.example.org/api/waiver/status'), {
+        COMMUNITY_PRESET: 'pickup-baseball',
+        FEATURE_WAIVER: 'true'
+      });
+      assert.equal(enabledRes.status, 200);
+      const body = await enabledRes.json();
+      assert.equal(body.document_version, '41335\\14760738.1');
     });
   });
 }

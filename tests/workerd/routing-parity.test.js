@@ -183,11 +183,19 @@ test('Workerd No-Lockout Fork Defaults Serve *.pages.dev Without Redirect', asyn
       communityName: 'Fork Community',
       publicOrigin: null,
       handbookUrl: null,
+      contactEmail: null,
+      defaultLocation: null,
+      donateUrl: null,
       turnConfigured: false,
       features: {
+        waiver: false,
         battingPractice: false,
         certifiedShifts: false,
-        sundayPriority: false
+        sundayPriority: false,
+        walkupSongs: false,
+        fieldDrainage: false,
+        artStudio: false,
+        donatePage: false
       }
     });
     assert.equal(res.text.includes('secret-admin@example.org'), false);

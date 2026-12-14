@@ -171,16 +171,16 @@
       var selfAvInner = (selfAvUrl && typeof UI.renderAvatarContentHtml === 'function')
         ? UI.renderAvatarContentHtml(selfAvUrl, selfDisplayName, (selfDisplayName || 'P').charAt(0).toUpperCase())
         : escapeHtml((selfDisplayName || 'P').charAt(0).toUpperCase());
-      html += '<div style="padding:6px;border-bottom:1px solid var(--ch-border);display:flex;align-items:center;gap:8px;flex-wrap:wrap;">';
+      html += '<div class="ch-member-row ch-member-row-self">';
+      html += '<div class="ch-member-row-main">';
       html += '<span class="ch-member-avatar' + (selfAvUrl ? ' has-avatar' : '') + '">' + selfAvInner + '</span>';
-      html += '<div style="min-width:0;flex:1;">';
-      html += '<strong>' + escapeHtml(selfDisplayName) + ' (You)</strong> ';
+      html += '<strong class="ch-member-name">' + escapeHtml(selfDisplayName) + ' (You)</strong>';
       html += '<span class="ch-badge role-admin">' + escapeHtml(isMemberRole(u.role) ? 'member' : (u.role || 'member')) + '</span>';
       if (u.isModerator && u.role !== 'admin') {
-        html += ' <span class="ch-badge role-mod">🛡️ Mod</span>';
+        html += '<span class="ch-badge role-mod">🛡️ Mod</span>';
       }
       if (u.chatMuted) {
-        html += ' <span class="ch-badge badge-muted">🔇 Muted</span>';
+        html += '<span class="ch-badge badge-muted">🔇 Muted</span>';
       }
       html += '</div></div>';
     }
@@ -199,25 +199,25 @@
       var isPersonallyMuted = Boolean(mId && Store.isUserMutedByMe && Store.isUserMutedByMe(mId));
       var isPeerBlocked = Boolean(mId && Store.isPeerBlockedByMe && Store.isPeerBlockedByMe(mId));
 
-      html += '<div style="padding:6px;border-bottom:1px solid var(--ch-border);display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap;">';
-      html += '<div style="min-width:0;display:flex;align-items:center;gap:7px;flex-wrap:wrap;">';
+      html += '<div class="ch-member-row">';
+      html += '<div class="ch-member-row-main">';
       html += '<span class="ch-member-avatar' + (mAvUrl ? ' has-avatar' : '') + '">' + mAvInner + '</span>';
-      html += '<span>' + escapeHtml(memberDisplayName) + '</span> ';
+      html += '<span class="ch-member-name">' + escapeHtml(memberDisplayName) + '</span>';
       if (isPlaying) {
-        html += '<span class="ch-badge badge-sunday">⚾ Playing</span> ';
+        html += '<span class="ch-badge badge-sunday">⚾ Playing</span>';
       }
       if (isMod) {
-        html += '<span class="ch-badge role-mod">🛡️ Mod</span> ';
+        html += '<span class="ch-badge role-mod">🛡️ Mod</span>';
       }
       if (isChatMuted) {
-        html += '<span class="ch-badge badge-muted">🔇 Muted</span> ';
+        html += '<span class="ch-badge badge-muted">🔇 Muted</span>';
       }
       if (isPeerBlocked) {
-        html += '<span class="ch-badge badge-blocked">' + escapeHtml(tClubhouse('clubhouse.peer_block_badge', '🚫 Blocked')) + '</span> ';
+        html += '<span class="ch-badge badge-blocked">' + escapeHtml(tClubhouse('clubhouse.peer_block_badge', '🚫 Blocked')) + '</span>';
       }
       html += '</div>';
       if (u && mId) {
-        html += '<div style="display:flex;gap:4px;align-items:center;flex-wrap:wrap;">';
+        html += '<div class="ch-member-actions">';
         html += '<button type="button" class="ch-thread-btn" data-dm-uid="' + mId + '" data-dm-name="' + escapeHtml(memberDisplayName) + '" title="' + escapeHtml(isPeerBlocked ? tClubhouse('clubhouse.peer_blocked_dm_self', 'Unblock this member to start or send a 1:1 Direct Message.') : 'Direct Message') + '">💬 DM</button>';
         html += '<button type="button" class="ch-thread-btn" data-personal-mute-uid="' + mId + '" data-personal-mute-active="' + (isPersonallyMuted ? '1' : '0') + '" title="Mute/Unmute this player in Clubhouse only">' + (isPersonallyMuted ? '🔊 Unmute' : '🔇 Mute') + '</button>';
         html += '<button type="button" class="ch-thread-btn" data-peer-block-uid="' + mId + '" data-peer-block-name="' + escapeHtml(memberDisplayName) + '" data-peer-block-active="' + (isPeerBlocked ? '1' : '0') + '" title="' + escapeHtml(isPeerBlocked ? tClubhouse('clubhouse.peer_unblock_title', 'Unblock this member') : tClubhouse('clubhouse.peer_block_title', 'Block this member (hides their shared-channel messages and prevents 1:1 DMs and voice)')) + '">' + escapeHtml(isPeerBlocked ? tClubhouse('clubhouse.peer_unblock_btn', '🔓 Unblock') : tClubhouse('clubhouse.peer_block_btn', '🚫 Block')) + '</button>';

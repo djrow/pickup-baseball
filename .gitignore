@@ -27,3 +27,6 @@ pickupbaseballfoundation.org.txt
 GEMINI.md
 .vscode/
 EMPIRICAL_PROCESS.md
+
+wrangler.toml
+workers/cron-reminders/wrangler.toml

@@ -20,6 +20,7 @@
  */
 
 import { Hono } from 'hono';
+import { resolveConfig } from '../../config.js';
 import {
   arrayBufferToBase64,
   base64ToUint8Array,
@@ -570,6 +571,9 @@ function isValidAudioBuffer(bytes, mimeType) {
 }
 
 authProfileMediaRouter.post('/walkup-clip', requireAuth, async (c) => {
+  if (!resolveConfig(c.env).FEATURE_WALKUP_SONGS) {
+    return c.json({ error: 'Feature disabled.' }, 404);
+  }
   const user = c.get('user');
   const db = c.env && (c.env.BASEBALL_DB || c.env.DB);
   if (!db) return c.json({ error: 'Database unavailable.' }, 500);

@@ -358,6 +358,16 @@
     return this.request('PUT', '/api/auth/users/' + encodeURIComponent(userId) + '/role', { role: role });
   };
 
+  API.createAdminUser = function (payload) {
+    return this.request('POST', '/api/auth/users', payload || {});
+  };
+
+  API.updateUserWalkupSong = function (userId, walkupSong) {
+    return this.request('PUT', '/api/auth/users/' + encodeURIComponent(userId) + '/walkup-song', {
+      walkup_song: walkupSong || ''
+    });
+  };
+
   API.updateUserBadges = function (userId, badges) {
     return this.request('PUT', '/api/auth/users/' + encodeURIComponent(userId) + '/badges', badges);
   };

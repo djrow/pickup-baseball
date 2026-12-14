@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <!--
-  Copyright 2026 Pickup Baseball Foundation
+  Copyright 2026 Open Clubhouse
 
   Licensed under the Apache License, Version 2.0 (the "License");
   you may not use this file except in compliance with the License.
@@ -28,6 +28,7 @@
   <link rel="stylesheet" href="/css/clubhouse/modals-themes.css?v=203">
   <link rel="stylesheet" href="/css/dialog.css?v=203">
   <link rel="stylesheet" href="/css/themes.css?v=203">
+  <link rel="stylesheet" href="/css/custom.css?v=203">
 </head>
 <body class="clubhouse-body">
   <a href="#main-content" class="pbf-skip-link">Skip to main content</a>
@@ -307,7 +308,7 @@
           <div class="ch-widget-title">
             <span>Clubhouse Roster &amp; Badges</span>
           </div>
-          <div id="ch-members-directory" style="display:flex;flex-direction:column;gap:8px;font-size:13px;"></div>
+          <div id="ch-members-directory" class="ch-members-list"></div>
         </div>
       </div>
 
@@ -326,7 +327,7 @@
             <span>🔇 Blanket Mute &amp; Moderator Roles</span>
             <button type="button" class="ch-promote-btn" id="btn-mod-refresh-users" aria-label="Refresh users list">↻ Refresh</button>
           </div>
-          <div id="ch-mod-users-list" class="ch-mod-list">Loading users...</div>
+          <div id="ch-mod-users-list" class="ch-mod-list ch-mod-users-list">Loading users...</div>
         </div>
       </div>
     </aside>

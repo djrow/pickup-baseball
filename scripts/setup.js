@@ -147,6 +147,8 @@ function parseSetupArgs(argv) {
       opts.rotateSecrets = true;
     } else if (arg === '--skip-db') {
       opts.skipDb = true;
+    } else if (arg === '--init-template') {
+      opts.initTemplate = true;
     } else if (arg === '--help' || arg === '-h') {
       opts.help = true;
     } else {
@@ -446,6 +448,21 @@ async function runSetupWizard(argv = process.argv.slice(2)) {
     fs.writeFileSync(devVarsPath, rendered, { encoding: 'utf8', mode: 0o600 });
 
     console.log(`✅ Wrote configuration and 256-bit secrets to ${envPath} and ${devVarsPath}`);
+
+    if ((argv && argv.includes('--init-template')) || process.env.SETUP_INIT_TEMPLATE === '1') {
+      const examplePairs = [
+        ['wrangler.example.toml', 'wrangler.toml'],
+        ['site.config.default.js', 'site.config.js']
+      ];
+      for (const [srcName, destName] of examplePairs) {
+        const srcFile = path.join(ROOT_DIR, srcName);
+        const destFile = path.join(targetDir, destName);
+        if (fs.existsSync(srcFile) && !fs.existsSync(destFile)) {
+          fs.copyFileSync(srcFile, destFile);
+          console.log(`✅ Initialized ${destName} from ${srcName}`);
+        }
+      }
+    }
 
     if (!opts.skipDb) {
       const { baseballDbPath, chatDbPath } = await initializeLocalDatabasesAndAdmin(targetDir, config);

@@ -20,29 +20,13 @@
  * from environment bindings and the selected preset, with zero D1 database reads.
  */
 
+import { DEFAULT_SITE_CONFIG } from '../../site.config.default.js';
+import { SITE_CONFIG } from '../../site.config.js';
+
 /** @type {'generic-community'} */
 export const PRESET_GENERIC_COMMUNITY = 'generic-community';
 /** @type {'pickup-baseball'} */
 export const PRESET_PICKUP_BASEBALL = 'pickup-baseball';
-
-const PRESET_DEFAULTS = {
-  [PRESET_GENERIC_COMMUNITY]: {
-    COMMUNITY_NAME: 'Community Hub',
-    HANDBOOK_URL: '',
-    MAILING_LIST_SHEET_ID: '',
-    FEATURE_BATTING_PRACTICE: false,
-    FEATURE_CERTIFIED_SHIFTS: false,
-    FEATURE_SUNDAY_PRIORITY: false
-  },
-  [PRESET_PICKUP_BASEBALL]: {
-    COMMUNITY_NAME: 'Sunday Pickup Baseball',
-    HANDBOOK_URL: 'https://github.com/djrow/pickup-baseball/blob/trunk/HANDBOOK.md',
-    MAILING_LIST_SHEET_ID: '1luZsEVs65bOjMt9RbUWnKHGsNAIbFzAXjVyG04oRZd4',
-    FEATURE_BATTING_PRACTICE: true,
-    FEATURE_CERTIFIED_SHIFTS: true,
-    FEATURE_SUNDAY_PRIORITY: true
-  }
-};
 
 const VALID_MAIL_PROVIDERS = new Set(['resend', 'brevo', 'mock']);
 const VALID_STORAGE_PROVIDERS = new Set(['r2', 'gdrive', 'local']);
@@ -242,24 +226,42 @@ function hasTurnServerScheme(servers) {
 }
 
 /**
- * Resolve boot configuration from environment bindings and selected preset.
+ * Resolve boot configuration from DEFAULT_SITE_CONFIG, site.config.js, and environment bindings.
  * Performs zero D1 reads.
  *
  * @param {Record<string, any> | null | undefined} [env]
+ * @param {Record<string, any> | null | undefined} [siteOverride]
  * @returns {ResolvedBootConfig}
  */
-export function resolveConfig(env) {
-  const source = env !== undefined && env !== null
+export function resolveConfig(env, siteOverride = SITE_CONFIG) {
+  const rawEnv = env !== undefined && env !== null
     ? env
     : (typeof process !== 'undefined' && process.env ? process.env : {});
+
+  const envPreset = cleanString(rawEnv.COMMUNITY_PRESET).toLowerCase();
+  const sitePreset = siteOverride && typeof siteOverride === 'object'
+    ? cleanString(siteOverride.COMMUNITY_PRESET).toLowerCase()
+    : '';
+  const useSiteOverride = Boolean(siteOverride && typeof siteOverride === 'object') && (!envPreset || !sitePreset || envPreset === sitePreset);
+
+  /** @type {Record<string, any>} */
+  const merged = {
+    ...DEFAULT_SITE_CONFIG,
+    ...(useSiteOverride ? siteOverride : {})
+  };
+  for (const [key, val] of Object.entries(rawEnv)) {
+    if (val !== undefined && val !== null && val !== '') {
+      merged[key] = val;
+    }
+  }
+  const source = merged;
 
   const rawPreset = cleanString(source.COMMUNITY_PRESET).toLowerCase();
   const COMMUNITY_PRESET = rawPreset === PRESET_PICKUP_BASEBALL
     ? PRESET_PICKUP_BASEBALL
     : PRESET_GENERIC_COMMUNITY;
 
-  const defaults = PRESET_DEFAULTS[COMMUNITY_PRESET];
-  const COMMUNITY_NAME = cleanString(source.COMMUNITY_NAME) || cleanString(source.APP_NAME) || defaults.COMMUNITY_NAME;
+  const COMMUNITY_NAME = cleanString(source.COMMUNITY_NAME) || cleanString(source.APP_NAME) || DEFAULT_SITE_CONFIG.COMMUNITY_NAME;
   const PUBLIC_ORIGIN = normalizePublicOrigin(source.PUBLIC_ORIGIN);
   const LOCK_PREVIEW_ORIGIN = source.LOCK_PREVIEW_ORIGIN === 1 || cleanString(source.LOCK_PREVIEW_ORIGIN) === '1';
   const TURN_ICE_SERVERS = parseTurnIceServers(source.TURN_ICE_SERVERS_JSON);
@@ -268,22 +270,34 @@ export function resolveConfig(env) {
   const config = {
     COMMUNITY_PRESET,
     COMMUNITY_NAME,
+    SITE_TITLE: cleanString(source.SITE_TITLE) || COMMUNITY_NAME,
+    SITE_DESCRIPTION: cleanString(source.SITE_DESCRIPTION),
     PUBLIC_ORIGIN,
     LOCK_PREVIEW_ORIGIN,
     ADMIN_EMAIL: cleanString(source.ADMIN_EMAIL),
     FROM_EMAIL: cleanString(source.FROM_EMAIL),
     REPLY_TO_EMAIL: cleanString(source.REPLY_TO_EMAIL),
-    HANDBOOK_URL: sanitizeHandbookUrl(source.HANDBOOK_URL, defaults.HANDBOOK_URL),
-    MAILING_LIST_SHEET_ID: cleanString(source.MAILING_LIST_SHEET_ID) || defaults.MAILING_LIST_SHEET_ID,
+    CONTACT_EMAIL: cleanString(source.CONTACT_EMAIL),
+    DEFAULT_LOCATION: cleanString(source.DEFAULT_LOCATION),
+    HANDBOOK_URL: sanitizeHandbookUrl(source.HANDBOOK_URL, ''),
+    DONATE_URL: sanitizeHandbookUrl(source.DONATE_URL, ''),
+    MAILING_LIST_SHEET_ID: cleanString(source.MAILING_LIST_SHEET_ID),
     MAIL_PROVIDER: resolveMailProvider(source),
     STORAGE_PROVIDER: resolveStorageProvider(source),
     TURN_ICE_SERVERS,
     TURN_CONFIGURED,
     WAIVER_SIGNING_SECRET: cleanString(source.WAIVER_SIGNING_SECRET),
     WAIVER_RETENTION_YEARS: parsePositiveInt(source.WAIVER_RETENTION_YEARS, 3),
-    FEATURE_BATTING_PRACTICE: parseBooleanFlag(source.FEATURE_BATTING_PRACTICE, defaults.FEATURE_BATTING_PRACTICE),
-    FEATURE_CERTIFIED_SHIFTS: parseBooleanFlag(source.FEATURE_CERTIFIED_SHIFTS, defaults.FEATURE_CERTIFIED_SHIFTS),
-    FEATURE_SUNDAY_PRIORITY: parseBooleanFlag(source.FEATURE_SUNDAY_PRIORITY, defaults.FEATURE_SUNDAY_PRIORITY)
+    WAIVER_TEXT: cleanString(source.WAIVER_TEXT),
+    WAIVER_FORM_VERSION: cleanString(source.WAIVER_FORM_VERSION),
+    FEATURE_WAIVER: parseBooleanFlag(source.FEATURE_WAIVER, false),
+    FEATURE_BATTING_PRACTICE: parseBooleanFlag(source.FEATURE_BATTING_PRACTICE, false),
+    FEATURE_CERTIFIED_SHIFTS: parseBooleanFlag(source.FEATURE_CERTIFIED_SHIFTS, false),
+    FEATURE_SUNDAY_PRIORITY: parseBooleanFlag(source.FEATURE_SUNDAY_PRIORITY, false),
+    FEATURE_WALKUP_SONGS: parseBooleanFlag(source.FEATURE_WALKUP_SONGS, false),
+    FEATURE_FIELD_DRAINAGE: parseBooleanFlag(source.FEATURE_FIELD_DRAINAGE, false),
+    FEATURE_ART_STUDIO: parseBooleanFlag(source.FEATURE_ART_STUDIO, false),
+    FEATURE_DONATE_PAGE: parseBooleanFlag(source.FEATURE_DONATE_PAGE, false)
   };
 
   Object.defineProperty(config, RESOLVED_CONFIG_MARKER, {
@@ -353,7 +367,7 @@ export function getPreviewOriginLockout(reqUrl, envOrConfig) {
  * Never includes emails, secrets, or internal provider credentials.
  *
  * @param {Record<string, any> | ResolvedBootConfig | null | undefined} envOrConfig
- * @returns {{ preset: string, communityName: string, publicOrigin: string | null, handbookUrl: string | null, turnConfigured: boolean, features: { battingPractice: boolean, certifiedShifts: boolean, sundayPriority: boolean } }}
+ * @returns {{ preset: string, communityName: string, publicOrigin: string | null, handbookUrl: string | null, contactEmail: string | null, defaultLocation: string | null, donateUrl: string | null, turnConfigured: boolean, features: { waiver: boolean, battingPractice: boolean, certifiedShifts: boolean, sundayPriority: boolean, walkupSongs: boolean, fieldDrainage: boolean, artStudio: boolean, donatePage: boolean } }}
  */
 export function getPublicConfig(envOrConfig) {
   const cfg = ensureResolvedConfig(envOrConfig);
@@ -362,11 +376,19 @@ export function getPublicConfig(envOrConfig) {
     communityName: cfg.COMMUNITY_NAME,
     publicOrigin: cfg.PUBLIC_ORIGIN || null,
     handbookUrl: cfg.HANDBOOK_URL || null,
+    contactEmail: cfg.CONTACT_EMAIL || null,
+    defaultLocation: cfg.DEFAULT_LOCATION || null,
+    donateUrl: cfg.DONATE_URL || null,
     turnConfigured: Boolean(cfg.TURN_CONFIGURED),
     features: {
+      waiver: cfg.FEATURE_WAIVER,
       battingPractice: cfg.FEATURE_BATTING_PRACTICE,
       certifiedShifts: cfg.FEATURE_CERTIFIED_SHIFTS,
-      sundayPriority: cfg.FEATURE_SUNDAY_PRIORITY
+      sundayPriority: cfg.FEATURE_SUNDAY_PRIORITY,
+      walkupSongs: cfg.FEATURE_WALKUP_SONGS,
+      fieldDrainage: cfg.FEATURE_FIELD_DRAINAGE,
+      artStudio: cfg.FEATURE_ART_STUDIO,
+      donatePage: cfg.FEATURE_DONATE_PAGE
     }
   };
 }

@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <!--
-  Copyright 2026 Pickup Baseball Foundation
+  Copyright 2026 Open Clubhouse
 
   Licensed under the Apache License, Version 2.0 (the "License");
   you may not use this file except in compliance with the License.
@@ -28,6 +28,7 @@
   <link rel="stylesheet" href="/css/weather.css?v=203">
   <link rel="stylesheet" href="/css/event.css?v=203">
   <link rel="stylesheet" href="/css/themes.css?v=203">
+  <link rel="stylesheet" href="/css/custom.css?v=203">
   <link rel="alternate" type="application/rss+xml" title="Sunday Pickup Baseball Highlights &amp; Updates" href="/feed.xml">
   <link rel="shortcut icon" href="/favicon.ico">
   <link rel="icon" type="image/svg+xml" href="/logo.svg">
@@ -49,7 +50,7 @@
     <nav class="container" id="main-nav" aria-label="Main Navigation">
       <div class="nav-wrap">
         <a href="/index.html" class="brand">
-          <img src="/logo.svg" alt="Pickup Baseball Foundation Logo" class="brand-logo">
+          <img src="/logo.svg" alt="Open Clubhouse Logo" class="brand-logo">
           <span class="brand-text"><span class="brand-line">Pickup Baseball</span> <span class="brand-line">Foundation</span></span>
           <span class="brand-short">PBF</span>
         </a>
@@ -64,7 +65,7 @@
             <div id="nav-menu-panel" class="nav-dropdown-menu" role="menu" aria-hidden="true">
               <a href="/clubhouse.html" role="menuitem" class="nav-dropdown-item nav-link-clubhouse" title="Clubhouse Chat &amp; Voice Dugout"><span>💬</span> <span data-i18n="nav.clubhouse">Clubhouse</span></a>
               <a href="/gallery.html" role="menuitem" class="nav-dropdown-item nav-link-gallery" title="Photo, Video &amp; Art Gallery"><span class="nav-gallery-icon">📸</span> <span data-i18n="nav.gallery">Gallery &amp; Art</span></a>
-              <a href="/about.html" role="menuitem" class="nav-dropdown-item nav-link-about" title="About Pickup Baseball Foundation"><span>ℹ️</span> <span data-i18n="nav.about">About Us</span></a>
+              <a href="/about.html" role="menuitem" class="nav-dropdown-item nav-link-about" title="About Open Clubhouse"><span>ℹ️</span> <span data-i18n="nav.about">About Us</span></a>
               <a href="/donate.html" role="menuitem" class="nav-dropdown-item nav-link-donate"><span>❤️</span> <span data-i18n="nav.donate">Donate</span></a>
             </div>
           </div>
@@ -387,6 +388,31 @@
 
       <div id="admin-user-mgmt-alert"></div>
 
+      <!-- Create User Account Form -->
+      <form id="admin-create-user-form" style="display: flex; flex-wrap: wrap; gap: 8px; align-items: flex-end; padding: 10px 12px; margin-bottom: 14px; background: var(--surface-2, #f8faf9); border: 1px solid var(--border); border-radius: var(--radius-sm);">
+        <div style="flex: 1 1 150px; min-width: 140px;">
+          <label for="admin-new-user-name" style="display: block; font-size: 0.76rem; font-weight: 700; margin-bottom: 3px;">Name *</label>
+          <input type="text" id="admin-new-user-name" name="name" required maxlength="100" placeholder="Player name" style="width: 100%; font-size: 0.82rem; padding: 5px 8px;">
+        </div>
+        <div style="flex: 1 1 190px; min-width: 170px;">
+          <label for="admin-new-user-email" style="display: block; font-size: 0.76rem; font-weight: 700; margin-bottom: 3px;">Email *</label>
+          <input type="email" id="admin-new-user-email" name="email" required placeholder="player@example.com" style="width: 100%; font-size: 0.82rem; padding: 5px 8px;">
+        </div>
+        <div style="flex: 1 1 180px; min-width: 160px;">
+          <label for="admin-new-user-walkup" style="display: block; font-size: 0.76rem; font-weight: 700; margin-bottom: 3px;">🎵 Walkup Song (optional)</label>
+          <input type="text" id="admin-new-user-walkup" name="walkup_song" maxlength="200" placeholder="Song - Artist" style="width: 100%; font-size: 0.82rem; padding: 5px 8px;">
+        </div>
+        <div style="flex: 0 0 125px;">
+          <label for="admin-new-user-role" style="display: block; font-size: 0.76rem; font-weight: 700; margin-bottom: 3px;">Role</label>
+          <select id="admin-new-user-role" name="role" style="width: 100%; font-size: 0.82rem; padding: 5px 6px; height: 32px;">
+            <option value="member" selected>👤 Member</option>
+            <option value="organizer">🛡️ Organizer</option>
+            <option value="admin">👑 Admin</option>
+          </select>
+        </div>
+        <button type="submit" id="admin-create-user-btn" class="btn btn-primary btn-sm" style="height: 32px; white-space: nowrap;">➕ Create Account</button>
+      </form>
+
       <!-- Live Search & Filter Controls -->
       <div class="flex-between" style="margin-bottom: 12px;">
         <div style="position: relative; flex: 1; max-width: 380px; min-width: 220px;">
@@ -400,6 +426,7 @@
           <thead>
             <tr>
               <th style="min-width: 170px;">User Account</th>
+              <th style="min-width: 160px;">🎵 Walkup Song</th>
               <th style="min-width: 70px;">Games</th>
               <th style="min-width: 100px;">Role</th>
               <th style="min-width: 155px;">Waiver</th>
@@ -411,7 +438,7 @@
             </tr>
           </thead>
           <tbody id="admin-users-table-body">
-            <tr><td colspan="9" style="text-align: center; color: var(--text-muted); padding: 16px;">Loading users...</td></tr>
+            <tr><td colspan="10" style="text-align: center; color: var(--text-muted); padding: 16px;">Loading users...</td></tr>
           </tbody>
         </table>
       </div>

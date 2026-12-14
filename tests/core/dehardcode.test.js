@@ -352,6 +352,7 @@ module.exports = function registerDehardcodeTests(ctx) {
           NODE_ENV: 'test',
           COMMUNITY_PRESET: 'generic-community',
           COMMUNITY_NAME: 'Oakridge Makers',
+          FEATURE_WAIVER: 'true',
           WAIVER_SIGNING_SECRET: 'test-waiver-secret'
         };
 

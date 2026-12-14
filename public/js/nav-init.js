@@ -28,6 +28,21 @@
       if (cached) API.renderNav(cached);
       var user = await API.getMe();
       API.renderNav(user);
+      if (typeof API.getPublicConfig === 'function') {
+        var pubCfg = await API.getPublicConfig();
+        var feats = pubCfg && pubCfg.features ? pubCfg.features : null;
+        if (feats) {
+          var links = document.querySelectorAll('a[href]');
+          for (var i = 0; i < links.length; i++) {
+            var href = links[i].getAttribute('href') || '';
+            if ((feats.donatePage === false && /donate\.html$/i.test(href)) ||
+                (feats.artStudio === false && /art\.html$/i.test(href)) ||
+                (feats.waiver === false && /waiver\.html$/i.test(href))) {
+              /** @type {HTMLElement} */ (links[i]).style.display = 'none';
+            }
+          }
+        }
+      }
     } catch (e) {
       console.warn('Nav bootstrap failed:', e);
       if (window.API && typeof window.API.recordDiagnostic === 'function') {
