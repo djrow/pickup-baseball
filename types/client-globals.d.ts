@@ -373,6 +373,17 @@ interface PBFApiFacade {
     }
   ): {
     seekTo(nextStartSec: number, nextDurationSec?: number): void;
+    pause?(): void;
+    loadVideo?(
+      nextVideoId: string,
+      nextStartSec: number,
+      nextDurationSec?: number,
+      callbacks?: {
+        onPlaying?: () => void;
+        onEnded?: () => void;
+        onError?: (code: number) => void;
+      }
+    ): void;
     destroy(): void;
   } | null;
   getGoogleDriveId(url: string): string | null;

@@ -204,7 +204,7 @@ authProfileMediaRouter.get('/music-search', requireAuth, async (c) => {
       }
     };
     if (typeof AbortSignal !== 'undefined' && typeof AbortSignal.timeout === 'function') {
-      opts.signal = AbortSignal.timeout(5000);
+      opts.signal = AbortSignal.timeout(2500);
     }
     return opts;
   };
@@ -303,7 +303,7 @@ authProfileMediaRouter.get('/music-preview', requireAuth, async (c) => {
       }
     };
     if (typeof AbortSignal !== 'undefined' && typeof AbortSignal.timeout === 'function') {
-      opts.signal = AbortSignal.timeout(5000);
+      opts.signal = AbortSignal.timeout(2500);
     }
     return opts;
   };
@@ -394,7 +394,7 @@ authProfileMediaRouter.get('/youtube-search', requireAuth, async (c) => {
 
   const makeSignal = () => (
     typeof AbortSignal !== 'undefined' && typeof AbortSignal.timeout === 'function'
-      ? AbortSignal.timeout(6000)
+      ? AbortSignal.timeout(3500)
       : undefined
   );
 

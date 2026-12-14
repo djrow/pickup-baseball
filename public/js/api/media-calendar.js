@@ -419,6 +419,9 @@
     var didInitialSeek = false;
     var endedFired = false;
     var errorFired = false;
+    var activeOnPlaying = options.onPlaying;
+    var activeOnEnded = options.onEnded;
+    var activeOnError = options.onError;
     /** @type {ReturnType<typeof setTimeout>|null} */
     var endTimer = null;
     /** @type {Array<ReturnType<typeof setTimeout>>} */
@@ -434,7 +437,7 @@
     function buildEmbedSrc(startVal, endVal) {
       var qs = 'start=' + startVal +
         '&end=' + endVal +
-        '&autoplay=1&playsinline=1&rel=0&modestbranding=1&enablejsapi=1';
+        '&autoplay=1&playsinline=1&rel=0&modestbranding=1&enablejsapi=1&vq=small&iv_load_policy=3&fs=0&cc_load_policy=0';
       try {
         if (typeof window !== 'undefined' && window.location && window.location.origin && /^https?:\/\//i.test(window.location.origin)) {
           qs += '&origin=' + encodeURIComponent(window.location.origin);
@@ -469,8 +472,8 @@
       endedFired = true;
       clearEndTimer();
       postCmd({ event: 'command', func: 'pauseVideo', args: [] });
-      if (typeof options.onEnded === 'function') {
-        options.onEnded();
+      if (typeof activeOnEnded === 'function') {
+        activeOnEnded();
       }
     }
 
@@ -501,25 +504,18 @@
 
     container.innerHTML = '';
 
-    var stage = document.createElement('div');
-    stage.style.cssText = 'position:relative;width:100%;height:' + height + 'px;border-radius:6px;overflow:hidden;background:#111;';
-
-    var loadingOverlay = document.createElement('div');
-    loadingOverlay.style.cssText = 'position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:#e5e7eb;font-size:0.84rem;font-weight:600;background:#111;pointer-events:none;z-index:2;';
-    loadingOverlay.textContent = '⏳ Loading YouTube clip...';
-
     var iframe = document.createElement('iframe');
     iframe.title = options.title || 'YouTube clip player';
     iframe.allow = 'accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture';
     iframe.allowFullscreen = true;
     iframe.referrerPolicy = 'strict-origin-when-cross-origin';
-    iframe.style.cssText = 'width:100%;height:' + height + 'px;border:0;display:block;border-radius:6px;background:#000;';
+    iframe.style.cssText = 'width:100%;height:' + height + 'px;border:0;display:block;border-radius:6px;background:#111 url("https://i.ytimg.com/vi/' + encodeURIComponent(videoId) + '/hqdefault.jpg") center/cover no-repeat;';
 
     var footerBar = document.createElement('div');
     footerBar.style.cssText = 'display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:4px;font-size:0.74rem;color:var(--text-muted, var(--ch-text-secondary, #888));';
 
     var windowSpan = document.createElement('span');
-    windowSpan.textContent = 'Clip: ' + fmtTs(safeStart) + ' – ' + fmtTs(endSec);
+    windowSpan.textContent = '⏳ Buffering clip: ' + fmtTs(safeStart) + ' – ' + fmtTs(endSec);
     footerBar.appendChild(windowSpan);
 
     var openLink = document.createElement('a');
@@ -551,6 +547,8 @@
         clearHandshakeTimers();
         postCmd({ event: 'command', func: 'addEventListener', args: ['onStateChange'] });
         postCmd({ event: 'command', func: 'addEventListener', args: ['onError'] });
+        postCmd({ event: 'command', func: 'setPlaybackQuality', args: ['small'] });
+        postCmd({ event: 'command', func: 'playVideo', args: [] });
       }
 
       if (evtName === 'onError' || (info && typeof info === 'object' && typeof info.errorCode === 'number' && info.errorCode > 0)) {
@@ -558,8 +556,8 @@
           errorFired = true;
           clearEndTimer();
           var errCode = evtName === 'onError' ? Number(info || 0) : Number(info.errorCode || 0);
-          if (typeof options.onError === 'function') {
-            options.onError(errCode);
+          if (typeof activeOnError === 'function') {
+            activeOnError(errCode);
           }
         }
         return;
@@ -583,8 +581,9 @@
         didInitialSeek = true;
         if (!hasStartedPlaying) {
           hasStartedPlaying = true;
-          if (typeof options.onPlaying === 'function') {
-            options.onPlaying();
+          windowSpan.textContent = '♪ Clip: ' + fmtTs(safeStart) + ' – ' + fmtTs(endSec);
+          if (typeof activeOnPlaying === 'function') {
+            activeOnPlaying();
           }
         }
         scheduleEndTimer(currentTime);
@@ -606,15 +605,12 @@
 
     iframe.addEventListener('load', function () {
       if (!destroyed) {
-        loadingOverlay.style.display = 'none';
         scheduleHandshakes();
       }
     });
 
     iframe.src = buildEmbedSrc(safeStart, endSec);
-    stage.appendChild(iframe);
-    stage.appendChild(loadingOverlay);
-    container.appendChild(stage);
+    container.appendChild(iframe);
     container.appendChild(footerBar);
 
     return {
@@ -632,11 +628,51 @@
         errorFired = false;
         clearEndTimer();
         clearHandshakeTimers();
-        windowSpan.textContent = 'Clip: ' + fmtTs(safeStart) + ' – ' + fmtTs(endSec);
+        windowSpan.textContent = '⏳ Buffering clip: ' + fmtTs(safeStart) + ' – ' + fmtTs(endSec);
         openLink.href = 'https://www.youtube.com/watch?v=' + encodeURIComponent(videoId) + '&t=' + safeStart + 's';
         openLink.textContent = 'Open on YouTube at ' + fmtTs(safeStart) + ' ↗';
         // Reload embed URL with fresh start/end so YouTube's native end parameter never clips early
         iframe.src = buildEmbedSrc(safeStart, endSec);
+      },
+      pause: function () {
+        if (destroyed) return;
+        clearEndTimer();
+        hasStartedPlaying = false;
+        endedFired = true;
+        postCmd({ event: 'command', func: 'pauseVideo', args: [] });
+      },
+      loadVideo: function (nextVideoId, nextStartSec, nextDurationSec, nextCallbacks) {
+        if (destroyed || !nextVideoId || !/^[A-Za-z0-9_-]{11}$/.test(String(nextVideoId))) return;
+        videoId = String(nextVideoId);
+        safeStart = Math.max(0, Math.min(3600, Math.floor(Number(nextStartSec) || 0)));
+        if (nextDurationSec != null) {
+          safeDur = Math.max(1, Math.min(60, Math.floor(Number(nextDurationSec) || safeDur)));
+        }
+        endSec = safeStart + safeDur;
+        if (nextCallbacks && typeof nextCallbacks === 'object') {
+          if (nextCallbacks.onPlaying !== undefined) activeOnPlaying = nextCallbacks.onPlaying;
+          if (nextCallbacks.onEnded !== undefined) activeOnEnded = nextCallbacks.onEnded;
+          if (nextCallbacks.onError !== undefined) activeOnError = nextCallbacks.onError;
+        }
+        hasStartedPlaying = false;
+        didInitialSeek = false;
+        endedFired = false;
+        errorFired = false;
+        clearEndTimer();
+        iframe.style.backgroundImage = 'url("https://i.ytimg.com/vi/' + encodeURIComponent(videoId) + '/hqdefault.jpg")';
+        windowSpan.textContent = '⏳ Buffering clip: ' + fmtTs(safeStart) + ' – ' + fmtTs(endSec);
+        openLink.href = 'https://www.youtube.com/watch?v=' + encodeURIComponent(videoId) + '&t=' + safeStart + 's';
+        openLink.textContent = 'Open on YouTube at ' + fmtTs(safeStart) + ' ↗';
+        if (readyReceived) {
+          postCmd({
+            event: 'command',
+            func: 'loadVideoById',
+            args: [{ videoId: videoId, startSeconds: safeStart, endSeconds: endSec, suggestedQuality: 'small' }]
+          });
+        } else {
+          clearHandshakeTimers();
+          iframe.src = buildEmbedSrc(safeStart, endSec);
+        }
       },
       destroy: function () {
         if (destroyed) return;

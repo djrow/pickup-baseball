@@ -754,12 +754,16 @@
       try { memberWalkupState.audio.pause(); } catch (e) { /* ignore */ }
     }
     if (memberWalkupState.ytCtrl) {
-      try { memberWalkupState.ytCtrl.destroy(); } catch (e) { /* ignore */ }
-      memberWalkupState.ytCtrl = null;
+      if (typeof memberWalkupState.ytCtrl.pause === 'function') {
+        try { memberWalkupState.ytCtrl.pause(); } catch (e) { /* ignore */ }
+      } else {
+        try { memberWalkupState.ytCtrl.destroy(); } catch (e) { /* ignore */ }
+        memberWalkupState.ytCtrl = null;
+      }
     }
     var ytWrap = el('ch-mod-walkup-yt-wrap');
     if (ytWrap) {
-      ytWrap.innerHTML = '';
+      if (!memberWalkupState.ytCtrl) ytWrap.innerHTML = '';
       ytWrap.classList.add('hidden');
     }
     memberWalkupState.isPlaying = false;
@@ -781,19 +785,10 @@
         stopMemberWalkup('No playable YouTube match for ' + displayName + '.');
         return;
       }
-      if (memberWalkupState.ytCtrl) {
-        try { memberWalkupState.ytCtrl.destroy(); } catch (e) { /* ignore */ }
-        memberWalkupState.ytCtrl = null;
-      }
       ytWrap.classList.remove('hidden');
       var label = songObj.trackName || songObj.label || 'Walk-Up Song';
       syncMemberWalkupUi('♪ ' + displayName + ' — ' + label + ' (YT ' + formatDjSeconds(clipStart) + '–' + formatDjSeconds(clipStart + DJ_CLIP_DURATION) + ')');
-      memberWalkupState.ytCtrl = api.mountYouTubeClipPlayer(ytWrap, {
-        videoId: videoId,
-        startSec: clipStart,
-        durationSec: DJ_CLIP_DURATION,
-        height: 180,
-        title: 'Member Walk-Up YouTube Clip',
+      var ytCallbacks = {
         onEnded: function () {
           if (seq !== memberWalkupState.playSeq) return;
           stopMemberWalkup('');
@@ -818,6 +813,23 @@
             }
           });
         }
+      };
+      if (memberWalkupState.ytCtrl && typeof memberWalkupState.ytCtrl.loadVideo === 'function') {
+        memberWalkupState.ytCtrl.loadVideo(videoId, clipStart, DJ_CLIP_DURATION, ytCallbacks);
+        return;
+      }
+      if (memberWalkupState.ytCtrl) {
+        try { memberWalkupState.ytCtrl.destroy(); } catch (e) { /* ignore */ }
+        memberWalkupState.ytCtrl = null;
+      }
+      memberWalkupState.ytCtrl = api.mountYouTubeClipPlayer(ytWrap, {
+        videoId: videoId,
+        startSec: clipStart,
+        durationSec: DJ_CLIP_DURATION,
+        height: 180,
+        title: 'Member Walk-Up YouTube Clip',
+        onEnded: ytCallbacks.onEnded,
+        onError: ytCallbacks.onError
       });
     };
 

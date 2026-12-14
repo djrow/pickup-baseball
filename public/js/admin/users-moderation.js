@@ -322,12 +322,16 @@
         try { walkupPlayer.audio.pause(); } catch (e) { /* ignore */ }
       }
       if (walkupPlayer.ytCtrl) {
-        try { walkupPlayer.ytCtrl.destroy(); } catch (e) { /* ignore */ }
-        walkupPlayer.ytCtrl = null;
+        if (typeof walkupPlayer.ytCtrl.pause === 'function') {
+          try { walkupPlayer.ytCtrl.pause(); } catch (e) { /* ignore */ }
+        } else {
+          try { walkupPlayer.ytCtrl.destroy(); } catch (e) { /* ignore */ }
+          walkupPlayer.ytCtrl = null;
+        }
       }
       var ytWrap = el('admin-walkup-yt-wrap');
       if (ytWrap) {
-        ytWrap.innerHTML = '';
+        if (!walkupPlayer.ytCtrl) ytWrap.innerHTML = '';
         ytWrap.style.display = 'none';
       }
       walkupPlayer.isPlaying = false;
@@ -365,19 +369,10 @@
           stopAdminWalkupPlayer('No playable YouTube match for ' + displayName + '.');
           return;
         }
-        if (walkupPlayer.ytCtrl) {
-          try { walkupPlayer.ytCtrl.destroy(); } catch (e) { /* ignore */ }
-          walkupPlayer.ytCtrl = null;
-        }
         ytWrap.style.display = 'block';
         var label = songObj.trackName || songObj.label || 'Walk-Up Song';
         syncAdminWalkupPlayerUi('♪ ' + displayName + ' — ' + label + ' (YT ' + formatWalkupSeconds(clipStart) + '–' + formatWalkupSeconds(clipStart + ADMIN_WALKUP_CLIP_DURATION) + ')');
-        walkupPlayer.ytCtrl = API.mountYouTubeClipPlayer(ytWrap, {
-          videoId: videoId,
-          startSec: clipStart,
-          durationSec: ADMIN_WALKUP_CLIP_DURATION,
-          height: 180,
-          title: 'Admin Walk-Up Song Preview',
+        var ytCallbacks = {
           onEnded: function () {
             if (seq !== walkupPlayer.playSeq) return;
             stopAdminWalkupPlayer('');
@@ -402,6 +397,23 @@
               }
             });
           }
+        };
+        if (walkupPlayer.ytCtrl && typeof walkupPlayer.ytCtrl.loadVideo === 'function') {
+          walkupPlayer.ytCtrl.loadVideo(videoId, clipStart, ADMIN_WALKUP_CLIP_DURATION, ytCallbacks);
+          return;
+        }
+        if (walkupPlayer.ytCtrl) {
+          try { walkupPlayer.ytCtrl.destroy(); } catch (e) { /* ignore */ }
+          walkupPlayer.ytCtrl = null;
+        }
+        walkupPlayer.ytCtrl = API.mountYouTubeClipPlayer(ytWrap, {
+          videoId: videoId,
+          startSec: clipStart,
+          durationSec: ADMIN_WALKUP_CLIP_DURATION,
+          height: 180,
+          title: 'Admin Walk-Up Song Preview',
+          onEnded: ytCallbacks.onEnded,
+          onError: ytCallbacks.onError
         });
       };
 
