@@ -108,7 +108,21 @@ if ($incomingCount -gt 0) {
   } else {
     git merge $upstreamRef --no-edit
     if ($LASTEXITCODE -ne 0) {
-      Fail "Merge conflict while merging $upstreamRef. Resolve conflicts, commit the merge, then run .\scripts\ship.ps1 (or run 'git merge --abort' to cancel)."
+      $resolverPath = Join-Path $PSScriptRoot 'resolve-version-conflicts.js'
+      if (Test-Path $resolverPath) {
+        Write-Host "Checking whether merge conflicts are version-bump only..." -ForegroundColor Yellow
+        node $resolverPath
+        if ($LASTEXITCODE -eq 0) {
+          git commit --no-edit
+          if ($LASTEXITCODE -ne 0) {
+            Fail "Failed to commit auto-resolved version-bump merge."
+          }
+        } else {
+          Fail "Real (non-version) merge conflict while merging $upstreamRef. Resolve remaining conflicts, commit the merge, then run .\scripts\ship.ps1 (or run 'git merge --abort' to cancel)."
+        }
+      } else {
+        Fail "Merge conflict while merging $upstreamRef. Resolve conflicts, commit the merge, then run .\scripts\ship.ps1 (or run 'git merge --abort' to cancel)."
+      }
     }
   }
 }
