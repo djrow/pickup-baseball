@@ -15,7 +15,7 @@
  */
 
 // Service Worker for Pickup Baseball Foundation PWA
-const CACHE_NAME = 'pbf-cache-v208';
+const CACHE_NAME = 'pbf-cache-v209';
 /** @type {ServiceWorkerGlobalScope} */
 const sw = /** @type {any} */ (self);
 

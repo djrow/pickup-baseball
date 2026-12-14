@@ -194,6 +194,16 @@ function createDomVm(options = {}) {
   return { ctx, windowObj, documentObj, byId, docListeners, timers };
 }
 
+function findIframe(el) {
+  if (!el || !Array.isArray(el.children)) return null;
+  for (const c of el.children) {
+    if (c.tagName === 'IFRAME') return c;
+    const nested = findIframe(c);
+    if (nested) return nested;
+  }
+  return null;
+}
+
 function registerWalkupYoutubeTests(ctx) {
   test('Walk-Up Song YouTube Embed & Timestamp Playback Suite', async (t) => {
     await t.test('1. Backend preserves walkup_song on GET /api/auth/me and sanitizes JSON payload on PUT /api/auth/profile', async () => {
@@ -268,7 +278,7 @@ function registerWalkupYoutubeTests(ctx) {
       });
 
       assert.ok(ctrl, 'mountYouTubeClipPlayer must return a controller');
-      const iframe = container.children.find((c) => c.tagName === 'IFRAME');
+      const iframe = findIframe(container);
       assert.ok(iframe, 'Container must hold an iframe');
       assert.equal(iframe.referrerPolicy, 'strict-origin-when-cross-origin');
       assert.ok(iframe.allow.includes('autoplay'));
@@ -382,7 +392,7 @@ function registerWalkupYoutubeTests(ctx) {
 
       // Click Preview -> mounts BlockedVid1 at 65..75
       playBtn.dispatchEvent({ type: 'click' });
-      const firstIframe = ytPreview.children.find((c) => c.tagName === 'IFRAME');
+      const firstIframe = findIframe(ytPreview);
       assert.ok(firstIframe && firstIframe.src.includes('BlockedVid1') && firstIframe.src.includes('start=65&end=75'), 'Must mount YouTube iframe at 65..75');
 
       // Simulate YouTube Error 150 -> automatically advances to WorkingVid2 at 65..75
@@ -393,7 +403,7 @@ function registerWalkupYoutubeTests(ctx) {
       });
       await new Promise((r) => setTimeout(r, 20));
 
-      const secondIframe = ytPreview.children.find((c) => c.tagName === 'IFRAME');
+      const secondIframe = findIframe(ytPreview);
       assert.ok(secondIframe && secondIframe.src.includes('WorkingVid2') && secondIframe.src.includes('start=65&end=75'), 'Error 150 must automatically switch to WorkingVid2 at same timestamp');
 
       // Changing slider to 95 seeks active YouTube embed to 95..105
@@ -492,7 +502,7 @@ function registerWalkupYoutubeTests(ctx) {
 
       // Play Slot #1 -> starts DjBlocked01 at 80..90
       playBtn.dispatchEvent({ type: 'click' });
-      const ytIframe1 = ytWrap.children.find((c) => c.tagName === 'IFRAME');
+      const ytIframe1 = findIframe(ytWrap);
       assert.ok(ytIframe1 && ytIframe1.src.includes('DjBlocked01') && ytIframe1.src.includes('start=80&end=90'), 'BP DJ must embed YouTube at 80..90');
 
       // Error 150 -> auto-recovers with DjWorking02 at 80..90
@@ -502,13 +512,13 @@ function registerWalkupYoutubeTests(ctx) {
         data: JSON.stringify({ event: 'onError', info: 150 })
       });
       await new Promise((r) => setTimeout(r, 20));
-      const ytIframe2 = ytWrap.children.find((c) => c.tagName === 'IFRAME');
+      const ytIframe2 = findIframe(ytWrap);
       assert.ok(ytIframe2 && ytIframe2.src.includes('DjWorking02') && ytIframe2.src.includes('start=80&end=90'), 'BP DJ must auto-switch to DjWorking02 on Error 150');
 
       // Next batter (Slot #2, clipStart 12, empty Deezer preview) -> falls back to YouTube at 12..22
       nextBtn.dispatchEvent({ type: 'click' });
       await new Promise((r) => setTimeout(r, 30));
-      const ytIframe3 = ytWrap.children.find((c) => c.tagName === 'IFRAME');
+      const ytIframe3 = findIframe(ytWrap);
       assert.ok(ytIframe3 && ytIframe3.src.includes('start=12&end=22'), 'BP DJ must fall back to YouTube at 12..22 when Deezer preview is unavailable');
       assert.ok(apiCalls.some((u) => u.includes('/api/auth/music-preview')), 'Must check Deezer preview first for <=20s');
     });
