@@ -856,15 +856,15 @@
     var seq = ++memberWalkupState.playSeq;
     memberWalkupState.activeKey = playerKey;
     memberWalkupState.isPlaying = true;
+    if (!memberWalkupState.audio) {
+      memberWalkupState.audio = new Audio();
+      memberWalkupState.audio.preload = 'auto';
+    }
 
     var clipStart = songObj.clipStart || 0;
     var trackLabel = songObj.trackName || songObj.label;
 
     if (songObj.clipUrl) {
-      if (!memberWalkupState.audio) {
-        memberWalkupState.audio = new Audio();
-        memberWalkupState.audio.preload = 'auto';
-      }
       var playClip = function () {
         if (seq !== memberWalkupState.playSeq || !memberWalkupState.audio || !memberWalkupState.isPlaying) return;
         try { memberWalkupState.audio.currentTime = 0; } catch (e) { /* ignore */ }
@@ -878,12 +878,16 @@
       };
       memberWalkupState.audio.onended = function () { stopMemberWalkup(''); };
       memberWalkupState.audio.onerror = function () { stopMemberWalkup('Unable to load uploaded clip.'); };
-      memberWalkupState.audio.src = songObj.clipUrl;
-      memberWalkupState.audio.onloadedmetadata = function () {
-        if (memberWalkupState.audio) memberWalkupState.audio.onloadedmetadata = null;
+      if (memberWalkupState.audio.src.indexOf(songObj.clipUrl) !== -1 && memberWalkupState.audio.readyState >= 1) {
         playClip();
-      };
-      memberWalkupState.audio.load();
+      } else {
+        memberWalkupState.audio.src = songObj.clipUrl;
+        memberWalkupState.audio.onloadedmetadata = function () {
+          if (memberWalkupState.audio) memberWalkupState.audio.onloadedmetadata = null;
+          playClip();
+        };
+        memberWalkupState.audio.load();
+      }
       return;
     }
 
@@ -939,12 +943,16 @@
         if (seq !== memberWalkupState.playSeq) return;
         playMemberWalkupYoutube(playerKey, displayName, songObj, clipStart, seq, {});
       };
-      memberWalkupState.audio.src = url;
-      memberWalkupState.audio.onloadedmetadata = function () {
-        if (memberWalkupState.audio) memberWalkupState.audio.onloadedmetadata = null;
+      if (memberWalkupState.audio.src === url && memberWalkupState.audio.readyState >= 1) {
         beginPlay();
-      };
-      memberWalkupState.audio.load();
+      } else {
+        memberWalkupState.audio.src = url;
+        memberWalkupState.audio.onloadedmetadata = function () {
+          if (memberWalkupState.audio) memberWalkupState.audio.onloadedmetadata = null;
+          beginPlay();
+        };
+        memberWalkupState.audio.load();
+      }
     });
   }
 

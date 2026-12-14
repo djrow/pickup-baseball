@@ -296,6 +296,17 @@
           btn.setAttribute('title', active ? 'Stop walk-up clip' : 'Play 10-second walk-up clip');
         });
       }
+      var previewButtons = [
+        ['btn-admin-new-user-walkup-preview', 'create-form-preview'],
+        ['btn-admin-edit-walkup-preview', 'edit-panel-preview']
+      ];
+      previewButtons.forEach(function (pair) {
+        var pBtn = el(pair[0]);
+        if (!pBtn) return;
+        var isActive = walkupPlayer.isPlaying && walkupPlayer.activeKey === pair[1];
+        pBtn.textContent = isActive ? '⏹ Stop' : '▶ Test';
+        pBtn.setAttribute('aria-pressed', isActive ? 'true' : 'false');
+      });
     }
 
     function stopAdminWalkupPlayer(keepBarText) {
@@ -423,15 +434,15 @@
       var seq = ++walkupPlayer.playSeq;
       walkupPlayer.activeKey = playerKey;
       walkupPlayer.isPlaying = true;
+      if (!walkupPlayer.audio) {
+        walkupPlayer.audio = new Audio();
+        walkupPlayer.audio.preload = 'auto';
+      }
 
       var clipStart = parseWalkupClipStart(songObj.clipStart);
       var trackLabel = songObj.trackName || songObj.label;
 
       if (songObj.clipUrl) {
-        if (!walkupPlayer.audio) {
-          walkupPlayer.audio = new Audio();
-          walkupPlayer.audio.preload = 'auto';
-        }
         var beginClip = function () {
           if (seq !== walkupPlayer.playSeq || !walkupPlayer.audio || !walkupPlayer.isPlaying) return;
           try { walkupPlayer.audio.currentTime = 0; } catch (e) { /* ignore */ }
@@ -445,12 +456,16 @@
         };
         walkupPlayer.audio.onended = function () { stopAdminWalkupPlayer(''); };
         walkupPlayer.audio.onerror = function () { stopAdminWalkupPlayer('Unable to load uploaded walk-up clip.'); };
-        walkupPlayer.audio.src = songObj.clipUrl;
-        walkupPlayer.audio.onloadedmetadata = function () {
-          if (walkupPlayer.audio) walkupPlayer.audio.onloadedmetadata = null;
+        if (walkupPlayer.audio.src.indexOf(songObj.clipUrl) !== -1 && walkupPlayer.audio.readyState >= 1) {
           beginClip();
-        };
-        walkupPlayer.audio.load();
+        } else {
+          walkupPlayer.audio.src = songObj.clipUrl;
+          walkupPlayer.audio.onloadedmetadata = function () {
+            if (walkupPlayer.audio) walkupPlayer.audio.onloadedmetadata = null;
+            beginClip();
+          };
+          walkupPlayer.audio.load();
+        }
         return;
       }
 
@@ -503,12 +518,16 @@
           if (seq !== walkupPlayer.playSeq) return;
           playAdminWalkupYoutube(playerKey, displayName, songObj, clipStart, seq, {});
         };
-        walkupPlayer.audio.src = url;
-        walkupPlayer.audio.onloadedmetadata = function () {
-          if (walkupPlayer.audio) walkupPlayer.audio.onloadedmetadata = null;
+        if (walkupPlayer.audio.src === url && walkupPlayer.audio.readyState >= 1) {
           beginPreview();
-        };
-        walkupPlayer.audio.load();
+        } else {
+          walkupPlayer.audio.src = url;
+          walkupPlayer.audio.onloadedmetadata = function () {
+            if (walkupPlayer.audio) walkupPlayer.audio.onloadedmetadata = null;
+            beginPreview();
+          };
+          walkupPlayer.audio.load();
+        }
       });
     }
 
@@ -662,7 +681,13 @@
 
       function getCurrentSongObject() {
         var serialized = getSerialized();
-        return parseAdminWalkupSong(serialized);
+        var parsed = parseAdminWalkupSong(serialized);
+        if (parsed && pState.selectedSong && songInput && pState.selectedSong.label === songInput.value.trim()) {
+          if (!parsed.previewUrl && pState.selectedSong.previewUrl) {
+            parsed.previewUrl = pState.selectedSong.previewUrl;
+          }
+        }
+        return parsed;
       }
 
       if (clearBtn) {
