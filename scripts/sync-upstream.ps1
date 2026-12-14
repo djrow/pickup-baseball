@@ -99,7 +99,7 @@ if ($incomingCount -eq 0 -and -not $ForceShip) {
 
 if ($incomingCount -gt 0) {
   Write-Host "`nIncoming commits from ${upstreamRef} ($incomingCount):" -ForegroundColor Yellow
-  git log --oneline "HEAD..$upstreamRef"
+  git --no-pager log --oneline "HEAD..$upstreamRef"
 
   # 5. Merge upstream/main
   Step "Merging $upstreamRef into $branch..."
