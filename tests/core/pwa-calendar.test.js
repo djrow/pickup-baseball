@@ -645,6 +645,17 @@ module.exports = async function registerPwaCalendarTests(ctx, t9) {
     assert.ok(isTemplateReadme || readmeMd.includes('Apache License, Version 2.0 (Apache-2.0)'), 'README.md must cite Apache License 2.0');
     assert.ok(apiJsUi.includes('footer.copyright'), 'api.js must include footer.copyright');
     assert.ok(apiJsUi.includes('href="https://www.apache.org/licenses/LICENSE-2.0"') && apiJsUi.includes('data-i18n="footer.copyright"') && !apiJsUi.includes('>Apache License 2.0</a>'), 'api.js must link footer.copyright directly to Apache License 2.0 without extra link text');
+
+    const appCalJs = fs.readFileSync(path.join(publicDir, 'js/app/calendar.js'), 'utf8');
+    assert.ok(
+      appCalJs.includes('scheduledTimeLabel') && appCalJs.includes("timeZone: 'America/Los_Angeles'"),
+      'app/calendar.js must format scheduled game times in America/Los_Angeles instead of hardcoding 12:00 PM'
+    );
+    const chPanelsJs = fs.readFileSync(path.join(publicDir, 'js/clubhouse/panels.js'), 'utf8');
+    assert.ok(
+      /parsedDate\.toLocaleString\([^)]*timeZone:\s*'America\/Los_Angeles'/.test(chPanelsJs),
+      'clubhouse/panels.js must format upcoming game card time in America/Los_Angeles'
+    );
   });
 
   await test('T9.17: RSS 2.0 Feed with Media RSS, Multimedia Interpretation, and Highlights Lifecycle', async () => {

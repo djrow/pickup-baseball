@@ -612,8 +612,21 @@
       const locationTitle = game ? (game.location || 'Location: TBA') : 'Location: TBA (Unscheduled)';
 
       const timeIcon = game ? (isRainout ? '🌧️' : (isPast ? '📜' : '⚾')) : '📅';
+      let scheduledTimeLabel = '12:00 PM';
+      if (game && game.event_date && !isRainout && !isPast) {
+        try {
+          const evDateObj = new Date(game.event_date);
+          if (!isNaN(evDateObj.getTime())) {
+            scheduledTimeLabel = new Intl.DateTimeFormat(lang, {
+              hour: 'numeric',
+              minute: '2-digit',
+              timeZone: 'America/Los_Angeles'
+            }).format(evDateObj);
+          }
+        } catch (e) { /* fallback to 12:00 PM */ }
+      }
       const timeText = game
-        ? (isRainout ? API.escapeHtml(API.t('calendar.legend_rainout', 'Rainout')) : (isPast ? `${attendeeCount} Played` : '12:00 PM'))
+        ? (isRainout ? API.escapeHtml(API.t('calendar.legend_rainout', 'Rainout')) : (isPast ? `${attendeeCount} Played` : API.escapeHtml(scheduledTimeLabel)))
         : '12:00 PM (Target)';
 
       let topPillHtml = '';

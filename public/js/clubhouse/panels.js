@@ -377,7 +377,7 @@
       try {
         var parsedDate = new Date(ev.event_date);
         if (!isNaN(parsedDate.getTime())) {
-          dateText = parsedDate.toLocaleString(undefined, { weekday: 'short', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' });
+          dateText = parsedDate.toLocaleString(undefined, { weekday: 'short', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit', timeZone: 'America/Los_Angeles', timeZoneName: 'short' });
         }
       } catch (e) { /* fallback to empty dateText */ }
     }
