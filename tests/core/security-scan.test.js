@@ -606,7 +606,7 @@ test('Dual AST + Live Hono Route-Introspection Auth-Guard Scanner (Ticket #39)',
             headers,
             body: !['GET', 'HEAD'].includes(reqMethod) ? '{}' : undefined
           }),
-          env
+          { ...env, COMMUNITY_PRESET: 'pickup-baseball' }
         );
         return res;
       };

@@ -137,7 +137,7 @@ function registerRateLimitHmacTests() {
     });
 
     await t.test('2. Zero raw IP addresses, emails, or user IDs are written to rate_limits or chat_rate_limits', async () => {
-      const ctx = await createRateLimitTestEnv({ RATE_LIMIT_SECRET: 'zero-leak-secret-46' });
+      const ctx = await createRateLimitTestEnv({ COMMUNITY_PRESET: 'pickup-baseball', RATE_LIMIT_SECRET: 'zero-leak-secret-46' });
       try {
         const alice = ctx.seedUser({ name: 'Alice Privacy', email: 'alice.privacy46@example.org' });
         const bob = ctx.seedUser({ name: 'Bob Privacy', email: 'bob.privacy46@example.org' });

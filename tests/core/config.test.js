@@ -107,7 +107,7 @@ function registerConfigTests(ctx) {
 
     await t.test('SITE_CONFIG enables pickup-baseball baseline and env overrides respect non-empty & boolean coercion', () => {
       const { resolveConfig, getPublicConfig } = require(configModPath);
-      const pub = getPublicConfig({});
+      const pub = getPublicConfig({ COMMUNITY_PRESET: 'pickup-baseball' });
       assert.equal(pub.preset, 'pickup-baseball');
       assert.equal(pub.communityName, 'Sunday Pickup Baseball');
       assert.equal(pub.handbookUrl, 'https://github.com/djrow/pickup-baseball/blob/trunk/HANDBOOK.md');
@@ -118,6 +118,7 @@ function registerConfigTests(ctx) {
 
       // Empty string env must not wipe SITE_CONFIG; "false" must coerce to false
       const overridden = resolveConfig({
+        COMMUNITY_PRESET: 'pickup-baseball',
         COMMUNITY_NAME: '',
         FEATURE_BATTING_PRACTICE: 'false'
       });
@@ -218,6 +219,7 @@ function registerConfigTests(ctx) {
         CHAT_DB: poisonDb,
         COMMUNITY_PRESET: 'pickup-baseball',
         COMMUNITY_NAME: 'Sandlot Collective',
+        CONTACT_EMAIL: 'pickupbaseballfoundation@gmail.com',
         PUBLIC_ORIGIN: 'https://community.example.org',
         HANDBOOK_URL: 'https://community.example.org/handbook',
         ADMIN_EMAIL: 'secret-admin@example.org',

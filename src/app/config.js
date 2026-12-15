@@ -233,6 +233,25 @@ function hasTurnServerScheme(servers) {
  * @param {Record<string, any> | null | undefined} [siteOverride]
  * @returns {ResolvedBootConfig}
  */
+const PICKUP_BASEBALL_DEFAULTS = {
+  COMMUNITY_PRESET: PRESET_PICKUP_BASEBALL,
+  COMMUNITY_NAME: 'Sunday Pickup Baseball',
+  APP_NAME: 'Sunday Pickup Baseball',
+  SITE_TITLE: 'Pickup Baseball Foundation',
+  DEFAULT_LOCATION: 'Bushrod Park, Oakland, CA',
+  HANDBOOK_URL: 'https://github.com/djrow/pickup-baseball/blob/trunk/HANDBOOK.md',
+  DONATE_URL: '/donate.html',
+  MAILING_LIST_SHEET_ID: '1luZsEVs65bOjMt9RbUWnKHGsNAIbFzAXjVyG04oRZd4',
+  FEATURE_WAIVER: true,
+  FEATURE_BATTING_PRACTICE: true,
+  FEATURE_CERTIFIED_SHIFTS: true,
+  FEATURE_SUNDAY_PRIORITY: true,
+  FEATURE_WALKUP_SONGS: true,
+  FEATURE_FIELD_DRAINAGE: true,
+  FEATURE_ART_STUDIO: true,
+  FEATURE_DONATE_PAGE: true
+};
+
 export function resolveConfig(env, siteOverride = SITE_CONFIG) {
   const rawEnv = env !== undefined && env !== null
     ? env
@@ -240,13 +259,15 @@ export function resolveConfig(env, siteOverride = SITE_CONFIG) {
 
   const envPreset = cleanString(rawEnv.COMMUNITY_PRESET).toLowerCase();
   const sitePreset = siteOverride && typeof siteOverride === 'object'
-    ? cleanString(siteOverride.COMMUNITY_PRESET).toLowerCase()
+    ? cleanString(/** @type {Record<string, any>} */ (siteOverride).COMMUNITY_PRESET).toLowerCase()
     : '';
   const useSiteOverride = Boolean(siteOverride && typeof siteOverride === 'object') && (!envPreset || !sitePreset || envPreset === sitePreset);
+  const effectivePreset = envPreset || sitePreset || PRESET_GENERIC_COMMUNITY;
 
   /** @type {Record<string, any>} */
   const merged = {
     ...DEFAULT_SITE_CONFIG,
+    ...(effectivePreset === PRESET_PICKUP_BASEBALL ? PICKUP_BASEBALL_DEFAULTS : {}),
     ...(useSiteOverride ? siteOverride : {})
   };
   for (const [key, val] of Object.entries(rawEnv)) {

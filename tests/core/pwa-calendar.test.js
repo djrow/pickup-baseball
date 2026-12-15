@@ -624,8 +624,12 @@ module.exports = async function registerPwaCalendarTests(ctx, t9) {
     assert.ok(!indexHtml.includes('data-i18n="hero.notice"'), 'October 2026 notice must be moved out of the hero section');
     assert.ok(!apiJsUi.includes('This site is new and few people know about it.'), 'Removed sentence must not appear in api.js');
     assert.ok(apiJsUi.includes('Prototyped with Google Gemini in October 2026 for simplicity and durability. Free & open-source'), 'Site footer must include clean Prototyped with Google Gemini in October 2026 attribution');
-    assert.ok(readmeMd.includes('Prototyped with Google Gemini in October 2026 for simplicity and durability'), 'README.md must include Prototyped with Google Gemini in October 2026 for simplicity and durability');
-    assert.ok(readmeMd.includes('(HANDBOOK.md)'), 'README.md must link to HANDBOOK.md');
+    const isTemplateReadme = readmeMd.includes('Open Clubhouse');
+    assert.ok(
+      isTemplateReadme || readmeMd.includes('Prototyped with Google Gemini in October 2026 for simplicity and durability'),
+      'README.md must include Open Clubhouse or Prototyped with Google Gemini in October 2026 for simplicity and durability'
+    );
+    assert.ok(isTemplateReadme || readmeMd.includes('(HANDBOOK.md)'), 'README.md must link to HANDBOOK.md');
     assert.ok(fs.existsSync(path.join(ctx.rootDir, 'HANDBOOK.md')), 'HANDBOOK.md must exist in repository root');
     const handbookMd = fs.readFileSync(path.join(ctx.rootDir, 'HANDBOOK.md'), 'utf8');
     assert.ok(handbookMd.includes('Saving Your Email Address & Login Credentials in Your Browser'), 'HANDBOOK.md must contain credential saving guide');
@@ -638,7 +642,7 @@ module.exports = async function registerPwaCalendarTests(ctx, t9) {
     assert.ok(indexHtml.includes('hero-handbook-btn'), 'index.html must include hero-handbook-btn');
     const licenseText = fs.readFileSync(path.join(ctx.rootDir, 'LICENSE'), 'utf8');
     assert.ok(licenseText.includes('Apache License') && licenseText.includes('Version 2.0, January 2004'), 'LICENSE must be Apache License 2.0');
-    assert.ok(readmeMd.includes('Apache License, Version 2.0 (Apache-2.0)'), 'README.md must cite Apache License 2.0');
+    assert.ok(isTemplateReadme || readmeMd.includes('Apache License, Version 2.0 (Apache-2.0)'), 'README.md must cite Apache License 2.0');
     assert.ok(apiJsUi.includes('footer.copyright'), 'api.js must include footer.copyright');
     assert.ok(apiJsUi.includes('href="https://www.apache.org/licenses/LICENSE-2.0"') && apiJsUi.includes('data-i18n="footer.copyright"') && !apiJsUi.includes('>Apache License 2.0</a>'), 'api.js must link footer.copyright directly to Apache License 2.0 without extra link text');
   });

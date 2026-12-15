@@ -1418,6 +1418,9 @@ async function main() {
   if (!quiet) {
     console.log(`🌐 Browser Smoke Suite using ${path.basename(exe)}`);
   }
+  if (!process.env.COMMUNITY_PRESET) {
+    process.env.COMMUNITY_PRESET = 'pickup-baseball';
+  }
   const server = await createClubhouseTestContext();
   const cdpPort = await getFreePort();
   const userDataDir = fs.mkdtempSync(path.join(os.tmpdir(), 'pbf-cdp-'));
