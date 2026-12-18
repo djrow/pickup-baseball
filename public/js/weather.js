@@ -212,18 +212,6 @@
       return GEOCODE_CACHE[cacheKey] || null;
     }
 
-    var ssKey = 'pbf_geocode_' + cacheKey;
-    try {
-      if (typeof sessionStorage !== 'undefined') {
-        var stored = sessionStorage.getItem(ssKey);
-        if (stored) {
-          var parsedGeo = JSON.parse(stored);
-          GEOCODE_CACHE[cacheKey] = parsedGeo;
-          return parsedGeo || null;
-        }
-      }
-    } catch (e) { /* sessionStorage unavailable */ }
-
     try {
       var url = 'https://geocoding-api.open-meteo.com/v1/search?name=' + encodeURIComponent(query) + '&count=1&language=en&format=json';
       var res = await fetchWithTimeout(url, 3500, 1);
@@ -241,15 +229,9 @@
           name: nameStr
         };
         GEOCODE_CACHE[cacheKey] = result;
-        try {
-          if (typeof sessionStorage !== 'undefined') sessionStorage.setItem(ssKey, JSON.stringify(result));
-        } catch (e) { /* ignore */ }
         return result;
       }
       GEOCODE_CACHE[cacheKey] = null;
-      try {
-        if (typeof sessionStorage !== 'undefined') sessionStorage.setItem(ssKey, 'null');
-      } catch (e) { /* ignore */ }
     } catch (err) {
       // Return null on network error to allow fallback
     }

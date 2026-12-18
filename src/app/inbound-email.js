@@ -218,27 +218,36 @@ export function isAutoSubmittedEmail(headers) {
   return Boolean(val && val !== 'no');
 }
 
+const NAMED_HTML_ENTITIES = {
+  nbsp: ' ',
+  amp: '&',
+  lt: '<',
+  gt: '>',
+  quot: '"',
+  apos: "'"
+};
+
 /**
- * Decode common HTML entities into plain text.
+ * Decode common HTML entities into plain text in a single pass (avoids double-unescaping).
  * @param {string} str
  * @returns {string}
  */
 function decodeHtmlEntities(str) {
-  return String(str || '')
-    .replace(/&nbsp;/gi, ' ')
-    .replace(/&amp;/gi, '&')
-    .replace(/&lt;/gi, '<')
-    .replace(/&gt;/gi, '>')
-    .replace(/&quot;/gi, '"')
-    .replace(/&#39;|&apos;/gi, "'")
-    .replace(/&#(\d+);/g, (_m, dec) => {
-      const code = Number.parseInt(dec, 10);
+  return String(str || '').replace(/&(#x[0-9a-f]+|#\d+|[a-z]+);/gi, (match, entity) => {
+    const lower = entity.toLowerCase();
+    if (Object.prototype.hasOwnProperty.call(NAMED_HTML_ENTITIES, lower)) {
+      return NAMED_HTML_ENTITIES[lower];
+    }
+    if (lower.startsWith('#x')) {
+      const code = Number.parseInt(lower.slice(2), 16);
       return Number.isFinite(code) && code >= 32 && code <= 0x10FFFF ? String.fromCodePoint(code) : '';
-    })
-    .replace(/&#x([0-9a-f]+);/gi, (_m, hex) => {
-      const code = Number.parseInt(hex, 16);
+    }
+    if (lower.startsWith('#')) {
+      const code = Number.parseInt(lower.slice(1), 10);
       return Number.isFinite(code) && code >= 32 && code <= 0x10FFFF ? String.fromCodePoint(code) : '';
-    });
+    }
+    return match;
+  });
 }
 
 /**
@@ -248,21 +257,39 @@ function decodeHtmlEntities(str) {
  */
 export function htmlToPlainText(html) {
   if (!html || typeof html !== 'string') return '';
-  let out = html
-    .replace(/<head\b[^>]*>[\s\S]*?<\/head>/gi, ' ')
-    .replace(/<style\b[^>]*>[\s\S]*?<\/style>/gi, ' ')
-    .replace(/<script\b[^>]*>[\s\S]*?<\/script>/gi, ' ')
-    .replace(/<a\b[^>]*href\s*=\s*["']([^"']+)["'][^>]*>([\s\S]*?)<\/a>/gi, (_m, href, inner) => {
+  let out = html;
+  let prev;
+  do {
+    prev = out;
+    out = out
+      .replace(/<head\b[^>]*>[\s\S]*?<\/head\b[^>]*>/gi, ' ')
+      .replace(/<style\b[^>]*>[\s\S]*?<\/style\b[^>]*>/gi, ' ')
+      .replace(/<script\b[^>]*>[\s\S]*?<\/script\b[^>]*>/gi, ' ');
+  } while (out !== prev);
+
+  out = out
+    .replace(/<a\b[^>]*href\s*=\s*["']([^"']+)["'][^>]*>([\s\S]*?)<\/a\b[^>]*>/gi, (_m, href, inner) => {
       const cleanHref = decodeHtmlEntities(String(href || '')).trim();
-      const label = decodeHtmlEntities(String(inner || '').replace(/<[^>]+>/g, ' ')).replace(/\s+/g, ' ').trim();
+      let cleanInner = String(inner || '');
+      let prevInner;
+      do {
+        prevInner = cleanInner;
+        cleanInner = cleanInner.replace(/<[^>]*>/g, ' ');
+      } while (cleanInner !== prevInner);
+      const label = decodeHtmlEntities(cleanInner).replace(/\s+/g, ' ').trim();
       if (!/^https?:\/\//i.test(cleanHref)) return label;
       if (!label || label.toLowerCase() === cleanHref.toLowerCase()) return cleanHref;
       return `${label} (${cleanHref})`;
     })
     .replace(/<br\s*\/?>/gi, '\n')
-    .replace(/<\/(?:p|div|li|tr|h[1-6]|blockquote|section|article)>/gi, '\n')
-    .replace(/<li\b[^>]*>/gi, '- ')
-    .replace(/<[^>]+>/g, '');
+    .replace(/<\/(?:p|div|li|tr|h[1-6]|blockquote|section|article)\b[^>]*>/gi, '\n')
+    .replace(/<li\b[^>]*>/gi, '- ');
+
+  do {
+    prev = out;
+    out = out.replace(/<[^>]*>/g, '');
+  } while (out !== prev);
+
   out = decodeHtmlEntities(out);
   return out;
 }

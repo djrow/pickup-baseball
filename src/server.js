@@ -15,6 +15,7 @@
  */
 
 const express = require('express');
+const fs = require('fs');
 const path = require('path');
 const { initDatabase, baseballD1, chatD1, d1 } = require('./db');
 const { createNodeHttpBridge, getFullRequestUrl, sendWebResponse } = require('./d1-sqlite');
@@ -100,8 +101,10 @@ app.use(express.static(publicDir, {
   }
 }));
 
+const notFoundHtml = fs.readFileSync(path.join(publicDir, '404.html'), 'utf8');
+
 app.get('/{*splat}', (req, res) => {
-  res.status(404).sendFile(path.join(publicDir, '404.html'));
+  res.status(404).type('html').send(notFoundHtml);
 });
 
 let server = null;

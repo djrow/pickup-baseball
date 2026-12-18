@@ -106,6 +106,12 @@ module.exports = function registerInboundEmailAnnouncementTests(ctx) {
         formatAnnouncementMessage('Sunday Game Update', '', fromHtml),
         '📣 Sunday Game Update\n\nGame on! RSVP now (https://www.pickupbaseballfoundation.org/event.html)\nBring water.'
       );
+
+      // Regression checks for CodeQL #53/#54/#55: no double-unescaping, spaced </script >, nested tags
+      assert.equal(htmlToPlainText('<p>&amp;lt;b&amp;gt;safe&amp;lt;/b&amp;gt;</p>').trim(), '&lt;b&gt;safe&lt;/b&gt;');
+      assert.equal(htmlToPlainText('<script>alert(1)</script ><p>Play ball!</p>').trim(), 'Play ball!');
+      const nestedOut = htmlToPlainText('<scr<script>ipt>alert(1)</script>Hello');
+      assert.ok(!nestedOut.toLowerCase().includes('<script') && nestedOut.includes('Hello'));
     });
 
     if (!db || !chatDb) return;
