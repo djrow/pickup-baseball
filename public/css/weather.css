@@ -968,3 +968,25 @@
     animation: none;
   }
 }
+
+.weather-updated-row {
+  display: flex;
+  justify-content: flex-end;
+  margin-top: 6px;
+}
+
+.weather-updated-row-rail {
+  justify-content: flex-start;
+  margin: -4px 0 8px;
+}
+
+.weather-updated-stamp {
+  font-size: 0.72rem;
+  font-weight: 600;
+  color: var(--text-muted);
+  white-space: nowrap;
+}
+
+.weather-updated-stamp[hidden] {
+  display: none !important;
+}

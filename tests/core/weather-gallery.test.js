@@ -312,6 +312,59 @@ module.exports = async function registerWeatherGalleryTests(ctx, t9) {
     assert.ok(rainLineMatch && rainLineMatch[1].trim().split(/\s+/).length === 120, '5-day hourly rainfall line must plot all 120 individual hours (24h x 5 days)');
     assert.ok(surfLineMatch && surfLineMatch[1].trim().split(/\s+/).length === 120, '5-day surface water line must plot all 120 individual hours (24h x 5 days)');
 
+    // Verify weather "Updated ..." relative timestamp formatting & single-visible-stamp invariant
+    assert.equal(typeof ws.formatUpdatedAgo, 'function');
+    assert.equal(typeof ws.renderUpdatedStampHtml, 'function');
+    assert.equal(typeof ws.syncUpdatedStampVisibility, 'function');
+    const nowTs = Date.now();
+    assert.equal(ws.formatUpdatedAgo(nowTs - 15000), 'Updated just now');
+    assert.equal(ws.formatUpdatedAgo(nowTs - 5 * 60000), 'Updated 5m ago');
+    assert.equal(ws.formatUpdatedAgo(nowTs - 3 * 3600000), 'Updated 3h ago');
+    assert.equal(ws.formatUpdatedAgo(nowTs - 2 * 86400000), 'Updated 2d ago');
+    assert.equal(ws.formatUpdatedAgo(0), '');
+
+    ws.renderAssistantWidget('smart-rainout-widget', Object.assign({}, rSat, { updatedAt: nowTs - 120000 }), { locationName: 'Bushrod Park Field 1' });
+    assert.ok(mockWidgetContainer.innerHTML.includes('weather-updated-stamp'), 'renderAssistantWidget must include .weather-updated-stamp when updatedAt is set');
+    assert.ok(mockWidgetContainer.innerHTML.includes('Updated 2m ago'), 'renderAssistantWidget must display relative updated time');
+
+    // Verify only one stamp is visible across multiple rendered surfaces and falls back when higher-priority surface is hidden
+    const makeMockStamp = (attrs, parent) => {
+      const a = Object.assign({}, attrs);
+      return {
+        hidden: true,
+        textContent: '',
+        parentNode: parent || null,
+        getAttribute: (k) => (a[k] != null ? String(a[k]) : null),
+        setAttribute: (k, v) => { a[k] = String(v); },
+        removeAttribute: (k) => { delete a[k]; }
+      };
+    };
+    const visiblePanel = { nodeType: 1, hidden: false, style: { display: 'block' }, parentNode: null };
+    const hiddenPanel = { nodeType: 1, hidden: false, style: { display: 'none' }, parentNode: null };
+    const stampRail = makeMockStamp({ 'data-weather-updated-ts': nowTs - 120000, 'data-weather-priority': 10, 'data-weather-seq': 1 }, visiblePanel);
+    const stampDrawer = makeMockStamp({ 'data-weather-updated-ts': nowTs - 120000, 'data-weather-priority': 25, 'data-weather-seq': 2 }, visiblePanel);
+    const stampAdminHidden = makeMockStamp({ 'data-weather-updated-ts': nowTs - 60000, 'data-weather-priority': 30, 'data-weather-seq': 3 }, hiddenPanel);
+    const mockStamps = [stampRail, stampDrawer, stampAdminHidden];
+    const prevQsa = sandbox.document.querySelectorAll;
+    sandbox.document.querySelectorAll = (sel) => (sel === '.weather-updated-stamp' ? mockStamps : []);
+    try {
+      const winner1 = ws.syncUpdatedStampVisibility();
+      assert.equal(winner1, stampDrawer, 'Visible calendar drawer (prio 25) must beat rail (prio 10) and hidden admin panel (prio 30)');
+      assert.equal(mockStamps.filter(s => !s.hidden).length, 1, 'Exactly one weather updated stamp must be visible');
+
+      hiddenPanel.style.display = 'block';
+      const winner2 = ws.syncUpdatedStampVisibility();
+      assert.equal(winner2, stampAdminHidden, 'Opening admin panel (prio 30) must claim the single visible stamp');
+      assert.equal(mockStamps.filter(s => !s.hidden).length, 1, 'Exactly one stamp must remain visible after opening admin panel');
+
+      hiddenPanel.style.display = 'none';
+      const winner3 = ws.syncUpdatedStampVisibility();
+      assert.equal(winner3, stampDrawer, 'Closing admin panel must fall back to visible drawer stamp');
+      assert.equal(mockStamps.filter(s => !s.hidden).length, 1, 'Exactly one stamp must remain visible after closing admin panel');
+    } finally {
+      sandbox.document.querySelectorAll = prevQsa;
+    }
+
     // 4. Verify UI Card & Page Integrations
     const appJs = ['app/calendar.js', 'app.js'].map((f) => fs.readFileSync(path.join(publicDir, 'js', f), 'utf8')).join('\n');
     assert.ok(appJs.includes('sunday-weather-badge'), 'app.js must render .sunday-weather-badge container on calendar cards');

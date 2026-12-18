@@ -395,22 +395,141 @@
   // Fetch forecast from Open-Meteo with client-side cache and in-flight deduplication
   var inMemoryCache = {};
   var inFlightForecasts = {};
+  var lastUpdatedByCoord = {};
+  var updatedStampSeq = 0;
+  var updatedStampTimer = null;
+
+  function formatUpdatedAgo(timestampMs) {
+    var ts = Number(timestampMs);
+    if (!isFinite(ts) || ts <= 0) return '';
+    var diffMs = Math.max(0, Date.now() - ts);
+    if (diffMs < 60000) return 'Updated just now';
+    var mins = Math.floor(diffMs / 60000);
+    if (mins < 60) return 'Updated ' + mins + 'm ago';
+    var hours = Math.floor(mins / 60);
+    if (hours < 24) return 'Updated ' + hours + 'h ago';
+    var days = Math.floor(hours / 24);
+    return 'Updated ' + days + 'd ago';
+  }
+
+  function escapeStampAttr(s) {
+    var esc = (typeof window !== 'undefined' && window.API && window.API.escapeHtml) ? window.API.escapeHtml : function(v) {
+      return String(v == null ? '' : v).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+    };
+    return esc(s);
+  }
+
+  function renderUpdatedStampHtml(timestampMs, surfaceId, priority) {
+    var ts = Number(timestampMs);
+    if (!isFinite(ts) || ts <= 0) return '';
+    var label = formatUpdatedAgo(ts);
+    if (!label) return '';
+    updatedStampSeq += 1;
+    var prio = Number(priority);
+    if (!isFinite(prio)) prio = 10;
+    var titleText = '';
+    try {
+      titleText = 'Last updated ' + new Date(ts).toLocaleString();
+    } catch (e) { /* ignore locale formatting errors */ }
+    return '<span class="weather-updated-stamp"' +
+      ' data-weather-updated-ts="' + String(Math.floor(ts)) + '"' +
+      ' data-weather-surface="' + escapeStampAttr(surfaceId || 'default') + '"' +
+      ' data-weather-priority="' + String(prio) + '"' +
+      ' data-weather-seq="' + String(updatedStampSeq) + '"' +
+      (titleText ? ' title="' + escapeStampAttr(titleText) + '"' : '') +
+      ' hidden>' + escapeStampAttr(label) + '</span>';
+  }
+
+  function isStampContainerVisible(stampEl) {
+    if (!stampEl) return false;
+    var node = /** @type {any} */ (stampEl.parentNode || stampEl.parentElement || null);
+    if (!node) return true;
+    while (node && node.nodeType === 1) {
+      if (node.hidden) return false;
+      if (node.style && node.style.display === 'none') return false;
+      if (typeof window !== 'undefined' && typeof window.getComputedStyle === 'function') {
+        try {
+          var cs = window.getComputedStyle(node);
+          if (cs && (cs.display === 'none' || cs.visibility === 'hidden')) return false;
+        } catch (e) { /* ignore non-Element mock nodes */ }
+      }
+      node = node.parentNode || node.parentElement || null;
+    }
+    return true;
+  }
+
+  function ensureUpdatedStampTicker() {
+    if (updatedStampTimer) return;
+    if (typeof setInterval !== 'function' || typeof document === 'undefined') return;
+    updatedStampTimer = setInterval(function() {
+      syncUpdatedStampVisibility();
+    }, 60000);
+    if (updatedStampTimer && typeof updatedStampTimer.unref === 'function') {
+      updatedStampTimer.unref();
+    }
+  }
+
+  function syncUpdatedStampVisibility() {
+    if (typeof document === 'undefined' || typeof document.querySelectorAll !== 'function') return null;
+    var stamps = document.querySelectorAll('.weather-updated-stamp');
+    if (!stamps || stamps.length === 0) return null;
+
+    var winner = null;
+    var winnerPrio = -Infinity;
+    var winnerSeq = -Infinity;
+
+    for (var i = 0; i < stamps.length; i++) {
+      var st = /** @type {HTMLElement} */ (stamps[i]);
+      var ts = st.getAttribute ? st.getAttribute('data-weather-updated-ts') : (st.dataset ? st.dataset.weatherUpdatedTs : null);
+      if (ts) {
+        var label = formatUpdatedAgo(Number(ts));
+        if (label) st.textContent = label;
+      }
+      if (!isStampContainerVisible(st)) continue;
+      var prio = Number((st.getAttribute && st.getAttribute('data-weather-priority')) || 0);
+      var seq = Number((st.getAttribute && st.getAttribute('data-weather-seq')) || 0);
+      if (!isFinite(prio)) prio = 0;
+      if (!isFinite(seq)) seq = 0;
+      if (prio > winnerPrio || (prio === winnerPrio && seq > winnerSeq)) {
+        winner = st;
+        winnerPrio = prio;
+        winnerSeq = seq;
+      }
+    }
+
+    for (var j = 0; j < stamps.length; j++) {
+      var el = /** @type {HTMLElement} */ (stamps[j]);
+      var shouldHide = el !== winner;
+      el.hidden = shouldHide;
+      if (el.setAttribute && el.removeAttribute) {
+        if (shouldHide) el.setAttribute('hidden', '');
+        else el.removeAttribute('hidden');
+      }
+    }
+
+    ensureUpdatedStampTicker();
+    return winner;
+  }
 
   async function fetchForecast(lat, lon, onFreshData) {
     var coordSuffix = Number(lat).toFixed(4) + '_' + Number(lon).toFixed(4);
     var key = 'pbf_weather_cache_' + coordSuffix;
     var staleFallback = null;
+    var staleFallbackTimestamp = 0;
     var staleFallbackAge = Infinity;
     var now = Date.now();
 
     // 1. Check in-memory cache
     var mem = inMemoryCache[key];
     if (mem && mem.data) {
+      var memTs = Number(mem.timestamp) || now;
       var memAge = now - (mem.timestamp || 0);
       if (memAge < HEURISTIC_CONFIG.CACHE_TTL_MS) {
+        lastUpdatedByCoord[key] = memTs;
         return mem.data;
       }
       staleFallback = mem.data;
+      staleFallbackTimestamp = memTs;
       staleFallbackAge = memAge;
     }
 
@@ -430,13 +549,16 @@
         if (rawLocal) {
           var parsedLocal = JSON.parse(rawLocal);
           if (parsedLocal && parsedLocal.data) {
+            var localTs = Number(parsedLocal.timestamp) || now;
             var localAge = now - (parsedLocal.timestamp || 0);
             if (localAge < HEURISTIC_CONFIG.CACHE_TTL_MS) {
               inMemoryCache[key] = parsedLocal;
+              lastUpdatedByCoord[key] = localTs;
               return parsedLocal.data;
             }
             if (localAge < staleFallbackAge) {
               staleFallback = parsedLocal.data;
+              staleFallbackTimestamp = localTs;
               staleFallbackAge = localAge;
             }
           }
@@ -450,13 +572,16 @@
         if (raw) {
           var parsed = JSON.parse(raw);
           if (parsed && parsed.data) {
+            var ssTs = Number(parsed.timestamp) || now;
             var ssAge = now - (parsed.timestamp || 0);
             if (ssAge < HEURISTIC_CONFIG.CACHE_TTL_MS) {
               inMemoryCache[key] = parsed;
+              lastUpdatedByCoord[key] = ssTs;
               return parsed.data;
             }
             if (ssAge < staleFallbackAge) {
               staleFallback = parsed.data;
+              staleFallbackTimestamp = ssTs;
               staleFallbackAge = ssAge;
             }
           }
@@ -491,6 +616,7 @@
 
           var cacheEntry = { timestamp: Date.now(), data: data };
           inMemoryCache[key] = cacheEntry;
+          lastUpdatedByCoord[key] = cacheEntry.timestamp;
           var serializedEntry = null;
           try {
             serializedEntry = JSON.stringify(cacheEntry);
@@ -507,6 +633,7 @@
           return data;
         } catch (err) {
           if (staleFallback) {
+            lastUpdatedByCoord[key] = staleFallbackTimestamp || now;
             return staleFallback;
           }
           throw err;
@@ -521,6 +648,7 @@
 
     // Stale-while-revalidate: serve recent (<4h) cached forecast immediately, then live-update UI once fresh data arrives
     if (staleFallback && staleFallbackAge < HEURISTIC_CONFIG.STALE_MAX_AGE_MS) {
+      lastUpdatedByCoord[key] = staleFallbackTimestamp || now;
       startNetworkFetch().then(function(freshData) {
         if (typeof onFreshData === 'function' && freshData) {
           try {
@@ -712,11 +840,13 @@
     if (!parts) return null;
 
     var coords = await resolveCoordsForLocation(locationStr);
+    var coordKey = 'pbf_weather_cache_' + Number(coords.latitude).toFixed(4) + '_' + Number(coords.longitude).toFixed(4);
     var buildResult = function(rawData) {
       var drainage = calculateFieldDrainage(rawData.hourly, parts.hourKey, rawData.daily);
       if (drainage && drainage.available) {
         drainage.locationName = coords.name;
         drainage.dateKey = parts.dateKey;
+        drainage.updatedAt = lastUpdatedByCoord[coordKey] || null;
       }
       return drainage;
     };
@@ -757,6 +887,9 @@
   W.getPacificDateParts = getPacificDateParts;
   W.getPacificTodayDateKey = getPacificTodayDateKey;
   W.getForecastForGame = getForecastForGame;
+  W.formatUpdatedAgo = formatUpdatedAgo;
+  W.renderUpdatedStampHtml = renderUpdatedStampHtml;
+  W.syncUpdatedStampVisibility = syncUpdatedStampVisibility;
   var calculateFieldDrainage = W.calculateFieldDrainage;
   var renderDailyRainTrackHtml = W.renderDailyRainTrackHtml;
   var renderFiveDayLinePlotHtml = W.renderFiveDayLinePlotHtml;
@@ -780,7 +913,10 @@
     getForecastForGame: getForecastForGame,
     renderLoadingWidget: renderLoadingWidget,
     renderAssistantWidget: renderAssistantWidget,
-    populateCardWeatherBadges: populateCardWeatherBadges
+    populateCardWeatherBadges: populateCardWeatherBadges,
+    formatUpdatedAgo: formatUpdatedAgo,
+    renderUpdatedStampHtml: renderUpdatedStampHtml,
+    syncUpdatedStampVisibility: syncUpdatedStampVisibility
   };
 
 })(window);

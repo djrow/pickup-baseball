@@ -300,11 +300,26 @@
     if (fieldEl) fieldEl.textContent = isRainout ? 'Wet' : '…';
 
     if (window.WeatherService && typeof window.WeatherService.getForecastForGame === 'function') {
+      const getRailUpdatedEl = function () {
+        let updEl = document.getElementById('home-ns-weather-updated');
+        if (!updEl && sunEl && sunEl.parentNode) {
+          updEl = document.createElement('div');
+          updEl.id = 'home-ns-weather-updated';
+          updEl.className = 'weather-updated-row weather-updated-row-rail';
+          sunEl.parentNode.insertBefore(updEl, sunEl.nextSibling);
+        }
+        return updEl;
+      };
       const applyRailWeather = function (fc) {
+        const updEl = getRailUpdatedEl();
         if (!fc || !fc.available) {
           if (weatherEl) weatherEl.textContent = '10d out';
           if (fieldEl) fieldEl.textContent = isRainout ? 'Called' : 'Pending';
           if (sunEl) sunEl.style.display = 'none';
+          if (updEl) updEl.innerHTML = '';
+          if (typeof window.WeatherService.syncUpdatedStampVisibility === 'function') {
+            window.WeatherService.syncUpdatedStampVisibility();
+          }
           return;
         }
         if (weatherEl) weatherEl.textContent = fc.emoji + ' ' + fc.temperature + '°F';
@@ -318,6 +333,12 @@
           if (fc.rainfall5Day != null && fc.rainfall5Day >= 0.5) parts.push('5d rain ' + Number(fc.rainfall5Day).toFixed(2) + '"');
           sunEl.textContent = parts.join(' · ');
           sunEl.style.display = 'block';
+        }
+        if (updEl && typeof window.WeatherService.renderUpdatedStampHtml === 'function') {
+          updEl.innerHTML = window.WeatherService.renderUpdatedStampHtml(fc.updatedAt, 'home-ns-weather', 10);
+        }
+        if (typeof window.WeatherService.syncUpdatedStampVisibility === 'function') {
+          window.WeatherService.syncUpdatedStampVisibility();
         }
       };
       window.WeatherService.getForecastForGame(nextEv.event_date, nextEv.location, applyRailWeather).then(applyRailWeather).catch(function () {

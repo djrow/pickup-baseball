@@ -446,6 +446,11 @@
       ? ('Feels ' + sun.feelsLike + '° · ' + windSub)
       : windSub;
 
+    var stampPriority = String(containerId || '').indexOf('admin-weather-panel-') === 0 ? 30 : 20;
+    var updatedStampHtml = (typeof W.renderUpdatedStampHtml === 'function' && r.updatedAt)
+      ? '<div class="weather-updated-row">' + W.renderUpdatedStampHtml(r.updatedAt, containerId, stampPriority) + '</div>'
+      : '';
+
     container.innerHTML = `
       <div class="card smart-rainout-card pbf-telemetry-card status-${escW(r.status)}">
         <div class="pbf-tel-grid">
@@ -468,8 +473,12 @@
         ${fiveDayPlotHtml}
         ${sunlightHoursHtml}
         ${timelineHtml}
+        ${updatedStampHtml}
       </div>
     `;
+    if (typeof W.syncUpdatedStampVisibility === 'function') {
+      W.syncUpdatedStampVisibility();
+    }
   }
 
   /**

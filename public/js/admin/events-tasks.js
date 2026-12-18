@@ -196,11 +196,17 @@
           var wRow = el('admin-game-weather-' + ev.id);
           var wBtn = el('btn-admin-weather-' + ev.id);
           if (wRow) {
-            wRow.innerHTML = '<span class="badge ' + API.escapeHtml(fc.badgeClass) + '" style="font-size: 0.72rem; padding: 1px 6px; font-weight: 700;">' + API.escapeHtml(fc.emoji) + ' ' + API.escapeHtml(fc.temperature) + '°F &bull; ' + API.escapeHtml(fc.condition) + ' (' + API.escapeHtml(fc.statusLabel) + ')</span>';
+            var badgeStampHtml = (typeof root.WeatherService.renderUpdatedStampHtml === 'function' && fc.updatedAt)
+              ? ' ' + root.WeatherService.renderUpdatedStampHtml(fc.updatedAt, 'admin-badge-' + ev.id, 5)
+              : '';
+            wRow.innerHTML = '<span class="badge ' + API.escapeHtml(fc.badgeClass) + '" style="font-size: 0.72rem; padding: 1px 6px; font-weight: 700;">' + API.escapeHtml(fc.emoji) + ' ' + API.escapeHtml(fc.temperature) + '°F &bull; ' + API.escapeHtml(fc.condition) + ' (' + API.escapeHtml(fc.statusLabel) + ')</span>' + badgeStampHtml;
             wRow.style.display = 'inline-block';
           }
           if (wBtn) {
             wBtn.innerHTML = API.escapeHtml(fc.emoji) + ' ' + API.escapeHtml(fc.temperature) + '°F &bull; ' + API.escapeHtml(fc.totalRain24hFormatted) + ' Rain';
+          }
+          if (typeof root.WeatherService.syncUpdatedStampVisibility === 'function') {
+            root.WeatherService.syncUpdatedStampVisibility();
           }
         }).catch(function () {});
       });
@@ -286,6 +292,9 @@
     if (!panel) return;
     if (panel.style.display === 'block') {
       panel.style.display = 'none';
+      if (root.WeatherService && typeof root.WeatherService.syncUpdatedStampVisibility === 'function') {
+        root.WeatherService.syncUpdatedStampVisibility();
+      }
       return;
     }
     panel.style.display = 'block';
@@ -293,8 +302,12 @@
     if (!ev) return;
     if (root.WeatherService && typeof root.WeatherService.getForecastForGame === 'function') {
       panel.innerHTML = '<div style="padding: 12px; color: var(--text-muted); font-size: 0.85rem;">Loading weather forecast & field drainage simulation...</div>';
-      var fc = await root.WeatherService.getForecastForGame(ev.event_date, ev.location);
-      root.WeatherService.renderAssistantWidget('admin-weather-panel-' + eventId, fc, { locationName: ev.location });
+      var renderAdminPanel = function (updatedFc) {
+        if (panel.style.display !== 'block') return;
+        root.WeatherService.renderAssistantWidget('admin-weather-panel-' + eventId, updatedFc, { locationName: ev.location });
+      };
+      var fc = await root.WeatherService.getForecastForGame(ev.event_date, ev.location, renderAdminPanel);
+      renderAdminPanel(fc);
     }
   }
 

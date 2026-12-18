@@ -52,18 +52,18 @@ Summary: 177 mounted routes | 36 DB tables | 70 exported modules | 13 HTML pages
 - `POST /api/auth/verify-magic` [public/token] `:140`
 
 ### `src/app/routes/auth/profile-media.js`
-- `DELETE /api/auth/avatar` [requireAuth] `:901`
-- `POST /api/auth/avatar` [requireAuth] `:858`
-- `POST /api/auth/clubhouse-opt-in` [requireAuth] `:856`
-- `PUT /api/auth/clubhouse-opt-in` [requireAuth] `:855`
-- `GET /api/auth/consent` [requireAuth] `:733`
-- `PUT /api/auth/consent` [requireAuth] `:770`
-- `GET /api/auth/music-preview` [requireAuth] `:286`
+- `DELETE /api/auth/avatar` [requireAuth] `:914`
+- `POST /api/auth/avatar` [requireAuth] `:871`
+- `POST /api/auth/clubhouse-opt-in` [requireAuth] `:869`
+- `PUT /api/auth/clubhouse-opt-in` [requireAuth] `:868`
+- `GET /api/auth/consent` [requireAuth] `:746`
+- `PUT /api/auth/consent` [requireAuth] `:783`
+- `GET /api/auth/music-preview` [requireAuth] `:290`
 - `GET /api/auth/music-search` [requireAuth] `:188`
 - `PUT /api/auth/profile` [requireAuth] `:144`
-- `POST /api/auth/walkup-clip` [requireAuth] `:573`
-- `GET /api/auth/walkup-clip/:fileId` [requireAuth] `:654`
-- `GET /api/auth/youtube-search` [requireAuth] `:382`
+- `POST /api/auth/walkup-clip` [requireAuth] `:586`
+- `GET /api/auth/walkup-clip/:fileId` [requireAuth] `:667`
+- `GET /api/auth/youtube-search` [requireAuth] `:390`
 
 ### `src/app/routes/baseball.js`
 - `POST /api/baseball/events/:eventId/quick-bp` [requireAuth] `:414`

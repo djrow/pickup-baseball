@@ -332,6 +332,9 @@
         if (gridContainer) {
           gridContainer.querySelectorAll('.calendar-sunday-card').forEach(c => c.classList.remove('selected-sunday'));
         }
+        if (window.WeatherService && typeof window.WeatherService.syncUpdatedStampVisibility === 'function') {
+          window.WeatherService.syncUpdatedStampVisibility();
+        }
       });
     }
 
@@ -367,11 +370,10 @@
         var wEl = document.getElementById('drawer-weather-' + dateKey);
         var stripEl = document.getElementById('drawer-5day-weather-' + dateKey);
         if (fc && fc.available) {
-          if (wEl) {
-            wEl.innerHTML = '<span>' + API.escapeHtml(fc.emoji) + '</span> <strong>' + API.escapeHtml(fc.temperature) + '°F ' + API.escapeHtml(fc.condition) + '</strong> ' +
-              '<span style="font-size: 0.8rem; color: var(--text-muted);">(' + API.escapeHtml(fc.totalRain24hFormatted) + ' rain in 24h prior &bull; ' + API.escapeHtml(fc.statusLabel) + ')</span>';
-            wEl.style.display = 'inline-flex';
-          }
+          var drawerStampHtml = (typeof window.WeatherService.renderUpdatedStampHtml === 'function' && fc.updatedAt)
+            ? window.WeatherService.renderUpdatedStampHtml(fc.updatedAt, 'drawer-' + dateKey, 25)
+            : '';
+          var placedInStrip = false;
           if (stripEl && fc.dailyForecast && fc.dailyForecast.length > 0 && typeof window.WeatherService.renderDailyRainTrackHtml === 'function') {
             var todaySnippet = '';
             if (fc.todayForecast) {
@@ -385,12 +387,26 @@
               : window.WeatherService.renderDailyRainTrackHtml(fc.dailyForecast);
             stripEl.innerHTML =
               (todaySnippet ? '<div style="margin-bottom: 4px;">' + todaySnippet + '</div>' : '') +
-              drawerPlotHtml;
+              drawerPlotHtml +
+              (drawerStampHtml ? '<div class="weather-updated-row">' + drawerStampHtml + '</div>' : '');
             stripEl.style.display = 'block';
+            placedInStrip = true;
+          }
+          if (wEl) {
+            wEl.innerHTML = '<span>' + API.escapeHtml(fc.emoji) + '</span> <strong>' + API.escapeHtml(fc.temperature) + '°F ' + API.escapeHtml(fc.condition) + '</strong> ' +
+              '<span style="font-size: 0.8rem; color: var(--text-muted);">(' + API.escapeHtml(fc.totalRain24hFormatted) + ' rain in 24h prior &bull; ' + API.escapeHtml(fc.statusLabel) + ')</span>' +
+              (!placedInStrip && drawerStampHtml ? ' ' + drawerStampHtml : '');
+            wEl.style.display = 'inline-flex';
+          }
+          if (typeof window.WeatherService.syncUpdatedStampVisibility === 'function') {
+            window.WeatherService.syncUpdatedStampVisibility();
           }
         } else {
           if (wEl) wEl.style.display = 'none';
           if (stripEl) stripEl.style.display = 'none';
+          if (typeof window.WeatherService.syncUpdatedStampVisibility === 'function') {
+            window.WeatherService.syncUpdatedStampVisibility();
+          }
         }
       };
       window.WeatherService.getForecastForGame(targetIso, loc, applyDrawerWeather).then(applyDrawerWeather).catch(function () {});

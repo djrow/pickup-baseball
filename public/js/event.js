@@ -481,16 +481,23 @@
 
         if (weatherIcon) weatherIcon.textContent = fc.emoji;
         if (weatherDisplay) {
+          var fallbackStampHtml = (typeof root.WeatherService.renderUpdatedStampHtml === 'function' && fc.updatedAt)
+            ? root.WeatherService.renderUpdatedStampHtml(fc.updatedAt, 'event-weather-display', 5)
+            : '';
           weatherDisplay.innerHTML =
             '<div style="display: flex; align-items: center; gap: 6px; flex-wrap: wrap;">' +
               '<span style="font-weight: 800; color: var(--secondary); font-size: 1.05rem;">' + API.escapeHtml(fc.temperature) + '°F</span>' +
               '<span style="font-size: 0.82rem; color: var(--text-muted); font-weight: 600;">' + API.escapeHtml(fc.condition) + '</span>' +
               '<span class="badge ' + API.escapeHtml(fc.badgeClass) + '" style="font-size: 0.72rem; padding: 1px 6px;">' + API.escapeHtml(fc.statusLabel) + '</span>' +
+              fallbackStampHtml +
             '</div>';
         }
 
         if (typeof root.WeatherService.renderAssistantWidget === 'function') {
           /** @type {any} */ (root.WeatherService).renderAssistantWidget('smart-rainout-widget', fc, { locationName: ev.location });
+        }
+        if (typeof root.WeatherService.syncUpdatedStampVisibility === 'function') {
+          root.WeatherService.syncUpdatedStampVisibility();
         }
       };
       root.WeatherService.getForecastForGame(ev.event_date, ev.location, applyEventWeather).then(applyEventWeather).catch(function (err) {

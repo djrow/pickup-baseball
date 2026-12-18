@@ -418,6 +418,9 @@ interface WeatherServiceFacade {
   renderLoadingWidget(containerId: string): void;
   renderAssistantWidget(containerEl: Element | string | null, isoDateOrForecast?: string | Record<string, any> | null, locationOrOptions?: string | Record<string, any>, options?: Record<string, any>): Promise<void> | void;
   populateCardWeatherBadges(): void;
+  formatUpdatedAgo(timestampMs: number): string;
+  renderUpdatedStampHtml(timestampMs: number, surfaceId?: string, priority?: number): string;
+  syncUpdatedStampVisibility(): Element | null;
 }
 
 interface ClubhouseCryptoFacade {
