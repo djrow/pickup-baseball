@@ -489,6 +489,12 @@
    Variant B v3 Compact Field, Surface Water & Sunlight Telemetry Card
    Uses semantic theme tokens so all 18 MLB themes + dark mode stay WCAG AA.
    ========================================================================== */
+#smart-rainout-widget {
+  min-width: 0;
+  max-width: 100%;
+  box-sizing: border-box;
+}
+
 .pbf-telemetry-card {
   background: var(--bg-subtle);
   border: 1px solid var(--border);
@@ -497,6 +503,9 @@
   padding: 13px 15px;
   margin-bottom: 16px;
   box-shadow: none;
+  min-width: 0;
+  max-width: 100%;
+  box-sizing: border-box;
 }
 
 .pbf-tel-grid {
@@ -533,6 +542,8 @@
   color: var(--text-main);
   font-variant-numeric: tabular-nums;
   line-height: 1.25;
+  min-width: 0;
+  overflow-wrap: break-word;
 }
 
 .pbf-tel-sub {
@@ -540,6 +551,8 @@
   color: var(--text-muted);
   margin-top: 2px;
   line-height: 1.3;
+  min-width: 0;
+  overflow-wrap: break-word;
 }
 
 .pbf-sun-val-bright { color: var(--primary); }
@@ -549,6 +562,8 @@
 
 .pbf-tel-section {
   margin-top: 10px;
+  min-width: 0;
+  max-width: 100%;
 }
 
 .pbf-tel-subhead {
@@ -612,6 +627,9 @@
   border: 1px solid var(--border);
   border-radius: var(--radius-sm);
   overflow: hidden;
+  min-width: 0;
+  max-width: 100%;
+  box-sizing: border-box;
 }
 
 .pbf-rainplot-svg {
@@ -792,6 +810,8 @@
   background: var(--bg-card);
   font-size: 0.72rem;
   line-height: 1.3;
+  min-width: 0;
+  overflow-wrap: break-word;
 }
 
 .pbf-sun-hour.tone-bright {
@@ -835,9 +855,14 @@
   font-size: 0.74rem;
   color: var(--text-muted);
   line-height: 1.4;
+  min-width: 0;
+  overflow-wrap: break-word;
 }
 
 @media (max-width: 680px) {
+  .pbf-telemetry-card {
+    padding: 11px 10px;
+  }
   .pbf-tel-grid {
     grid-template-columns: 1fr;
     gap: 8px;
@@ -851,6 +876,30 @@
   .pbf-tel-cell:last-child {
     border-bottom: none;
     padding-bottom: 0;
+  }
+  .pbf-rainplot-legend {
+    gap: 6px;
+    font-size: 0.66rem;
+  }
+  .pbf-5day-gutter {
+    font-size: 0.56rem;
+    padding: 2px;
+  }
+  .pbf-5day-col {
+    padding: 4px 3px;
+    text-align: center;
+    overflow: hidden;
+  }
+  .pbf-5day-top {
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 1px;
+    font-size: 0.64rem;
+    line-height: 1.15;
+  }
+  .pbf-5day-sub {
+    font-size: 0.58rem;
   }
   .pbf-sun-hours-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
