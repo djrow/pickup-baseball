@@ -200,7 +200,7 @@ gifsRouter.post('/import-url', requireAuth, async (c) => {
     return jsonError(c, 429, ERROR_CODES.RATE_LIMITED, 'GIF import rate limit reached (max 15/hour). Try picking an existing GIF!');
   }
 
-  const body = await c.req.json().catch(() => ({}));
+  const body = await /** @type {any} */ (c.req).json().catch(() => ({}));
   const urlCheck = validateExternalGifUrl(body.url, { isTestEnv });
   if (!urlCheck.ok) {
     return jsonError(c, urlCheck.status || 400, urlCheck.status === 403 ? ERROR_CODES.FORBIDDEN : ERROR_CODES.VALIDATION_ERROR, urlCheck.error);

@@ -581,7 +581,7 @@ waiverRouter.post('/sign', requireAuth, async (c) => {
 
   let body;
   try {
-    body = await c.req.json();
+    body = await /** @type {any} */ (c.req).json();
   } catch (e) {
     return c.json({ error: 'Invalid JSON request body.' }, 400);
   }
@@ -1046,7 +1046,7 @@ const handleUserWaiverCheckin = async (c) => {
 
   let body;
   try {
-    body = await c.req.json();
+    body = await /** @type {any} */ (c.req).json();
   } catch (e) {
     return c.json({ error: 'Invalid JSON request body.' }, 400);
   }
@@ -1122,7 +1122,7 @@ waiverRouter.put('/checkin/attendees/:id', requireOrganizer, async (c) => {
 
   let body;
   try {
-    body = await c.req.json();
+    body = await /** @type {any} */ (c.req).json();
   } catch (e) {
     return c.json({ error: 'Invalid JSON request body.' }, 400);
   }

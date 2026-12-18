@@ -14,7 +14,16 @@
  * limitations under the License.
  */
 
-import { handle } from 'hono/cloudflare-pages';
 import { app } from '../../src/app/index.js';
 
-export const onRequest = handle(app);
+/**
+ * Cloudflare Pages Functions catch-all handler delegating to the unified Hono app.
+ * Replaces the removed `hono/cloudflare-pages` adapter in Hono 5.
+ * @param {any} context
+ */
+export const onRequest = (context) =>
+  app.fetch(context.request, context.env, {
+    waitUntil: context.waitUntil.bind(context),
+    passThroughOnException: context.passThroughOnException.bind(context),
+    props: {},
+  });

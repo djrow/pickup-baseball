@@ -309,7 +309,7 @@ eventsBackupRouter.post('/admin/backup-db', requireAdmin, async (c) => {
 
     let body = null;
     try {
-      body = await c.req.json();
+      body = await /** @type {any} */ (c.req).json();
     } catch {
       body = null;
     }

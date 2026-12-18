@@ -80,7 +80,7 @@ postsRouter.post('/', requireOrganizer, async (c) => {
       return c.json({ error: 'Too many community posts submitted. Please try again later.' }, 429);
     }
 
-    const { title, content, summary, media_url, media_type, event_id } = await c.req.json();
+    const { title, content, summary, media_url, media_type, event_id } = await /** @type {any} */ (c.req).json();
     if (!title || !String(title).trim()) return c.json({ error: 'Title is required.' }, 400);
     if (!content || !String(content).trim()) return c.json({ error: 'Story content is required.' }, 400);
 
@@ -146,7 +146,7 @@ postsRouter.put('/:id', requireOrganizer, async (c) => {
       return c.json({ error: 'Post not found.' }, 404);
     }
 
-    const { title, content, summary, media_url, media_type, event_id } = await c.req.json();
+    const { title, content, summary, media_url, media_type, event_id } = await /** @type {any} */ (c.req).json();
     const cleanTitle = title !== undefined ? String(title).trim() : existing.title;
     const cleanContent = content !== undefined ? String(content).trim() : existing.content;
     if (!cleanTitle) return c.json({ error: 'Title is required.' }, 400);

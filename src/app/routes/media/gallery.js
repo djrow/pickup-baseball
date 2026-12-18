@@ -373,7 +373,7 @@ mediaGalleryRouter.post('/init', async (c) => {
     return c.json({ error: 'Zero-login media uploads are currently disabled. Please sign in to upload media.' }, 401);
   }
 
-  const body = await c.req.json().catch(() => ({}));
+  const body = await /** @type {any} */ (c.req).json().catch(() => ({}));
   const cfTurnstileResponse = body.cf_turnstile_response;
   if (!user && !(await verifyTurnstileIfConfigured(c.env, cfTurnstileResponse, clientIp))) {
     return c.json({ error: 'Bot verification failed. Please refresh and try again.' }, 403);
@@ -607,7 +607,7 @@ mediaGalleryRouter.post('/:id/complete', async (c) => {
   }
 
   const user = c.get('user');
-  const body = await c.req.json().catch(() => ({}));
+  const body = await /** @type {any} */ (c.req).json().catch(() => ({}));
   const tokenHeader = c.req.header('X-Upload-Token') || c.req.header('x-upload-token');
   const tokenQuery = c.req.query('token');
   const tokenBody = body.upload_token || body.token;
@@ -710,7 +710,7 @@ mediaGalleryRouter.post('/', async (c) => {
       return c.json({ error: 'Zero-login media uploads are currently disabled. Please sign in to upload media.' }, 401);
     }
 
-    const body = await c.req.json();
+    const body = await /** @type {any} */ (c.req).json();
     const { title, caption, date_taken, album, contributor_name, event_id, url, file_data, mime_type, file_name, cf_turnstile_response } = body;
 
     if (!user && !(await verifyTurnstileIfConfigured(c.env, cf_turnstile_response, clientIp))) {
@@ -1076,7 +1076,7 @@ async function handleMediaUpdate(c) {
     if (!existing) return c.json({ error: 'Media item not found' }, 404);
 
     const user = c.get('user');
-    const body = await c.req.json().catch(() => ({}));
+    const body = await /** @type {any} */ (c.req).json().catch(() => ({}));
 
     const title = typeof body.title === 'string' ? body.title.trim() : existing.title;
     const caption = typeof body.caption === 'string' ? body.caption.trim() : (existing.caption || '');
@@ -1153,7 +1153,7 @@ async function handleMediaDelete(c) {
     let tokenBody = null;
     if (c.req.method === 'POST') {
       try {
-        const b = await c.req.json().catch(() => ({}));
+        const b = await /** @type {any} */ (c.req).json().catch(() => ({}));
         tokenBody = b && b.token ? b.token : null;
       } catch (e) {
         /* ignore missing/non-JSON delete request body */

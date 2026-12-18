@@ -87,7 +87,7 @@ voiceRouter.post('/:channelId/join', requireAuth, async (c) => {
     return c.json({ error: 'This voice room has reached its maximum capacity (24 participants).' }, 429);
   }
 
-  const body = await c.req.json().catch(() => ({}));
+  const body = await /** @type {any} */ (c.req).json().catch(() => ({}));
   const muted = body.muted ? 1 : 0;
   const deafened = body.deafened ? 1 : 0;
   const screenSharing = body.screen_sharing ? 1 : 0;
@@ -166,7 +166,7 @@ voiceRouter.post('/:channelId/state', requireAuth, async (c) => {
   if (blockResp) return blockResp;
 
   const nowSec = Math.floor(Date.now() / 1000);
-  const body = await c.req.json().catch(() => ({}));
+  const body = await /** @type {any} */ (c.req).json().catch(() => ({}));
   const existing = await chatDb.prepare(
     'SELECT * FROM voice_participants WHERE channel_id = ? AND user_id = ?'
   ).bind(channel.id, user.id).first();
@@ -328,7 +328,7 @@ rtcRouter.post('/signal', requireAuth, async (c) => {
   }
   const nowSec = Math.floor(Date.now() / 1000);
 
-  const body = await c.req.json().catch(() => ({}));
+  const body = await /** @type {any} */ (c.req).json().catch(() => ({}));
   const channelParam = body.channel_id;
   const recipientUserId = parseInt(body.recipient_user_id !== undefined ? body.recipient_user_id : body.to_user_id, 10);
   const signalType = String(body.signal_type || body.type || '').trim();

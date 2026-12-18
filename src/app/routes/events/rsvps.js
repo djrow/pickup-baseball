@@ -119,7 +119,7 @@ eventsRsvpsRouter.post('/:id/rsvp', async (c) => {
       additional_guests, guest_names, cf_turnstile_response,
       bp_signup, bp_slot, resend_confirmation, send_confirmation_email,
       roster_consent, notify_emails
-    } = await c.req.json();
+    } = await /** @type {any} */ (c.req).json();
     if (!management_token) {
       management_token = c.req.query('token');
     }
@@ -745,7 +745,7 @@ eventsRsvpsRouter.post('/:id/rsvp/edit-link', async (c) => {
       return c.json({ error: 'Too many edit link requests. Please wait a few minutes and try again.' }, 429);
     }
 
-    const body = await c.req.json().catch(() => ({}));
+    const body = await /** @type {any} */ (c.req).json().catch(() => ({}));
     if (!user && !(await verifyTurnstileIfConfigured(c.env, body.cf_turnstile_response, clientIp))) {
       return c.json({ error: 'Bot verification failed. Please refresh and try again.' }, 403);
     }
@@ -830,7 +830,7 @@ eventsRsvpsRouter.post('/:id/comments', requireAuth, async (c) => {
       return c.json({ error: 'This event is restricted to invited players.' }, 403);
     }
 
-    const { content } = await c.req.json();
+    const { content } = await /** @type {any} */ (c.req).json();
     const cleanComment = String(content || '').trim();
     if (!cleanComment) {
       return c.json({ error: 'Comment message cannot be empty.' }, 400);

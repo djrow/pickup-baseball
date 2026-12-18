@@ -86,7 +86,7 @@ authAdminRouter.get('/users', requireAdmin, async (c) => {
 // POST /api/auth/users — Admin-only create user account (supports optional email for offline members, waiver & walkup song)
 authAdminRouter.post('/users', requireAdmin, async (c) => {
   try {
-    const body = await c.req.json().catch(() => ({}));
+    const body = await /** @type {any} */ (c.req).json().catch(() => ({}));
     const cleanName = String(body.name || '').trim().slice(0, 120);
     if (!cleanName) {
       return c.json({ error: 'Member name is required.' }, 400);
@@ -221,7 +221,7 @@ authAdminRouter.put('/users/:id/walkup-song', requireAdmin, async (c) => {
     return c.json({ error: 'User not found.' }, 404);
   }
   try {
-    const body = await c.req.json().catch(() => ({}));
+    const body = await /** @type {any} */ (c.req).json().catch(() => ({}));
     const cleanWalkupSong = sanitizeWalkupSongPayload(body.walkup_song);
     await c.env.DB.prepare('UPDATE users SET walkup_song = ? WHERE id = ?').bind(cleanWalkupSong, targetId).run();
     await purgeUserSessionCache(c.env.DB, targetId);
@@ -246,7 +246,7 @@ authAdminRouter.put('/users/:id/role', requireAdmin, async (c) => {
   if (!targetId || isNaN(targetId) || targetId <= 0) {
     return c.json({ error: 'Invalid user ID.' }, 400);
   }
-  const { role: rawRole } = await c.req.json();
+  const { role: rawRole } = await /** @type {any} */ (c.req).json();
   if (!['admin', 'organizer'].includes(rawRole) && !isMemberRole(rawRole)) {
     return c.json({ error: 'Invalid role. Must be admin, organizer, or member.' }, 400);
   }
@@ -291,7 +291,7 @@ authAdminRouter.put('/users/:id/moderator', requireAdmin, async (c) => {
     return c.json({ error: 'User not found.' }, 404);
   }
 
-  const body = await c.req.json().catch(() => ({}));
+  const body = await /** @type {any} */ (c.req).json().catch(() => ({}));
   const enableMod = Boolean(body.is_moderator);
 
   if ((targetUser.is_admin === 1 || targetUser.role === 'admin') && !enableMod) {
@@ -326,7 +326,7 @@ authAdminRouter.put('/users/:id/badges', requireAdmin, async (c) => {
   }
 
   try {
-    const body = await c.req.json();
+    const body = await /** @type {any} */ (c.req).json();
     const newMachineBadge = body.machine_badge !== undefined ? (body.machine_badge ? 1 : 0) : (targetUser.machine_badge || 0);
     const newFieldBadge = body.field_badge !== undefined ? (body.field_badge ? 1 : 0) : (targetUser.field_badge || 0);
     const newHeroCredits = body.hero_credits !== undefined ? Math.max(0, parseInt(body.hero_credits, 10) || 0) : (targetUser.hero_credits || 0);
@@ -386,7 +386,7 @@ authAdminRouter.delete('/users/:id', requireAdmin, async (c) => {
     return c.json({ error: 'User not found.' }, 404);
   }
 
-  const body = await c.req.json().catch(() => ({}));
+  const body = await /** @type {any} */ (c.req).json().catch(() => ({}));
   const ban = c.req.query('ban') === 'true';
   const reason = (c.req.query('reason') || body.reason || 'Banned by administrator').toString().slice(0, 200);
   const keepApprovedGallery = c.req.query('keep_approved_gallery') === 'true'
@@ -433,7 +433,7 @@ authAdminRouter.get('/banned-emails', requireAdmin, async (c) => {
 
 authAdminRouter.post('/banned-emails', requireAdmin, async (c) => {
   const currentUser = c.get('user');
-  const { email, reason } = await c.req.json();
+  const { email, reason } = await /** @type {any} */ (c.req).json();
   if (!isValidEmailAddress(email)) {
     return c.json({ error: 'A valid email is required.' }, 400);
   }
@@ -550,7 +550,7 @@ export async function getSettingsHandler(c) {
 }
 
 export async function putSettingsHandler(c) {
-  const body = await c.req.json().catch(() => ({}));
+  const body = await /** @type {any} */ (c.req).json().catch(() => ({}));
   let requireLoginVal = null;
   if (body.require_login_to_rsvp !== undefined) {
     requireLoginVal = body.require_login_to_rsvp ? 'true' : 'false';
@@ -580,7 +580,7 @@ export async function putSettingsHandler(c) {
 
 export async function testAppscriptHandler(c) {
   try {
-    const body = await c.req.json().catch(() => ({}));
+    const body = await /** @type {any} */ (c.req).json().catch(() => ({}));
     let targetUrl = (body && body.url ? String(body.url) : '').trim();
     if (!targetUrl && c.env && c.env.DB) {
       try {

@@ -57,7 +57,7 @@ chatBlocksRouter.post('/blocks', requireAuth, async (c) => {
   const baseballDb = c.env && (c.env.BASEBALL_DB || c.env.DB);
   if (!chatDb) return c.json({ error: 'Chat database unavailable.' }, 500);
 
-  const body = await c.req.json().catch(() => ({}));
+  const body = await /** @type {any} */ (c.req).json().catch(() => ({}));
   const rawTarget = body.blocked_user_id !== undefined
     ? body.blocked_user_id
     : (body.blocked_id !== undefined ? body.blocked_id : body.user_id);

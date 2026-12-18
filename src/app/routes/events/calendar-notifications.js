@@ -229,7 +229,7 @@ eventsCalendarNotificationsRouter.post('/:id/rainout', requireOrganizer, async (
     const event = await c.env.DB.prepare('SELECT * FROM events WHERE id = ?').bind(eventId).first();
     if (!event) return c.json({ error: 'Event not found.' }, 404);
 
-    const body = await c.req.json().catch(() => ({}));
+    const body = await /** @type {any} */ (c.req).json().catch(() => ({}));
     const cleanNote = body.note ? String(body.note).trim() : null;
     const shouldEmail = Boolean(body.sendEmail);
 
@@ -262,7 +262,7 @@ eventsCalendarNotificationsRouter.post('/:id/reopen', requireOrganizer, async (c
     const event = await c.env.DB.prepare('SELECT * FROM events WHERE id = ?').bind(eventId).first();
     if (!event) return c.json({ error: 'Event not found.' }, 404);
 
-    const body = await c.req.json().catch(() => ({}));
+    const body = await /** @type {any} */ (c.req).json().catch(() => ({}));
     const cleanNote = body.note ? String(body.note).trim() : null;
 
     await c.env.DB.prepare(
@@ -289,7 +289,7 @@ eventsCalendarNotificationsRouter.post('/:id/send-rainout-email', requireOrganiz
     const event = await c.env.DB.prepare('SELECT * FROM events WHERE id = ?').bind(eventId).first();
     if (!event) return c.json({ error: 'Event not found.' }, 404);
 
-    const body = await c.req.json().catch(() => ({}));
+    const body = await /** @type {any} */ (c.req).json().catch(() => ({}));
     const cleanNote = body.note !== undefined ? (body.note ? String(body.note).trim() : null) : (event.rainout_note ? String(event.rainout_note) : null);
 
     const result = await notifyConfirmedAttendees(c, event, cleanNote, sendRainoutEmail, { actionType: 'rainout' });
@@ -316,7 +316,7 @@ eventsCalendarNotificationsRouter.post('/:id/notifications/resume', requireOrgan
     const event = await c.env.DB.prepare('SELECT * FROM events WHERE id = ?').bind(eventId).first();
     if (!event) return c.json({ error: 'Event not found.' }, 404);
 
-    const body = await c.req.json().catch(() => ({}));
+    const body = await /** @type {any} */ (c.req).json().catch(() => ({}));
     const actionType = body.actionType || (event.status === 'rainout' ? 'rainout' : 'reopen');
     const note = body.note !== undefined ? (body.note ? String(body.note).trim() : null) : (event.rainout_note ? String(event.rainout_note) : null);
     const limit = body.limit !== undefined ? Math.min(200, Math.max(1, parseInt(body.limit, 10) || 100)) : 100;
@@ -380,7 +380,7 @@ eventsCalendarNotificationsRouter.post('/:id/invite/toggle', requireOrganizer, a
       return c.json({ error: 'Event not found.' }, 404);
     }
 
-    const body = await c.req.json().catch(() => ({}));
+    const body = await /** @type {any} */ (c.req).json().catch(() => ({}));
     const newEnabled = body.enabled !== undefined
       ? (body.enabled ? 1 : 0)
       : (event.invite_enabled ? 0 : 1);

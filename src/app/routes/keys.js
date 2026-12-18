@@ -151,7 +151,7 @@ keysRouter.put('/identity', requireAuth, async (c) => {
   }
 
   try {
-    const body = await c.req.json().catch(() => null);
+    const body = await /** @type {any} */ (c.req).json().catch(() => null);
     if (!body || typeof body !== 'object') {
       return c.json({ error: 'Invalid JSON request body.' }, 400);
     }
@@ -479,7 +479,7 @@ keysRouter.post('/channel/:channelId/share', requireAuth, async (c) => {
   }
 
   try {
-    const body = await c.req.json().catch(() => null);
+    const body = await /** @type {any} */ (c.req).json().catch(() => null);
     if (!body || !Array.isArray(body.shares) || body.shares.length === 0) {
       return c.json({ error: 'Missing or empty shares array.' }, 400);
     }

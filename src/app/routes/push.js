@@ -132,7 +132,7 @@ pushRouter.post('/subscribe', requireAuth, async (c) => {
 
   let body;
   try {
-    body = await c.req.json();
+    body = await /** @type {any} */ (c.req).json();
   } catch (e) {
     return jsonError(c, 400, ERROR_CODES.VALIDATION_ERROR, 'Invalid JSON body.');
   }
@@ -187,7 +187,7 @@ pushRouter.put('/preferences', requireAuth, async (c) => {
 
   let body;
   try {
-    body = await c.req.json();
+    body = await /** @type {any} */ (c.req).json();
   } catch (e) {
     return jsonError(c, 400, ERROR_CODES.VALIDATION_ERROR, 'Invalid JSON body.');
   }
@@ -208,7 +208,7 @@ pushRouter.delete('/subscribe', requireAuth, async (c) => {
 
   let endpoint = '';
   try {
-    const body = await c.req.json();
+    const body = await /** @type {any} */ (c.req).json();
     if (body && typeof body.endpoint === 'string') endpoint = body.endpoint.trim();
   } catch (e) { /* optional body */ }
 

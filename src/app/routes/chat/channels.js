@@ -85,7 +85,7 @@ chatChannelsRouter.post('/channels', requireAuth, async (c) => {
   const chatDb = c.env && c.env.CHAT_DB;
   if (!chatDb) return c.json({ error: 'Chat database unavailable.' }, 500);
 
-  const body = await c.req.json().catch(() => ({}));
+  const body = await /** @type {any} */ (c.req).json().catch(() => ({}));
   let channelType = body.channel_type || 'text';
   const isDm = channelType === 'dm' || channelType === 'group_dm';
 
@@ -334,7 +334,7 @@ chatChannelsRouter.patch('/channels/:id', requireAuth, async (c) => {
     return c.json({ error: 'Access denied: only administrators can modify core or admin-configured boards.' }, 403);
   }
 
-  const body = await c.req.json().catch(() => ({}));
+  const body = await /** @type {any} */ (c.req).json().catch(() => ({}));
   const name = body.name !== undefined ? String(body.name).trim().slice(0, 80) : channel.name;
   if (!name) {
     return c.json({ error: 'Board name cannot be empty.' }, 400);

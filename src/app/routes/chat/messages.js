@@ -150,7 +150,7 @@ chatMessagesRouter.post('/channels/:id/read', requireAuth, async (c) => {
     return c.json({ error: 'Access denied: insufficient permissions to read this channel.' }, 403);
   }
 
-  const body = await c.req.json().catch(() => ({}));
+  const body = await /** @type {any} */ (c.req).json().catch(() => ({}));
   let targetMsgId = parseInt(body.last_read_message_id || '0', 10);
   if (isNaN(targetMsgId) || targetMsgId <= 0) {
     const latestRow = await chatDb.prepare(
@@ -206,7 +206,7 @@ chatMessagesRouter.post('/channels/:id/messages', requireAuth, async (c) => {
     }, 429);
   }
 
-  const body = await c.req.json().catch(() => ({}));
+  const body = await /** @type {any} */ (c.req).json().catch(() => ({}));
   const content = typeof body.content === 'string' ? body.content.trim() : '';
   if (!content && (!Array.isArray(body.attachment_ids) || body.attachment_ids.length === 0)) {
     return c.json({ error: 'Message content or attachment is required.' }, 400);
@@ -454,7 +454,7 @@ chatMessagesRouter.patch('/messages/:id', requireAuth, async (c) => {
     return c.json({ error: 'Access denied: only the message author can edit this message.' }, 403);
   }
 
-  const body = await c.req.json().catch(() => ({}));
+  const body = await /** @type {any} */ (c.req).json().catch(() => ({}));
   const newContent = typeof body.content === 'string' ? body.content.trim() : '';
   if (!newContent) {
     return c.json({ error: 'Updated content is required.' }, 400);
@@ -608,7 +608,7 @@ chatMessagesRouter.post('/messages/:id/reactions', requireAuth, async (c) => {
   const blockResp = await rejectIfDmPeerBlocked(c, chatDb, channel, user.id);
   if (blockResp) return blockResp;
 
-  const body = await c.req.json().catch(() => ({}));
+  const body = await /** @type {any} */ (c.req).json().catch(() => ({}));
   const emoji = typeof body.emoji === 'string' ? body.emoji.trim() : '';
   if (!emoji || emoji.length > 16) {
     return c.json({ error: 'Valid emoji is required.' }, 400);
@@ -725,7 +725,7 @@ async function hideMessageHandler(c) {
     }
   }
 
-  const body = await c.req.json().catch(() => ({}));
+  const body = await /** @type {any} */ (c.req).json().catch(() => ({}));
   const reason = typeof body.reason === 'string' ? body.reason.trim() : '';
   if (reason.length < 3 || reason.length > 300) {
     return c.json({ error: 'A stated reason (3–300 characters) is required to hide a message.' }, 400);

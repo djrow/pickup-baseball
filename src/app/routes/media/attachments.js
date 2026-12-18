@@ -67,7 +67,7 @@ mediaAttachmentsRouter.post('/init', requireAuth, async (c) => {
   const chatDb = c.env && c.env.CHAT_DB;
   if (!chatDb) return c.json({ error: 'Chat database unavailable.' }, 500);
 
-  const body = await c.req.json().catch(() => ({}));
+  const body = await /** @type {any} */ (c.req).json().catch(() => ({}));
   const channelParam = body.channel_id;
   // eslint-disable-next-line no-control-regex -- strip ASCII control characters from uploaded file names
   const fileName = String(body.file_name || '').replace(/[\x00-\x1F\x7F]/g, '').trim();
@@ -301,7 +301,7 @@ mediaAttachmentsRouter.post('/:id/complete', requireAuth, async (c) => {
     return c.json({ error: 'Attachment is already finalized and cannot be modified.' }, 409);
   }
 
-  const body = await c.req.json().catch(() => ({}));
+  const body = await /** @type {any} */ (c.req).json().catch(() => ({}));
   const requestedDriveId = body.drive_file_id || body.gdrive_file_id || null;
   if (requestedDriveId && attachment.storage_provider !== 'gdrive') {
     return c.json({ error: 'Cannot bind external Google Drive file ID to a non-Drive attachment.' }, 403);
@@ -511,7 +511,7 @@ mediaAttachmentsRouter.post('/:id/promote-to-gallery', requireAdmin, async (c) =
     return c.json({ error: 'Private DM and invite-only board attachments cannot be promoted to the public gallery.' }, 400);
   }
 
-  const body = await c.req.json().catch(() => ({}));
+  const body = await /** @type {any} */ (c.req).json().catch(() => ({}));
   const title = String(body.title || attachment.file_name || 'Clubhouse Highlight').trim();
   const caption = String(body.caption || '').trim();
   const album = String(body.album || 'Clubhouse Highlights').trim();

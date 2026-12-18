@@ -146,7 +146,7 @@ authProfileMediaRouter.put('/profile', requireAuth, async (c) => {
   const db = c.env && (c.env.BASEBALL_DB || c.env.DB);
   if (!db) return c.json({ error: 'Database unavailable.' }, 500);
   try {
-    const body = await c.req.json();
+    const body = await /** @type {any} */ (c.req).json();
     const { name, bio, walkup_song } = body || {};
     if (!name || !String(name).trim()) {
       return c.json({ error: 'Name cannot be empty.' }, 400);
@@ -786,7 +786,7 @@ authProfileMediaRouter.put('/consent', requireAuth, async (c) => {
   if (!db) return c.json({ error: 'Database unavailable.' }, 500);
 
   try {
-    const body = await c.req.json().catch(() => ({}));
+    const body = await /** @type {any} */ (c.req).json().catch(() => ({}));
     await applyMemberProfileAndConsents(db, user, body, null, c.env);
     const { policyVersion, policySha256 } = await getConsentPolicyMetadata(c.env);
     return c.json({
@@ -808,7 +808,7 @@ async function handleClubhouseOptInToggle(c) {
   if (!db) return c.json({ error: 'Database unavailable.' }, 500);
 
   try {
-    const body = await c.req.json().catch(() => ({}));
+    const body = await /** @type {any} */ (c.req).json().catch(() => ({}));
     const rawFlag = body.opted_in !== undefined ? body.opted_in : body.clubhouse_opted_in;
     if (rawFlag === undefined) {
       return c.json({ error: 'opted_in boolean is required.' }, 400);

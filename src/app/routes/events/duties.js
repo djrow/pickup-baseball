@@ -34,7 +34,7 @@ eventsDutiesRouter.get('/default-duties', async (c) => {
 
 eventsDutiesRouter.put('/default-duties', requireAdmin, async (c) => {
   try {
-    const { duties } = await c.req.json();
+    const { duties } = await /** @type {any} */ (c.req).json();
     if (!Array.isArray(duties)) {
       return c.json({ error: 'duties array is required.' }, 400);
     }
@@ -82,7 +82,7 @@ eventsDutiesRouter.post('/:id/duties', requireOrganizer, async (c) => {
     const event = await c.env.DB.prepare('SELECT id FROM events WHERE id = ?').bind(eventId).first();
     if (!event) return c.json({ error: 'Event not found.' }, 404);
 
-    const body = await c.req.json();
+    const body = await /** @type {any} */ (c.req).json();
     const { title, description, slots_needed } = body;
     if (!title || !String(title).trim()) {
       return c.json({ error: 'Task title is required.' }, 400);
@@ -127,7 +127,7 @@ eventsDutiesRouter.put('/:id/duties/:dutyId', requireOrganizer, async (c) => {
     const existing = await c.env.DB.prepare('SELECT * FROM event_duties WHERE id = ? AND event_id = ?').bind(dutyId, eventId).first();
     if (!existing) return c.json({ error: 'Task not found.' }, 404);
 
-    const body = await c.req.json();
+    const body = await /** @type {any} */ (c.req).json();
     const { title, description, slots_needed } = body;
 
     if (title !== undefined && (!title || !String(title).trim())) {

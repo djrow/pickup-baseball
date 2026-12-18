@@ -85,7 +85,7 @@ async function authorizeBpSignupMutation(c, db, eventId, signupId, actionLabel) 
 
   const isOwner = Boolean(user && existing.user_id && existing.user_id === user.id);
 
-  const body = await c.req.json().catch(() => ({}));
+  const body = await /** @type {any} */ (c.req).json().catch(() => ({}));
   const managementToken = body.management_token || c.req.query('token');
   let isGuestOwner = false;
   if (managementToken && existing.attendee_id) {
@@ -191,7 +191,7 @@ eventsBpRouter.post('/:id/bp-order', async (c) => {
       return c.json({ error: 'Batting practice is unavailable because this game was called for rain or cancelled.' }, 400);
     }
 
-    const body = await c.req.json().catch(() => ({}));
+    const body = await /** @type {any} */ (c.req).json().catch(() => ({}));
     if (!user && !(await verifyTurnstileIfConfigured(c.env, body.cf_turnstile_response, clientIp))) {
       return c.json({ error: 'Bot verification failed. Please refresh and try again.' }, 403);
     }

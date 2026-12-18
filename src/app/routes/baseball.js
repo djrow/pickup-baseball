@@ -243,7 +243,7 @@ baseballRouter.post('/events/:eventId/quick-rsvp', requireAuth, async (c) => {
     return c.json({ error: 'RSVPs are closed because this game has been called for rainout or cancelled.' }, 400);
   }
 
-  const body = await c.req.json().catch(() => ({}));
+  const body = await /** @type {any} */ (c.req).json().catch(() => ({}));
   const targetStatus = body.status === 'declined' ? 'declined' : 'attending';
   const rawPlayers = parseInt(body.players_count, 10);
   const rawSpectators = parseInt(body.spectators_count, 10);
@@ -441,7 +441,7 @@ baseballRouter.post('/events/:eventId/quick-bp', requireAuth, async (c) => {
     return c.json({ error: 'Batting practice signups are locked for rained-out or cancelled games.' }, 400);
   }
 
-  const body = await c.req.json().catch(() => ({}));
+  const body = await /** @type {any} */ (c.req).json().catch(() => ({}));
   const action = String(body.action || 'claim').toLowerCase();
   const isBpManager = Boolean(
     user && (

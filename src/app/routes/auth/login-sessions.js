@@ -50,7 +50,7 @@ authLoginSessionsRouter.post('/request-code', handleSendCode);
 
 authLoginSessionsRouter.post('/verify-code', async (c) => {
   try {
-    const body = await c.req.json();
+    const body = await /** @type {any} */ (c.req).json();
     const { email, code } = body;
     if (!email || !code) {
       return c.json({ error: 'Email and 6-digit verification code are required.' }, 400);

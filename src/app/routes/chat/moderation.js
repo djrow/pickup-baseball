@@ -38,7 +38,7 @@ chatModerationRouter.post('/reports', requireAuth, async (c) => {
   const baseballDb = c.env && (c.env.BASEBALL_DB || c.env.DB);
   if (!chatDb) return c.json({ error: 'Chat database unavailable.' }, 500);
 
-  const body = await c.req.json().catch(() => ({}));
+  const body = await /** @type {any} */ (c.req).json().catch(() => ({}));
   const targetType = String(body.target_type || '').trim().toLowerCase();
   const reason = typeof body.reason === 'string' ? body.reason.trim() : '';
 
@@ -239,7 +239,7 @@ chatModerationRouter.patch('/moderation/reports/:id', requireModerator, async (c
     }
   }
 
-  const body = await c.req.json().catch(() => ({}));
+  const body = await /** @type {any} */ (c.req).json().catch(() => ({}));
   const nextStatus = String(body.status || 'resolved').trim().toLowerCase();
   if (!['open', 'resolved', 'dismissed'].includes(nextStatus)) {
     return c.json({ error: "Invalid report status. Must be 'open', 'resolved', or 'dismissed'." }, 400);
@@ -361,7 +361,7 @@ chatModerationRouter.put('/moderation/users/:id/mute', requireModerator, async (
     return c.json({ error: 'Only an Administrator can blanket-mute an Event Organizer.' }, 403);
   }
 
-  const body = await c.req.json().catch(() => ({}));
+  const body = await /** @type {any} */ (c.req).json().catch(() => ({}));
   const shouldMute = body.muted !== undefined ? Boolean(body.muted) : true;
   const reason = typeof body.reason === 'string' ? body.reason.trim().slice(0, 300) : '';
 
@@ -443,7 +443,7 @@ chatModerationRouter.post('/mutes', requireAuth, async (c) => {
   const baseballDb = c.env && (c.env.BASEBALL_DB || c.env.DB);
   if (!chatDb) return c.json({ error: 'Chat database unavailable.' }, 500);
 
-  const body = await c.req.json().catch(() => ({}));
+  const body = await /** @type {any} */ (c.req).json().catch(() => ({}));
   const targetUserId = parseInt(body.muted_user_id !== undefined ? body.muted_user_id : body.user_id, 10);
   if (!targetUserId || isNaN(targetUserId)) {
     return c.json({ error: 'Valid muted_user_id is required.' }, 400);

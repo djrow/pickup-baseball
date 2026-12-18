@@ -342,7 +342,7 @@ authExportErasureRouter.delete('/me', requireAuth, async (c) => {
   const db = c.env && (c.env.BASEBALL_DB || c.env.DB);
   if (!db) return c.json({ error: 'Database unavailable.' }, 500);
 
-  const body = await c.req.json().catch(() => ({}));
+  const body = await /** @type {any} */ (c.req).json().catch(() => ({}));
   const providedCode = body.otp_code !== undefined
     ? body.otp_code
     : (body.code !== undefined ? body.code : (c.req.header('X-OTP-Code') || c.req.query('code') || ''));
@@ -402,7 +402,7 @@ authExportErasureRouter.post('/erasure/request', async (c) => {
       return c.json({ error: 'Too many erasure requests from your network. Please wait 10 minutes and try again.' }, 429);
     }
 
-    const body = await c.req.json().catch(() => ({}));
+    const body = await /** @type {any} */ (c.req).json().catch(() => ({}));
     const rawEmail = body && body.email != null ? String(body.email) : '';
     if (!isValidEmailAddress(rawEmail)) {
       return c.json({ error: 'A valid email address is required.' }, 400);
@@ -471,7 +471,7 @@ authExportErasureRouter.post('/erasure/confirm', async (c) => {
       return c.json({ error: 'Too many verification attempts. Please wait 10 minutes before trying again.' }, 429);
     }
 
-    const body = await c.req.json().catch(() => ({}));
+    const body = await /** @type {any} */ (c.req).json().catch(() => ({}));
     const rawEmail = body && body.email != null ? String(body.email) : '';
     const rawCode = body && body.code != null ? String(body.code) : '';
     if (!isValidEmailAddress(rawEmail) || !rawCode.trim()) {

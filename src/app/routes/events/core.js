@@ -642,7 +642,7 @@ eventsCoreRouter.post('/', requireOrganizer, async (c) => {
       title, description, location, location_url,
       event_date, max_players, use_default_duties,
       custom_duties, allowed_emails, auto_reminders
-    } = await c.req.json();
+    } = await /** @type {any} */ (c.req).json();
 
     if (!title || !String(title).trim() || !location || !String(location).trim() || !event_date) {
       return c.json({ error: 'Title, location, and event date/time are required.' }, 400);
@@ -737,7 +737,7 @@ eventsCoreRouter.put('/:id', requireOrganizer, async (c) => {
     if (!eventId || isNaN(eventId) || eventId <= 0) {
       return c.json({ error: 'Invalid event ID.' }, 400);
     }
-    const { title, description, location, location_url, event_date, max_players, actual_attendance, status, allowed_emails, invite_enabled, auto_reminders } = await c.req.json();
+    const { title, description, location, location_url, event_date, max_players, actual_attendance, status, allowed_emails, invite_enabled, auto_reminders } = await /** @type {any} */ (c.req).json();
 
     const existingEvent = await c.env.DB.prepare('SELECT * FROM events WHERE id = ?').bind(eventId).first();
     if (!existingEvent) {
