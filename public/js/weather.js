@@ -493,26 +493,33 @@
     return winner;
   }
 
+  function isValidForecastPayload(data) {
+    return Boolean(data && !data.error && data.hourly && Array.isArray(data.hourly.time) && data.hourly.time.length > 0);
+  }
+
   async function fetchForecast(lat, lon, onFreshData) {
     var coordSuffix = Number(lat).toFixed(4) + '_' + Number(lon).toFixed(4);
     var key = 'pbf_weather_cache_' + coordSuffix;
     var staleFallback = null;
     var staleFallbackTimestamp = 0;
     var staleFallbackAge = Infinity;
+    var MAX_STALE_FALLBACK_AGE_MS = 24 * 60 * 60 * 1000;
     var now = Date.now();
 
     // 1. Check in-memory cache
     var mem = inMemoryCache[key];
-    if (mem && mem.data) {
+    if (mem && isValidForecastPayload(mem.data)) {
       var memTs = Number(mem.timestamp) || now;
       var memAge = now - (mem.timestamp || 0);
       if (memAge < HEURISTIC_CONFIG.CACHE_TTL_MS) {
         lastUpdatedByCoord[key] = memTs;
         return mem.data;
       }
-      staleFallback = mem.data;
-      staleFallbackTimestamp = memTs;
-      staleFallbackAge = memAge;
+      if (memAge < MAX_STALE_FALLBACK_AGE_MS) {
+        staleFallback = mem.data;
+        staleFallbackTimestamp = memTs;
+        staleFallbackAge = memAge;
+      }
     }
 
     // 2. Check persistent localStorage, then sessionStorage (including any previous versioned key)
@@ -530,7 +537,7 @@
         }
         if (rawLocal) {
           var parsedLocal = JSON.parse(rawLocal);
-          if (parsedLocal && parsedLocal.data) {
+          if (parsedLocal && isValidForecastPayload(parsedLocal.data)) {
             var localTs = Number(parsedLocal.timestamp) || now;
             var localAge = now - (parsedLocal.timestamp || 0);
             if (localAge < HEURISTIC_CONFIG.CACHE_TTL_MS) {
@@ -538,7 +545,7 @@
               lastUpdatedByCoord[key] = localTs;
               return parsedLocal.data;
             }
-            if (localAge < staleFallbackAge) {
+            if (localAge < MAX_STALE_FALLBACK_AGE_MS && localAge < staleFallbackAge) {
               staleFallback = parsedLocal.data;
               staleFallbackTimestamp = localTs;
               staleFallbackAge = localAge;
@@ -553,7 +560,7 @@
         var raw = sessionStorage.getItem(key);
         if (raw) {
           var parsed = JSON.parse(raw);
-          if (parsed && parsed.data) {
+          if (parsed && isValidForecastPayload(parsed.data)) {
             var ssTs = Number(parsed.timestamp) || now;
             var ssAge = now - (parsed.timestamp || 0);
             if (ssAge < HEURISTIC_CONFIG.CACHE_TTL_MS) {
@@ -561,7 +568,7 @@
               lastUpdatedByCoord[key] = ssTs;
               return parsed.data;
             }
-            if (ssAge < staleFallbackAge) {
+            if (ssAge < MAX_STALE_FALLBACK_AGE_MS && ssAge < staleFallbackAge) {
               staleFallback = parsed.data;
               staleFallbackTimestamp = ssTs;
               staleFallbackAge = ssAge;
@@ -590,11 +597,14 @@
 
       var reqPromise = (async function() {
         try {
-          var res = await fetchWithTimeout(url, 5000, 2);
+          var res = await fetchWithTimeout(url, 8000, 2);
           if (!res.ok) {
             throw new Error('Open-Meteo request failed with HTTP ' + res.status);
           }
           var data = await res.json();
+          if (!isValidForecastPayload(data)) {
+            throw new Error('Open-Meteo returned invalid forecast payload');
+          }
 
           var cacheEntry = { timestamp: Date.now(), data: data };
           inMemoryCache[key] = cacheEntry;
@@ -840,7 +850,11 @@
           }
         : null;
       var data = await fetchForecast(coords.latitude, coords.longitude, onFresh);
-      return buildResult(data);
+      return buildResult(data) || {
+        available: false,
+        error: true,
+        message: 'Weather forecast temporarily unavailable'
+      };
     } catch (err) {
       console.warn('[Weather] Unable to load forecast:', err.message);
       return {

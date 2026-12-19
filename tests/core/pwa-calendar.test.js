@@ -95,7 +95,7 @@ module.exports = async function registerPwaCalendarTests(ctx, t9) {
 
     const indexPath = path.join(publicDir, 'index.html');
     const indexHtml = fs.readFileSync(indexPath, 'utf8');
-    assert.ok(indexHtml.includes('calendar.legend_prospective'), 'index.html must include prospective legend item');
+    assert.ok(!indexHtml.includes('class="calendar-legend"'), 'index.html must not include deprecated calendar-legend');
   });
 
   await t9.test('T9.10: Rolling 5-week schedule view: shows most recent past event alongside upcoming games', () => {
