@@ -432,7 +432,7 @@ module.exports = async function registerWeatherGalleryTests(ctx, t9) {
     vm.createContext(swrSandbox);
     vm.runInContext(weatherJsCode, swrSandbox);
     const swrWs = swrSandbox.window.WeatherService;
-    const bushrodKey = 'pbf_weather_cache_37.8427_-122.2699';
+    const bushrodKey = 'pbf_weather_cache_nbm_37.8427_-122.2699';
 
     // Case A: 1-hour-old cache (>30m, <4h) returns cached 60°F immediately AND pushes fresh 72°F to onUpdate
     swrStore.set(bushrodKey, JSON.stringify({ timestamp: Date.now() - (60 * 60 * 1000), data: makePayload(60) }));
@@ -444,6 +444,55 @@ module.exports = async function registerWeatherGalleryTests(ctx, t9) {
     await new Promise((r) => setTimeout(r, 25));
     assert.ok(updatedFc && updatedFc.temperature === 72, 'Background SWR refresh must invoke onUpdate with live 72°F forecast');
     assert.equal(fetchCalls[0].init && fetchCalls[0].init.cache, 'no-store', 'Weather fetch must bypass browser HTTP cache with cache: no-store');
+    assert.ok(fetchCalls[0].url.includes('models=best_match,ncep_nbm_conus'), 'Weather fetch must request best_match and ncep_nbm_conus models');
+
+    // Unit tests for normalizeForecastPayload (NBM primary + best_match per-index fallback + unsuffixed passthrough)
+    const nbmMerged = swrWs.normalizeForecastPayload({
+      hourly: {
+        time: ['2026-11-08T12:00', '2026-11-08T13:00'],
+        precipitation_ncep_nbm_conus: [0.02, 0.0],
+        precipitation_best_match: [0.45, 0.0],
+        weathercode_ncep_nbm_conus: [2, 1],
+        weathercode_best_match: [63, 3],
+        temperature_2m_ncep_nbm_conus: [64, 66],
+        temperature_2m_best_match: [60, 61],
+        wind_speed_10m_ncep_nbm_conus: [7, 8],
+        wind_speed_10m_best_match: [12, 14],
+        direct_radiation_ncep_nbm_conus: [520, null],
+        direct_radiation_best_match: [410, 480],
+        cloud_cover_low_best_match: [15, 20],
+        cloud_cover_mid_best_match: [10, 5],
+        cloud_cover_high_best_match: [5, 0]
+      },
+      daily: {
+        time: ['2026-11-08'],
+        precipitation_sum_ncep_nbm_conus: [0.05],
+        precipitation_sum_best_match: [0.55],
+        uv_index_max_best_match: [5]
+      }
+    });
+    assert.deepEqual(nbmMerged.hourly.precipitation, [0.02, 0.0], 'NBM hourly precipitation must win over best_match');
+    assert.deepEqual(nbmMerged.hourly.weathercode, [2, 1], 'NBM weathercode must win over best_match');
+    assert.deepEqual(nbmMerged.hourly.temperature_2m, [64, 66], 'NBM temperature must win over best_match');
+    assert.deepEqual(nbmMerged.hourly.wind_speed_10m, [7, 8], 'NBM wind speed must win over best_match');
+    assert.deepEqual(nbmMerged.hourly.direct_radiation, [520, 480], 'Null NBM direct_radiation hour must fall back to best_match');
+    assert.deepEqual(nbmMerged.hourly.cloud_cover_low, [15, 20], 'Missing NBM cloud_cover_low must fall back to best_match');
+    assert.deepEqual(nbmMerged.hourly.cloud_cover_mid, [10, 5], 'Missing NBM cloud_cover_mid must fall back to best_match');
+    assert.deepEqual(nbmMerged.hourly.cloud_cover_high, [5, 0], 'Missing NBM cloud_cover_high must fall back to best_match');
+    assert.deepEqual(nbmMerged.daily.precipitation_sum, [0.05], 'NBM daily precipitation_sum must win over best_match');
+    assert.deepEqual(nbmMerged.daily.uv_index_max, [5], 'Missing NBM uv_index_max must fall back to best_match');
+
+    const nonConusMerged = swrWs.normalizeForecastPayload({
+      hourly: {
+        time: ['2026-11-08T12:00'],
+        precipitation_ncep_nbm_conus: [null],
+        precipitation_best_match: [0.12]
+      }
+    });
+    assert.deepEqual(nonConusMerged.hourly.precipitation, [0.12], 'Non-CONUS all-null NBM array must fall back to best_match');
+
+    const unsuffixedInput = { hourly: { time: ['2026-11-08T12:00'], precipitation: [0.01] }, daily: { time: ['2026-11-08'], precipitation_sum: [0.01] } };
+    assert.equal(swrWs.normalizeForecastPayload(unsuffixedInput), unsuffixedInput, 'Unsuffixed single-model payload must pass through unchanged');
 
     // Case B: 6-hour-old cache (>4h) must NOT return yesterday/stale 55°F — must await fresh 75°F live response
     const swrStoreOld = new Map([[bushrodKey, JSON.stringify({ timestamp: Date.now() - (6 * 60 * 60 * 1000), data: makePayload(55) })]]);

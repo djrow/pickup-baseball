@@ -409,6 +409,7 @@ interface WeatherServiceFacade {
   getPacificDateParts(dateInput?: Date | string | number): Record<string, any>;
   getPacificTodayDateKey(): string;
   fetchForecast(lat: number, lon: number, onFreshData?: ((data: any) => void) | null): Promise<any>;
+  normalizeForecastPayload(data: any): any;
   prefetchDefault(): void;
   calculateFieldDrainage(hourlyData: any, targetIso: string): Record<string, any>;
   buildDailyForecast(dailyData: any): any[];

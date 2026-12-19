@@ -493,13 +493,81 @@
     return winner;
   }
 
+  var WEATHER_CACHE_PREFIX = 'pbf_weather_cache_nbm_';
+
+  function normalizeModelSection(section) {
+    if (!section || typeof section !== 'object') return section;
+    var keys = Object.keys(section);
+    var nbmSuffix = '_ncep_nbm_conus';
+    var bestSuffix = '_best_match';
+    var baseNames = {};
+    var hasSuffixed = false;
+
+    for (var i = 0; i < keys.length; i++) {
+      var k = keys[i];
+      if (k.length > nbmSuffix.length && k.slice(-nbmSuffix.length) === nbmSuffix) {
+        baseNames[k.slice(0, -nbmSuffix.length)] = true;
+        hasSuffixed = true;
+      } else if (k.length > bestSuffix.length && k.slice(-bestSuffix.length) === bestSuffix) {
+        baseNames[k.slice(0, -bestSuffix.length)] = true;
+        hasSuffixed = true;
+      }
+    }
+    if (!hasSuffixed) return section;
+
+    var out = {};
+    for (var j = 0; j < keys.length; j++) {
+      var key = keys[j];
+      if (
+        !(key.length > nbmSuffix.length && key.slice(-nbmSuffix.length) === nbmSuffix) &&
+        !(key.length > bestSuffix.length && key.slice(-bestSuffix.length) === bestSuffix)
+      ) {
+        out[key] = section[key];
+      }
+    }
+
+    var bases = Object.keys(baseNames);
+    for (var b = 0; b < bases.length; b++) {
+      var base = bases[b];
+      var nbmArr = Array.isArray(section[base + nbmSuffix]) ? section[base + nbmSuffix] : null;
+      var bestArr = Array.isArray(section[base + bestSuffix]) ? section[base + bestSuffix] : null;
+      if (!nbmArr && !bestArr) continue;
+      if (!nbmArr) {
+        out[base] = bestArr;
+        continue;
+      }
+      if (!bestArr) {
+        out[base] = nbmArr;
+        continue;
+      }
+      var len = Math.max(nbmArr.length, bestArr.length);
+      var merged = new Array(len);
+      for (var idx = 0; idx < len; idx++) {
+        var nVal = idx < nbmArr.length ? nbmArr[idx] : null;
+        merged[idx] = nVal != null ? nVal : (idx < bestArr.length ? bestArr[idx] : null);
+      }
+      out[base] = merged;
+    }
+    return out;
+  }
+
+  function normalizeForecastPayload(data) {
+    if (!data || typeof data !== 'object') return data;
+    var normHourly = data.hourly ? normalizeModelSection(data.hourly) : data.hourly;
+    var normDaily = data.daily ? normalizeModelSection(data.daily) : data.daily;
+    if (normHourly === data.hourly && normDaily === data.daily) {
+      return data;
+    }
+    return Object.assign({}, data, { hourly: normHourly, daily: normDaily });
+  }
+
   function isValidForecastPayload(data) {
     return Boolean(data && !data.error && data.hourly && Array.isArray(data.hourly.time) && data.hourly.time.length > 0);
   }
 
   async function fetchForecast(lat, lon, onFreshData) {
     var coordSuffix = Number(lat).toFixed(4) + '_' + Number(lon).toFixed(4);
-    var key = 'pbf_weather_cache_' + coordSuffix;
+    var key = WEATHER_CACHE_PREFIX + coordSuffix;
     var staleFallback = null;
     var staleFallbackTimestamp = 0;
     var staleFallbackAge = Infinity;
@@ -522,19 +590,10 @@
       }
     }
 
-    // 2. Check persistent localStorage, then sessionStorage (including any previous versioned key)
+    // 2. Check persistent localStorage, then sessionStorage
     try {
       if (typeof localStorage !== 'undefined') {
         var rawLocal = localStorage.getItem(key);
-        if (!rawLocal) {
-          for (var li = 0; li < localStorage.length; li++) {
-            var lk = localStorage.key(li);
-            if (lk && lk.indexOf('pbf_weather_v') === 0 && lk.indexOf(coordSuffix) !== -1) {
-              rawLocal = localStorage.getItem(lk);
-              break;
-            }
-          }
-        }
         if (rawLocal) {
           var parsedLocal = JSON.parse(rawLocal);
           if (parsedLocal && isValidForecastPayload(parsedLocal.data)) {
@@ -593,7 +652,8 @@
         '&precipitation_unit=inch' +
         '&timezone=America%2FLos_Angeles' +
         '&forecast_days=10' +
-        '&past_days=6';
+        '&past_days=6' +
+        '&models=best_match,ncep_nbm_conus';
 
       var reqPromise = (async function() {
         try {
@@ -601,7 +661,7 @@
           if (!res.ok) {
             throw new Error('Open-Meteo request failed with HTTP ' + res.status);
           }
-          var data = await res.json();
+          var data = normalizeForecastPayload(await res.json());
           if (!isValidForecastPayload(data)) {
             throw new Error('Open-Meteo returned invalid forecast payload');
           }
@@ -832,7 +892,7 @@
     if (!parts) return null;
 
     var coords = await resolveCoordsForLocation(locationStr);
-    var coordKey = 'pbf_weather_cache_' + Number(coords.latitude).toFixed(4) + '_' + Number(coords.longitude).toFixed(4);
+    var coordKey = WEATHER_CACHE_PREFIX + Number(coords.latitude).toFixed(4) + '_' + Number(coords.longitude).toFixed(4);
     var buildResult = function(rawData) {
       var drainage = calculateFieldDrainage(rawData.hourly, parts.hourKey, rawData.daily);
       if (drainage && drainage.available) {
@@ -883,6 +943,7 @@
   W.getPacificDateParts = getPacificDateParts;
   W.getPacificTodayDateKey = getPacificTodayDateKey;
   W.getForecastForGame = getForecastForGame;
+  W.normalizeForecastPayload = normalizeForecastPayload;
   W.formatUpdatedAgo = formatUpdatedAgo;
   W.renderUpdatedStampHtml = renderUpdatedStampHtml;
   W.syncUpdatedStampVisibility = syncUpdatedStampVisibility;
@@ -901,6 +962,7 @@
     getPacificDateParts: getPacificDateParts,
     getPacificTodayDateKey: getPacificTodayDateKey,
     fetchForecast: fetchForecast,
+    normalizeForecastPayload: normalizeForecastPayload,
     prefetchDefault: prefetchDefault,
     calculateFieldDrainage: calculateFieldDrainage,
     buildDailyForecast: buildDailyForecast,
