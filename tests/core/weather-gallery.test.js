@@ -312,6 +312,27 @@ module.exports = async function registerWeatherGalleryTests(ctx, t9) {
     assert.ok(rainLineMatch && rainLineMatch[1].trim().split(/\s+/).length === 120, '5-day hourly rainfall line must plot all 120 individual hours (24h x 5 days)');
     assert.ok(surfLineMatch && surfLineMatch[1].trim().split(/\s+/).length === 120, '5-day surface water line must plot all 120 individual hours (24h x 5 days)');
 
+    // Verify dual independent Y-axes: sustained light rain accumulates high surface water without squashing hourly rain line
+    const steadyPrecip = fiveDayTimes.map((t) => (t.startsWith('2026-11-05') || t.startsWith('2026-11-06') ? 0.08 : (t === '2026-11-08T10:00' ? 0.06 : 0)));
+    const rSteady = ws.calculateFieldDrainage({
+      time: fiveDayTimes,
+      precipitation: steadyPrecip,
+      temperature_2m: fiveDayTemps,
+      weathercode: fiveDayCodes
+    }, '2026-11-08T12:00', {
+      time: fiveDayDates,
+      precipitation_sum: [0, 1.92, 1.92, 0, 0.06]
+    });
+    ws.renderAssistantWidget('smart-rainout-widget', rSteady, { locationName: 'Bushrod Park Field 1' });
+    const dualAxisHtml = mockWidgetContainer.innerHTML;
+    assert.ok(dualAxisHtml.includes('pbf-rainplot-axis is-rain') && dualAxisHtml.includes('pbf-rainplot-axis is-surface'), '5-day plot must render separate left (hourly rain) and right (surface water) Y-axis labels');
+    assert.ok(dualAxisHtml.includes('Hourly rain (L: in/hr)') && dualAxisHtml.includes('Surface water (R: in)'), '5-day plot legend must label left and right axes');
+    const leftTopMatch = dualAxisHtml.match(/class="pbf-rainplot-axis is-rain">([^<]+)</);
+    const rightTopMatch = dualAxisHtml.match(/class="pbf-rainplot-axis is-surface">([^<]+)</);
+    assert.ok(leftTopMatch && rightTopMatch, '5-day plot must render top scale values for both axes');
+    assert.ok(parseFloat(rightTopMatch[1]) > parseFloat(leftTopMatch[1]) * 3, 'Surface water axis max must scale independently above hourly rain axis max');
+    assert.ok(dualAxisHtml.includes('hourly-axis-max rain') && dualAxisHtml.includes('hourly-axis-max surface'), 'Game-day hourly bar chart must render separate rain and surface water scale headers');
+
     // Verify weather "Updated ..." relative timestamp formatting & single-visible-stamp invariant
     assert.equal(typeof ws.formatUpdatedAgo, 'function');
     assert.equal(typeof ws.renderUpdatedStampHtml, 'function');

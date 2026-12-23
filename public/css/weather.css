@@ -341,6 +341,21 @@
   line-height: 1;
 }
 
+.hourly-axis-max-pair {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  font-variant-numeric: tabular-nums;
+}
+
+.hourly-axis-max.rain {
+  color: #0369a1;
+}
+
+.hourly-axis-max.surface {
+  color: #b45309;
+}
+
 .hourly-axis-val {
   height: 14px;
   line-height: 14px;
@@ -465,11 +480,13 @@
 }
 
 [data-theme="dark"] .hourly-axis-val.rain,
+[data-theme="dark"] .hourly-axis-max.rain,
 [data-theme="dark"] .drainage-val-row.rain.has-value {
   color: #38bdf8;
 }
 
 [data-theme="dark"] .hourly-axis-val.surface,
+[data-theme="dark"] .hourly-axis-max.surface,
 [data-theme="dark"] .drainage-val-row.surface.has-value {
   color: #fbbf24;
 }
@@ -676,6 +693,18 @@
   fill: var(--text-muted);
 }
 
+.pbf-rainplot-axis.is-rain {
+  fill: #2563eb;
+}
+
+[data-theme="dark"] .pbf-rainplot-axis.is-rain {
+  fill: #60a5fa;
+}
+
+.pbf-rainplot-axis.is-surface {
+  fill: var(--primary);
+}
+
 .pbf-rainplot-rainarea {
   fill: #2563eb;
   fill-opacity: 0.14;
@@ -738,6 +767,19 @@
   font-size: 0.62rem;
   font-weight: 800;
   color: var(--text-muted);
+}
+
+.pbf-5day-gutter.is-rain {
+  color: #2563eb;
+}
+
+[data-theme="dark"] .pbf-5day-gutter.is-rain {
+  color: #60a5fa;
+}
+
+.pbf-5day-gutter.is-surface {
+  border-right: none;
+  color: var(--primary);
 }
 
 .pbf-5day-col {

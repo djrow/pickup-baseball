@@ -107,7 +107,7 @@
     var W = 640;
     var H = options.compact ? 68 : 82;
     var padL = 32;
-    var padR = 4;
+    var padR = 32;
     var padT = 10;
     var padB = 6;
     var plotW = W - padL - padR;
@@ -118,19 +118,23 @@
 
     // Group hourly readings by date & exact hour (0..23) so all 120 hours align 1:1 above the 5 daily columns
     var byDateMap = {};
-    var peakRate5d = 0.25;
-    var peakEsm5d = 0.35;
+    var peakRate5d = 0;
+    var peakEsm5d = 0;
     for (var si = 0; si < fiveDaySeries.length; si++) {
       var sItem = fiveDaySeries[si];
       var sDate = sItem.time ? sItem.time.split('T')[0] : '';
       var sHr = sItem.time && sItem.time.indexOf('T') !== -1 ? parseInt(sItem.time.split('T')[1].split(':')[0], 10) : 0;
       if (!byDateMap[sDate]) byDateMap[sDate] = {};
       byDateMap[sDate][sHr] = sItem;
-      if ((Number(sItem.rain) || 0) > peakRate5d) peakRate5d = Number(sItem.rain) || 0;
-      if ((Number(sItem.surfaceWater) || 0) > peakEsm5d) peakEsm5d = Number(sItem.surfaceWater) || 0;
+      var rNum = Number(sItem.rain) || 0;
+      var eNum = Number(sItem.surfaceWater) || 0;
+      if (rNum > peakRate5d) peakRate5d = rNum;
+      if (eNum > peakEsm5d) peakEsm5d = eNum;
     }
-    var maxScale = Math.max(peakRate5d, peakEsm5d, 0.30);
-    var midScale = maxScale / 2;
+    var rainMaxScale = Math.max(peakRate5d, 0.25);
+    var rainMidScale = rainMaxScale / 2;
+    var esmMaxScale = Math.max(peakEsm5d, 0.35);
+    var esmMidScale = esmMaxScale / 2;
 
     // True 1-hour resolution (24 hourly points per day = 120 points across 5 days)
     var rainPts = [];
@@ -156,11 +160,12 @@
         var rainVal = it ? (Number(it.rain) || 0) : 0;
         var esmVal = it && it.surfaceWater != null ? (Number(it.surfaceWater) || 0) : null;
 
-        var ry = baseY - Math.min(plotH, (rainVal / maxScale) * plotH);
+        var ry = baseY - Math.min(plotH, (rainVal / rainMaxScale) * plotH);
         rainPts.push(px.toFixed(1) + ',' + ry.toFixed(1));
 
+        var sy = null;
         if (esmVal != null) {
-          var sy = baseY - Math.min(plotH, (esmVal / maxScale) * plotH);
+          sy = baseY - Math.min(plotH, (esmVal / esmMaxScale) * plotH);
           curvePts.push(px.toFixed(1) + ',' + sy.toFixed(1));
         }
 
@@ -168,7 +173,7 @@
           var hLbl = (hr === 0 ? '12a' : (hr < 12 ? (hr + 'a') : (hr === 12 ? '12p' : ((hr - 12) + 'p'))));
           var tip = (dayObj.dayName || '') + ' ' + hLbl + ' · Rain: ' + rainVal.toFixed(2) + '"/hr' +
             (esmVal != null ? (' · Surface water: ' + esmVal.toFixed(2) + '"') : '');
-          var dotY = rainVal >= 0.01 ? ry : (baseY - Math.min(plotH, ((esmVal || 0) / maxScale) * plotH));
+          var dotY = rainVal >= 0.01 ? ry : (sy != null ? sy : baseY);
           var dotCls = rainVal >= 0.35 ? 'pbf-rainplot-dot is-heavy' : (rainVal >= 0.01 ? 'pbf-rainplot-dot' : 'pbf-rainplot-dot is-surface');
           hitMarkers.push('<circle class="' + dotCls + '" cx="' + px.toFixed(1) + '" cy="' + dotY.toFixed(1) + '" r="2.2"><title>' + escW(tip) + '</title></circle>');
         }
@@ -183,13 +188,14 @@
     }
 
     var gridLines = [
-      { val: maxScale, lbl: maxScale.toFixed(2) + '"' },
-      { val: midScale, lbl: midScale.toFixed(2) + '"' },
-      { val: 0, lbl: '0"' }
+      { frac: 1, rainLbl: rainMaxScale.toFixed(2) + '"', esmLbl: esmMaxScale.toFixed(2) + '"' },
+      { frac: 0.5, rainLbl: rainMidScale.toFixed(2) + '"', esmLbl: esmMidScale.toFixed(2) + '"' },
+      { frac: 0, rainLbl: '0"', esmLbl: '0"' }
     ].map(function(g) {
-      var gy = padT + plotH * (1 - g.val / maxScale);
-      return '<line x1="' + padL + '" y1="' + gy.toFixed(1) + '" x2="' + (W - padR) + '" y2="' + gy.toFixed(1) + '" class="' + (g.val === 0 ? 'pbf-rainplot-base' : 'pbf-rainplot-grid') + '"/>' +
-        '<text x="2" y="' + (gy + 3).toFixed(1) + '" class="pbf-rainplot-axis">' + g.lbl + '</text>';
+      var gy = padT + plotH * (1 - g.frac);
+      return '<line x1="' + padL + '" y1="' + gy.toFixed(1) + '" x2="' + (W - padR) + '" y2="' + gy.toFixed(1) + '" class="' + (g.frac === 0 ? 'pbf-rainplot-base' : 'pbf-rainplot-grid') + '"/>' +
+        '<text x="2" y="' + (gy + 3).toFixed(1) + '" class="pbf-rainplot-axis is-rain">' + g.rainLbl + '</text>' +
+        '<text x="' + (W - 2) + '" y="' + (gy + 3).toFixed(1) + '" text-anchor="end" class="pbf-rainplot-axis is-surface">' + g.esmLbl + '</text>';
     }).join('');
 
     var vDivs = '';
@@ -212,8 +218,8 @@
 
     var legendHtml =
       '<span class="pbf-rainplot-legend">' +
-        '<span><span class="pbf-leg-rain"></span>Hourly rain (in/hr)</span>' +
-        '<span><span class="pbf-leg-line"></span>Surface water (in)</span>' +
+        '<span><span class="pbf-leg-rain"></span>Hourly rain (L: in/hr)</span>' +
+        '<span><span class="pbf-leg-line"></span>Surface water (R: in)</span>' +
         '<strong>5d: ' + escW(r.rainfall5DayFormatted) + '</strong>' +
       '</span>';
 
@@ -227,15 +233,16 @@
     return '<div class="pbf-tel-section' + (options.compact ? ' is-compact' : '') + '">' +
       headerHtml +
       '<div class="pbf-rainplot-card">' +
-        '<svg class="pbf-rainplot-svg' + (options.compact ? ' is-compact' : '') + '" viewBox="0 0 ' + W + ' ' + H + '" preserveAspectRatio="none" role="img" aria-label="Hourly rainfall line and surface water line across the 5-day lookback ending on game day">' +
+        '<svg class="pbf-rainplot-svg' + (options.compact ? ' is-compact' : '') + '" viewBox="0 0 ' + W + ' ' + H + '" preserveAspectRatio="none" role="img" aria-label="Hourly rainfall line (left axis) and surface water accumulator line (right axis) across the 5-day lookback ending on game day">' +
           gameBandHtml + gridLines + vDivs + rainAreaHtml +
           (rainPts.length > 1 ? '<polyline class="pbf-rainplot-rainline" points="' + rainPts.join(' ') + '"/>' : '') +
           (curvePts.length > 1 ? '<polyline class="pbf-rainplot-curve" points="' + curvePts.join(' ') + '"/>' : '') +
           hitMarkers.join('') +
         '</svg>' +
-        '<div class="pbf-5day-aligned" style="grid-template-columns: 32px repeat(' + numDays + ', minmax(0, 1fr));">' +
-          '<div class="pbf-5day-gutter">5d</div>' +
+        '<div class="pbf-5day-aligned" style="grid-template-columns: 5% repeat(' + numDays + ', minmax(0, 1fr)) 5%;">' +
+          '<div class="pbf-5day-gutter is-rain" title="Left axis: Hourly rainfall (in/hr)">5d</div>' +
           alignedCols +
+          '<div class="pbf-5day-gutter is-surface" title="Right axis: Surface water accumulator (in)">in</div>' +
         '</div>' +
       '</div>' +
     '</div>';
@@ -360,11 +367,12 @@
         if (gr > maxDayRain) maxDayRain = gr;
         if (gs > maxDaySurface) maxDaySurface = gs;
       }
-      var scaleMax = Math.max(maxDayRain, maxDaySurface, 0.25);
+      var rainScaleMax = Math.max(maxDayRain, 0.25);
+      var surfaceScaleMax = Math.max(maxDaySurface, 0.25);
       var puddleThreshold = W.HEURISTIC_CONFIG.THRESHOLDS.DAMP_MAX;
       var guideHtml = '';
-      if (scaleMax >= puddleThreshold) {
-        var guideTopPx = Math.max(19, Math.min(66, Math.round(19 + (1 - (puddleThreshold / scaleMax)) * 48)));
+      if (surfaceScaleMax >= puddleThreshold) {
+        var guideTopPx = Math.max(19, Math.min(66, Math.round(19 + (1 - (puddleThreshold / surfaceScaleMax)) * 48)));
         guideHtml = '<div class="hourly-threshold-guide" style="top: ' + guideTopPx + 'px;" title="Puddle Alert threshold: ' + puddleThreshold.toFixed(2) + '&quot; surface water"></div>';
       }
       var firstGameColMarked = false;
@@ -379,8 +387,8 @@
         var surfaceVal = Number(item.surfaceWater) || 0;
         var hasRain = rainVal >= 0.005;
         var hasSurface = surfaceVal >= 0.005;
-        var rainBarHeight = hasRain ? Math.min(100, Math.max(8, Math.round((rainVal / scaleMax) * 100))) : 3;
-        var surfaceBarHeight = hasSurface ? Math.min(100, Math.max(8, Math.round((surfaceVal / scaleMax) * 100))) : 3;
+        var rainBarHeight = hasRain ? Math.min(100, Math.max(8, Math.round((rainVal / rainScaleMax) * 100))) : 3;
+        var surfaceBarHeight = hasSurface ? Math.min(100, Math.max(8, Math.round((surfaceVal / surfaceScaleMax) * 100))) : 3;
         var isGame = Boolean(item.isGameTime);
         var isWarmupStart = false;
         if (isGame && !firstGameColMarked) {
@@ -422,7 +430,10 @@
               <div class="hourly-axis-col">
                 <div class="hourly-axis-hour">Hour</div>
                 <div class="hourly-axis-bars">
-                  <span>${scaleMax.toFixed(2)}"</span>
+                  <div class="hourly-axis-max-pair">
+                    <span class="hourly-axis-max rain" title="Hourly rain bar max scale">${rainScaleMax.toFixed(2)}"</span>
+                    <span class="hourly-axis-max surface" title="Surface water bar max scale">${surfaceScaleMax.toFixed(2)}"</span>
+                  </div>
                   <span>0.00"</span>
                 </div>
                 <div class="hourly-axis-val rain">💧 Rain</div>
