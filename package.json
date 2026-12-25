@@ -53,7 +53,7 @@
     "globals": "^17.15.0",
     "miniflare": "^5.20261208.1",
     "typescript": "^7.0.2",
-    "wrangler": "^4.173.1"
+    "wrangler": "^4.176.2"
   },
   "allowScripts": {
     "better-sqlite3@13.2.0": true,
